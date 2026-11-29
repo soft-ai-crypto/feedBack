@@ -20334,7 +20334,8 @@
       }
       audioNodes.push({ stop() { try { e.cancel(); } catch (_) {} }, disconnect() {} });
     };
-    if (audio.harmony) for (const ev of bundle.backingEvents || []) {
+    // Carnatic mandolin: backing is tabla and tanpura only, so skip chord, bass and pad events here.
+    if (audio.harmony && !(bundle.config && bundle.config.stringSetup === CARNATIC_SETUP)) for (const ev of bundle.backingEvents || []) {
       if (ev.role === 'drums') continue;   // drums have their own kit/bus/loop below
       if (ev.end < startFrom || ev.t >= winEnd) continue;
       if (onsetOnly && ev.t < startFrom - 1e-6) continue;  // prior chunk owns it
