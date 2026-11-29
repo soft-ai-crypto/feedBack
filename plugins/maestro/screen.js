@@ -203,6 +203,51 @@
     hungarian_minor:[0,2,3,6,7,8,11],   // harmonic minor ♯4 — neoclassical / melodic metal
     neapolitan_minor:[0,1,3,5,7,8,11],  // dark classical-metal colour
   };
+  const WESTERN_SCALE_KEYS = new Set(Object.keys(SCALE_INTERVALS));
+  function isRagaKey(k) { return !!k && !!SCALE_INTERVALS[k] && !WESTERN_SCALE_KEYS.has(k); }
+  // ragas, intervals from Sa; only ragas with the same notes going up and coming down; vakra and different-note ragas such as Kambhoji and Bhairavi are not included yet.
+  const MELAKARTA_NAMES = [
+    'Kanakangi','Ratnangi','Ganamurti','Vanaspati','Manavati','Tanarupi',
+    'Senavati','Hanumatodi','Dhenuka','Natakapriya','Kokilapriya','Rupavati',
+    'Gayakapriya','Vakulabharanam','Mayamalavagowla','Chakravakam','Suryakantam','Hatakambari',
+    'Jhankaradhvani','Natabhairavi','Keeravani','Kharaharapriya','Gaurimanohari','Varunapriya',
+    'Mararanjani','Charukesi','Sarasangi','Harikambhoji','Shankarabharanam','Naganandini',
+    'Yagapriya','Ragavardhini','Gangeyabhushani','Vagadheeswari','Shulini','Chalanata',
+    'Salagam','Jalarnavam','Jhalavarali','Navaneetam','Pavani','Raghupriya',
+    'Gavambodhi','Bhavapriya','Subhapantuvarali','Shadvidamargini','Suvarnangi','Divyamani',
+    'Dhavalambari','Namanarayani','Kamavardhini','Ramapriya','Gamanashrama','Viswambhari',
+    'Shamalangi','Shanmukhapriya','Simhendramadhyamam','Hemavati','Dharmavati','Neetimati',
+    'Kantamani','Rishabhapriya','Latangi','Vachaspati','Kalyani','Chitrambari',
+    'Sucharitra','Jyotisvarupini','Dhatuvardhini','Nasikabhushani','Kosalam','Rasikapriya'
+  ];
+  {
+    const RG = [[1,2],[1,3],[1,4],[2,3],[2,4],[3,4]];
+    const DN = [[8,9],[8,10],[8,11],[9,10],[9,11],[10,11]];
+    for (let n = 1; n <= 72; n++) {
+      const c = Math.floor((n - 1) / 6);
+      const p = (n - 1) % 6;
+      const [r, g] = RG[c % 6];
+      const [d, nn] = DN[p];
+      const m = (n <= 36) ? 5 : 6;
+      const key = MELAKARTA_NAMES[n - 1].toLowerCase().replace(/ /g, '_');
+      SCALE_INTERVALS[key] = [0, r, g, m, 7, d, nn];
+    }
+  }
+  Object.assign(SCALE_INTERVALS, {
+    mohanam:[0,2,4,7,9], hamsadhwani:[0,2,4,7,11], madhyamavati:[0,2,5,7,10],
+    abhogi:[0,2,3,5,9], revati:[0,1,5,7,10], bhoopalam:[0,1,3,7,8],
+    shuddha_seemantini:[0,1,3,5,7,8], udayaravichandrika:[0,3,5,7,11], lalita:[0,1,4,5,8,11],
+    revagupti:[0,1,4,7,8], valaji:[0,4,7,9,10], hindolam:[0,3,5,8,10],
+    chandrakauns:[0,3,5,8,11], shuddha_dhanyasi:[0,3,5,7,10], shivaranjani:[0,2,3,7,9],
+    sriranjani:[0,2,3,5,9,10], suddha_saveri:[0,2,5,7,9], nattai:[0,3,4,5,7,11],
+    gambheeranattai:[0,4,5,7,11], hamsanandi:[0,1,4,6,9,11], hamsanadam:[0,2,6,7,10,11],
+    hindol:[0,4,6,9,11], amritavarshini:[0,4,6,7,11]
+  });
+  const CARNATIC_SETUP = 'carnatic_mandolin_5_standard';
+  const CARNATIC_KEY = 'C#';
+  const CARNATIC_DEFAULT_SCALE = 'mayamalavagowla';
+  const CARNATIC_MAX_FRET = 15;
+  const CARNATIC_SA_MIDI = 61;
   // Chord qualities defined as semitone intervals from the root. This is a
   // pitch-primary definition: a chord is a stack of intervals, instrument-agnostic
   // by design (see ROADMAP Phase 6 — piano). Extensions go ABOVE the octave
@@ -692,7 +737,7 @@
     // bass player sees a pinned bass Beginner→Advanced staircase in the SAME 3 bands —
     // parity with guitar, not a separate taxonomy. Bass spine = the dissolved bass Style
     // packs (Foundations/Scales/Arps/Groove) re-homed + the new Core/L&C rungs.
-    { id:'core_beginner',     label:'Beginner',     kind:'core', pinned:true, pathways:['chromatic_warmup','pulse_muting','pent_foundation','power_chord_comping','blues_foundation','bend_drill','bass_rh_pulse','bass_root_click','bass_finger_gym','bass_finger_legato','bass_root_fifth_octave','core_root_third_fifth','bass_octave_groove','bass_lc_roots'] },
+    { id:'core_beginner',     label:'Beginner',     kind:'core', pinned:true, pathways:['sarali_01','sarali_02','sarali_03','sarali_04','sarali_05','sarali_06','sarali_07','sarali_08','sarali_09','sarali_10','sarali_11','sarali_12','sarali_13','sarali_14','chromatic_warmup','pulse_muting','pent_foundation','power_chord_comping','blues_foundation','bend_drill','bass_rh_pulse','bass_root_click','bass_finger_gym','bass_finger_legato','bass_root_fifth_octave','core_root_third_fifth','bass_octave_groove','bass_lc_roots'] },
     { id:'core_intermediate', label:'Intermediate', kind:'core', pinned:true, pathways:['major_scale_caged','sixteenth_pocket','dorian_groove','chord_tone_targeting','modal_awareness','diatonic_triad_drill','bass_scale_one_box','bass_scale_two_octave','bass_arp_triads','bass_arp_sevenths','bass_arp_neck','bass_dead_notes','bass_rh_sixteenth','bass_walking'] },
     { id:'core_advanced',     label:'Advanced',     kind:'core', pinned:true, pathways:['seventh_vocab','whole_neck_freedom','guide_tones_path','ii_V_I_workout','modal_vamp','melmin_exotic_12key','harmonic_minor_exotic','sweep_arpeggio_primer','bass_scale_modes','bass_scale_shifts','bass_scale_whole_neck','bass_arp_changes','bass_lc_guide_tones','bass_lc_approach','bass_rh_three_finger','bass_lc_capstone','bass_lc_trade'] },
     { id:'style_blues',       label:'Blues',        kind:'style', family:'Roots & Rock',          buildsOn:'Builds on Core Beginner — minor-pentatonic box 1, the blue note (♭5), and a steady pulse over the 12-bar form.', pathways:['blues_box','blues_shuffle','blues_bends','blues_call_response','blues_mix','blues_turnaround','blues_turnaround_build'] },
@@ -746,6 +791,8 @@
   // §2 · CURATED PATHWAYS
   // label, goal, scales[], tempoTiers[], base config, vary[] (Next-Variation cycle).
   // ===========================================================================
+  const SARALI_GOAL = 'Mastering the fundamental 7 swaras in Mayamalavagowla across three Kalams (speeds: 1x Prathama, 2x Dwitiya, 4x Tritiya). Focus on crisp note separation and zero fret buzz. Mastering the 7 swaras in ragas containing ascending (arohana) and descending (avarohana) as exact same seven swaras in straight order. This will build flexibility and instrumental fingering adaptability.';
+  const SARALI_SCALES = MELAKARTA_NAMES.map(n => n.toLowerCase().replace(/ /g, '_'));
   const PATHWAYS = {
     chromatic_warmup: {
       label:'Chromatic Warmup',
@@ -794,6 +841,55 @@
       base:{ practiceType:'scale', scale:'minor_pentatonic', meter:'4/4', subdivision:'eighth', bpm:80, bars:12, direction:'up_down', sequence:'none', advancedMode:true, fretboardSystem:'caged', stringSetup:'guitar_6_standard', renderer:'highway_3d', progression:'12_bar_blues', chordDepth:'seventh', chordOverride:'dom7', drums:'none' },
       vary:[ { key:'A', shape:'E' }, { key:'E', shape:'E' }, { key:'D', shape:'E' }, { key:'G', shape:'E' }, { key:'C', shape:'E' } ]
     },
+    sarali_01: {
+      carnatic: true,
+      label:'Sarali 1: Simple ascent/descent',
+      goal:SARALI_GOAL,
+      scales:SARALI_SCALES,
+      tempoTiers: [50, 100, 200],
+      swara: ["S R G M | P D | N S'", "S' N D P | M G | R S"],
+      vary: [],
+      base: { practiceType:'swara_line', scale:'mayamalavagowla', meter:'4/4', subdivision:'quarter', bpm:100, bars:4, fretMin:0, fretMax:15, renderer:'highway_3d' }
+    },
+    sarali_02: { carnatic:true, label:'Sarali 2: Focus on R and N', goal:SARALI_GOAL, scales:SARALI_SCALES, tempoTiers:[50, 100, 200], vary:[],
+      swara:["S R S R | S R | G M", "S R G M | P D | N S'", "S' N S' N | S' N | D P", "S' N D P | M G | R S"],
+      base:{ practiceType:'swara_line', scale:'mayamalavagowla', meter:'4/4', subdivision:'quarter', bpm:100, bars:8, fretMin:0, fretMax:15, renderer:'highway_3d' } },
+    sarali_03: { carnatic:true, label:'Sarali 3: Focus on G and D', goal:SARALI_GOAL, scales:SARALI_SCALES, tempoTiers:[50, 100, 200], vary:[],
+      swara:["S R G S | R G | S R", "S R G M | P D | N S'", "S' N D S' | N D | S' N", "S' N D P | M G | R S"],
+      base:{ practiceType:'swara_line', scale:'mayamalavagowla', meter:'4/4', subdivision:'quarter', bpm:100, bars:8, fretMin:0, fretMax:15, renderer:'highway_3d' } },
+    sarali_04: { carnatic:true, label:'Sarali 4: Focus on M and P', goal:SARALI_GOAL, scales:SARALI_SCALES, tempoTiers:[50, 100, 200], vary:[],
+      swara:["S R G M | S R | G M", "S R G M | P D | N S'", "S' N D P | S' N | D P", "S' N D P | M G | R S"],
+      base:{ practiceType:'swara_line', scale:'mayamalavagowla', meter:'4/4', subdivision:'quarter', bpm:100, bars:8, fretMin:0, fretMax:15, renderer:'highway_3d' } },
+    sarali_05: { carnatic:true, label:'Sarali 5: Focus on P and M (dheergam)', goal:SARALI_GOAL, scales:SARALI_SCALES, tempoTiers:[50, 100, 200], vary:[],
+      swara:["S R G M | P , | S R", "S R G M | P D | N S'", "S' N D P | M , | S' N", "S' N D P | M G | R S"],
+      base:{ practiceType:'swara_line', scale:'mayamalavagowla', meter:'4/4', subdivision:'quarter', bpm:100, bars:8, fretMin:0, fretMax:15, renderer:'highway_3d' } },
+    sarali_06: { carnatic:true, label:'Sarali 6: Focus on G and D', goal:SARALI_GOAL, scales:SARALI_SCALES, tempoTiers:[50, 100, 200], vary:[],
+      swara:["S R G M | P D | S R", "S R G M | P D | N S'", "S' N D P | M G | S' N", "S' N D P | M G | R S"],
+      base:{ practiceType:'swara_line', scale:'mayamalavagowla', meter:'4/4', subdivision:'quarter', bpm:100, bars:8, fretMin:0, fretMax:15, renderer:'highway_3d' } },
+    sarali_07: { carnatic:true, label:'Sarali 7: Focus on N and R (dheergam)', goal:SARALI_GOAL, scales:SARALI_SCALES, tempoTiers:[50, 100, 200], vary:[],
+      swara:["S R G M | P D | N ,", "S R G M | P D | N S'", "S' N D P | M G | R ,", "S' N D P | M G | R S"],
+      base:{ practiceType:'swara_line', scale:'mayamalavagowla', meter:'4/4', subdivision:'quarter', bpm:100, bars:8, fretMin:0, fretMax:15, renderer:'highway_3d' } },
+    sarali_08: { carnatic:true, label:'Sarali 8: Zig Zag, pmgr and mpdn', goal:SARALI_GOAL, scales:SARALI_SCALES, tempoTiers:[50, 100, 200], vary:[],
+      swara:["S R G M | P M | G R", "S R G M | P D | N S'", "S' N D P | M P | D N", "S' N D P | M G | R S"],
+      base:{ practiceType:'swara_line', scale:'mayamalavagowla', meter:'4/4', subdivision:'quarter', bpm:100, bars:8, fretMin:0, fretMax:15, renderer:'highway_3d' } },
+    sarali_09: { carnatic:true, label:'Sarali 9: Zig Zag, pmdp and mpgm', goal:SARALI_GOAL, scales:SARALI_SCALES, tempoTiers:[50, 100, 200], vary:[],
+      swara:["S R G M | P M | D P", "S R G M | P D | N S'", "S' N D P | M P | G M", "S' N D P | M G | R S"],
+      base:{ practiceType:'swara_line', scale:'mayamalavagowla', meter:'4/4', subdivision:'quarter', bpm:100, bars:8, fretMin:0, fretMax:15, renderer:'highway_3d' } },
+    sarali_10: { carnatic:true, label:'Sarali 10: P (dheergam), G to N, nyaasa on G', goal:SARALI_GOAL, scales:SARALI_SCALES, tempoTiers:[50, 100, 200], vary:[],
+      swara:["S R G M | P , | G M", "P , , , | P , | , ,", "G M P M | N D | P M", "G M P G | M G | R S"],
+      base:{ practiceType:'swara_line', scale:'mayamalavagowla', meter:'4/4', subdivision:'quarter', bpm:100, bars:8, fretMin:0, fretMax:15, renderer:'highway_3d' } },
+    sarali_11: { carnatic:true, label:'Sarali 11: Dheergams at S, N, D, P', goal:SARALI_GOAL, scales:SARALI_SCALES, tempoTiers:[50, 100, 200], vary:[],
+      swara:["S' , N D | N , | D P", "D , P M | P , | P ,", "G M P D | N D | P M", "G M P G | M G | R S"],
+      base:{ practiceType:'swara_line', scale:'mayamalavagowla', meter:'4/4', subdivision:'quarter', bpm:100, bars:8, fretMin:0, fretMax:15, renderer:'highway_3d' } },
+    sarali_12: { carnatic:true, label:'Sarali 12: Janta preview (SS, nn, dd, pp)', goal:SARALI_GOAL, scales:SARALI_SCALES, tempoTiers:[50, 100, 200], vary:[],
+      swara:["S' S' N D | N N | D P", "D D P M | P , | P ,", "G M P D | N D | P M", "G M P G | M G | R S"],
+      base:{ practiceType:'swara_line', scale:'mayamalavagowla', meter:'4/4', subdivision:'quarter', bpm:100, bars:8, fretMin:0, fretMax:15, renderer:'highway_3d' } },
+    sarali_13: { carnatic:true, label:'Sarali 13: ZigZag patterns, D emphasis', goal:SARALI_GOAL, scales:SARALI_SCALES, tempoTiers:[50, 100, 200], vary:[],
+      swara:["S R G R | G , | G M", "P M P , | D P | D ,", "M P D P | D N | D P", "M P D P | M G | R S"],
+      base:{ practiceType:'swara_line', scale:'mayamalavagowla', meter:'4/4', subdivision:'quarter', bpm:100, bars:8, fretMin:0, fretMax:15, renderer:'highway_3d' } },
+    sarali_14: { carnatic:true, label:'Sarali 14: Dheergam at P and S, Jantas at D and M', goal:SARALI_GOAL, scales:SARALI_SCALES, tempoTiers:[50, 100, 200], vary:[],
+      swara:["S R G M | P , | P ,", "D D P , | M M | P ,", "D N S' , | S' N | D P", "S' N D P | M G | R S"],
+      base:{ practiceType:'swara_line', scale:'mayamalavagowla', meter:'4/4', subdivision:'quarter', bpm:100, bars:8, fretMin:0, fretMax:15, renderer:'highway_3d' } },
     major_pent_country: {
       label:'Major Pentatonic Country',
       goal:'Country and southern rock vocabulary. Major pentatonic sits over the chord so every note is a chord tone or a step away — nothing clashes. Target the 2nd and 6th for the Nashville twang. G is the classic country key; I-IV-V keeps it honest.',
@@ -3226,6 +3322,7 @@
   // An EXPLICIT user/rung choice always wins — this is only the unset default.
   function defaultFretboardSystem(instrument, stringCount) {
     if (instrument === 'bass') return 'position';
+    if ((stringCount || 6) === 5) return 'position';
     return (stringCount || 6) > 6 ? '3nps' : 'caged';
   }
 
@@ -4374,7 +4471,7 @@
 
   function readConfig() {
     const data = new FormData($('maestro-controls'));
-    const stringSetup = data.get('stringSetup') || 'guitar_6_standard';
+    const stringSetup = CARNATIC_SETUP;
     const setup = STRING_SETUPS[stringSetup] || STRING_SETUPS.guitar_6_standard;
     // Effective open-string tuning: a custom per-string override (DADGAD, Drop A,
     // baritone — comma-separated MIDI, low→high) when it's valid for this string
@@ -4402,8 +4499,8 @@
     // build). Element value == FormData value whenever the card is enabled.
     const _fretForm = $('maestro-controls');
     const _fretVal = (name, dflt) => { const el = _fretForm && _fretForm.elements[name]; return (el && el.value) || data.get(name) || dflt; };
-    let fretMin = Math.min(MAX_FRET - 1, Math.max(0, parseInt(_fretVal('fretMin', '0'), 10) || 0));
-    let fretMax = Math.min(MAX_FRET, Math.max(fretMin + 1, parseInt(_fretVal('fretMax', '5'), 10) || 5));
+    let fretMin = Math.min(CARNATIC_MAX_FRET - 1, Math.max(0, parseInt(_fretVal('fretMin', '0'), 10) || 0));
+    let fretMax = Math.min(CARNATIC_MAX_FRET, Math.max(fretMin + 1, parseInt(_fretVal('fretMax', '5'), 10) || 5));
     const practiceType = data.get('practiceType') || data.get('mode') || 'scale';
     const advancedMode = data.get('advancedMode') === 'on';
     // Default fretboard system is instrument/count-aware (defaultFretboardSystem:
@@ -4411,8 +4508,7 @@
     // explicit pick wins. The shape-aware systems (caged/3nps/open) drive
     // fretMin/fretMax via the resolved shape; raw fretMin/fretMax inputs only
     // matter for the 'position' / 'single_string' / 'full_neck' legacy paths.
-    const fretboardSystem = (advancedMode && data.get('fretboardSystem'))
-      || defaultFretboardSystem(setup.instrument, setup.openMidis.length);
+    const fretboardSystem = 'position';
     let shape = data.get('shape');
     let shapeNotes = null, shapeDisplayName = null;
     // Frame-window types (the chromatic warmup, the fingerstyle spider) take
@@ -4468,8 +4564,8 @@
       // Anchor-rung station ('open'/'fret N') — set only when the active rung is
       // anchor:'open_lowest'; Travel credits this token instead of a key name.
       anchorStation: (data.get('anchorStation') || '').toString() || null,
-      key: data.get('key') || 'C',
-      scale: data.get('scale') || 'major',
+      key: CARNATIC_KEY,
+      scale: isRagaKey(data.get('scale')) ? data.get('scale') : CARNATIC_DEFAULT_SCALE,
       bpm: Math.max(30, Math.min(260, parseFloat(data.get('bpm') || '100'))),
       // Count-in bars before playback starts. 0 = no count-in (immediate
       // play). 1/2/4 = that many bars of metronome clicks at the current
@@ -9441,6 +9537,55 @@
     return { notes, chords, chordTemplates, handShapes, sections:sections.length ? sections : [{ name:'chord-scales', number:1, time:0 }], duration };
   }
 
+  function buildSwaraExercise(cfg) {
+    const pw = PATHWAYS[activePathwayId];
+    if (!pw || !Array.isArray(pw.swara)) return buildScaleExercise(cfg);
+    const iv = SCALE_INTERVALS[cfg.scale] || SCALE_INTERVALS[CARNATIC_DEFAULT_SCALE];
+    const opens = openMidisForConfig(cfg);
+    const slotLength = secondsPerDivision(cfg);
+    const mLen = measureSeconds(cfg);
+    const slotsPerBar = Math.max(1, cfg.meter.numerator);
+    const notes = [];
+    let slot = 0;
+    let prevFret = null;
+    for (const line of pw.swara) {
+      const tokens = String(line).split(/\s+/).filter(Boolean);
+      for (const tok of tokens) {
+        if (tok === '|' || tok === '||' || tok === '-') continue;
+        if (tok === ',') {
+          if (notes.length) notes[notes.length - 1]._slots += 1;
+          slot += 1;
+          continue;
+        }
+        const idx = 'SRGMPDN'.indexOf(tok.charAt(0));
+        const rest = tok.slice(1);
+        const octaveUp = rest === "'";
+        if (idx < 0 || (rest && !octaveUp) || iv[idx] == null) continue;
+        const midi = CARNATIC_SA_MIDI + iv[idx] + (octaveUp ? 12 : 0);
+        let placed = motifPlaceMidi(midi, opens, cfg.fretMin, cfg.fretMax, prevFret);
+        if (!placed) placed = motifPlaceMidi(midi, opens, 0, CARNATIC_MAX_FRET, prevFret);
+        if (!placed) { slot += 1; continue; }
+        notes.push(noteDefaults({
+          t: Number((slot * slotLength).toFixed(6)),
+          s: placed.s,
+          f: placed.f,
+          sus: 0,
+          ac: slot % slotsPerBar === 0,
+          _slots: 1
+        }));
+        prevFret = placed.f;
+        slot += 1;
+      }
+    }
+    notes.forEach(n => {
+      n.sus = Math.max(0.04, n._slots * slotLength * 0.78);
+      delete n._slots;
+    });
+    const rawDuration = Math.max(cfg.bars * mLen, slot * slotLength);
+    const duration = Math.ceil(rawDuration / mLen - 1e-6) * mLen;
+    return { notes, chords:[], chordTemplates:[], handShapes:[], sections:[{ name:`scale-${cfg.fretboardSystem || 'position'}`, number:1, time:0 }], duration };
+  }
+
   function buildScaleExercise(cfg) {
     const positions = scalePositionsForSystem(cfg);
     if (!positions.length) throw new Error('No scale notes found inside this fret range.');
@@ -11966,6 +12111,7 @@
     if (mode === 'dead_note_groove')       return buildDeadNoteGrooveExercise(cfg);
     if (mode === 'right_hand_technique')   return buildRightHandTechniqueExercise(cfg);
     if (mode === 'slap_pop')               return buildSlapPopExercise(cfg);
+    if (mode === 'swara_line')             return buildSwaraExercise(cfg);
     return buildArpeggioExercise(cfg, progressionDegreesForConfig(cfg));
   }
 
@@ -21471,7 +21617,7 @@
     // is disabled — so applying a bass-native rung (e.g. right_hand_technique) while
     // the class was still guitar fell back to 'scale'. (Surfaced selecting a bass
     // ladder from a guitar context / restoring a bass pathway on reload.)
-    if (config.stringSetup && STRING_SETUPS[config.stringSetup]) {
+    if (config.stringSetup === CARNATIC_SETUP && STRING_SETUPS[config.stringSetup]) {
       setFieldSilent('stringSetup', config.stringSetup);
       syncStringSetupControls();
       syncInstrumentClass();
@@ -21550,11 +21696,12 @@
       if (_p.bass.engine    === 'sample') ensureWafPreset(TONE_GM[_p.bass.tone]);
       if (_p.notes.engine   === 'sample') ensureWafPreset(TONE_GM[_p.notes.tone]);
     }
-    Object.keys(config).forEach(k => { if (k !== 'advancedMode') setFieldSilent(k, config[k]); });
+    Object.keys(config).forEach(k => { if (k !== 'advancedMode' && k !== 'stringSetup' && k !== 'key') setFieldSilent(k, config[k]); });
     syncStringSetupControls();
     syncShapeDropdown();
     syncShapeDropdownSelectionToHidden();
     syncChromaticVisibility();
+    lockCarnaticKey();
   }
 
   // Given a fret-range hint (from a legacy pathway definition), pick the
@@ -22166,7 +22313,7 @@
   // palette (nothing to play).
   function buildJamConfig() {
     const styleId = currentJamStyleId();   // saved id is the source of truth (the picker accordion may hide the active chip)
-    const jamKey = ($('maestro-jam-key') || {}).value || 'A';
+    const jamKey = CARNATIC_KEY;
     const jamTempo = Math.max(40, Math.min(220, parseInt(($('maestro-jam-tempo') || {}).value || '90', 10) || 90));
     // Changes picker (D-J5a): '__mix' = round-robin the palette's progressions[]
     // per pass (the "switch it up" shuffle); a named pick pins one.
@@ -22182,7 +22329,7 @@
     const keyPc = NOTE_ALIASES[jamKey] != null ? NOTE_ALIASES[jamKey] : 0;
     const rootFret = (((keyPc - (opens[0] % 12)) % 12) + 12) % 12;
     const fretMin = Math.max(0, rootFret - 1);
-    const fretMax = Math.min(17, Math.max(fretMin + 5, rootFret + 4));
+    const fretMax = Math.min(CARNATIC_MAX_FRET, Math.max(fretMin + 5, rootFret + 4));
     // Bass band-mode (D-J2): a bassist OWNS the foundation — the band's bass
     // drops unless they opt back into 'full'. Guitar always gets the full band.
     const bandMode = isBassCfg(base) ? jamBandMode : 'full';
@@ -22355,7 +22502,14 @@
       // instrument's Core on-ramp — never a hidden guitar pathway on bass.
       const valid = stored && stored !== 'custom' && PATHWAYS[stored] && !isHiddenNode(stored);
       const activeOk = activePathwayId && activePathwayId !== 'custom' && PATHWAYS[activePathwayId] && !isHiddenNode(activePathwayId);
-      sel.value = valid ? stored : activeOk ? activePathwayId : (currentFamily() === 'bass' ? 'bass_rh_pulse' : 'pent_foundation');
+      const fallback = currentFamily() === 'bass' ? 'bass_rh_pulse' : 'pent_foundation';
+      const pick = valid ? stored : activeOk ? activePathwayId : (PATHWAYS[fallback] && !isHiddenNode(fallback) ? fallback : null);
+      if (!pick) {
+        setPathwayModeClass(true);
+        renderSkillTree();
+        return;
+      }
+      sel.value = pick;
     }
     sel.dispatchEvent(new Event('change'));
   }
@@ -22726,6 +22880,17 @@
     keyEl.setAttribute('aria-disabled', locked ? 'true' : 'false');
     const label = keyEl.closest('label');
     if (label) label.title = locked ? 'This lesson anchors on your lowest string — the key is derived from your tuning (change it in Setup).' : '';
+    lockCarnaticKey();
+  }
+
+  function lockCarnaticKey() {
+    const keyEl = document.querySelector('#maestro-controls [name="key"]');
+    if (!keyEl) return;
+    keyEl.value = CARNATIC_KEY;
+    keyEl.classList.add('maestro-key-locked');
+    keyEl.setAttribute('aria-disabled', 'true');
+    const label = keyEl.closest('label');
+    if (label) label.title = 'Key is fixed at C# (Sa = open middle string).';
   }
 
   // Re-derive the active rung's DERIVED fields after an instrument/tuning change:
@@ -23055,7 +23220,8 @@
     // (it would yank the player's instrument on open), landing on this instrument's
     // Core on-ramp instead (bass → bass_rh_pulse; guitar → chromatic_warmup).
     const useStored = stored && stored !== 'custom' && PATHWAYS[stored] && !isHiddenNode(stored);
-    const initial = useStored ? stored : (currentFamily() === 'bass' ? 'bass_rh_pulse' : PATHWAY_FIRST_VISIT_DEFAULT);
+    const fallback = currentFamily() === 'bass' ? 'bass_rh_pulse' : PATHWAY_FIRST_VISIT_DEFAULT;
+    const initial = useStored ? stored : (fallback && PATHWAYS[fallback] && !isHiddenNode(fallback) ? fallback : 'custom');
     if (!initial) return;
     if (!Array.from(select.options).some(o => o.value === initial)) return;
     select.value = initial;
@@ -23184,6 +23350,7 @@
   // Shared node-visibility predicate (lifted out of renderSkillTree so the list and
   // the SVG tree never diverge): bending is a guitar technique — hidden on bass.
   function isHiddenNode(id) {
+    if (!(PATHWAYS[id] && PATHWAYS[id].carnatic === true)) return true;
     // Instrument-aware picker filter (cross-instrument parity, 2026-06-03): hide a
     // pathway whose practice type isn't offered on the current instrument — so a bass
     // player sees the bass-native + transferable ladders, not guitar-only ones (and
@@ -26332,6 +26499,7 @@
           return;
         }
         const name = LCD_SELECT_FIELD[id]; if (!name) return;
+        if (name === 'key') { e.target.value = CARNATIC_KEY; return; }
         const field = document.querySelector('#maestro-controls [name="' + name + '"]');
         if (!field || String(field.value) === String(e.target.value)) return;
         field.value = e.target.value;
@@ -26428,6 +26596,7 @@
       const hidden = $('maestro-custom-open-midis');
       if (hidden) hidden.value = '';
     } catch (_) {}
+    lockCarnaticKey();
     syncStringSetupControls();
     syncInstrumentClass();
     syncStringCountChips();

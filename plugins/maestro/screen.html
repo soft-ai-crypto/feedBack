@@ -960,6 +960,7 @@
      so the select becomes a readout. NOT the disabled attribute — disabled fields
      vanish from FormData and readConfig would lose the key. */
   .maestro-key-locked { pointer-events: none; opacity: 0.65; }
+  #maestro-lcd-key, #maestro-jam-key { pointer-events: none; opacity: 0.65; }
   /* Title is redundant with the highlighted active row — keep the element (JS writes
      it) but don't show it; the caption leads with the goal text. */
   .maestro-pathway-goal-card .pathway-title { display: none; }
@@ -2520,7 +2521,21 @@
           <option value="chromatic_warmup">Chromatic Warmup</option>
           <option value="blues_foundation">Blues Scale Foundation</option>
           <option value="blues_shuffle">Blues Shuffle</option>
-          <option value="pent_foundation" selected="selected">Pentatonic Foundation</option>
+          <option value="pent_foundation">Pentatonic Foundation</option>
+          <option value="sarali_01">Sarali 1: Simple ascent/descent</option>
+          <option value="sarali_02">Sarali 2: Focus on R and N</option>
+          <option value="sarali_03">Sarali 3: Focus on G and D</option>
+          <option value="sarali_04">Sarali 4: Focus on M and P</option>
+          <option value="sarali_05">Sarali 5: Focus on P and M (dheergam)</option>
+          <option value="sarali_06">Sarali 6: Focus on G and D</option>
+          <option value="sarali_07">Sarali 7: Focus on N and R (dheergam)</option>
+          <option value="sarali_08">Sarali 8: Zig Zag, pmgr and mpdn</option>
+          <option value="sarali_09">Sarali 9: Zig Zag, pmdp and mpgm</option>
+          <option value="sarali_10">Sarali 10: P (dheergam), G to N, nyaasa on G</option>
+          <option value="sarali_11">Sarali 11: Dheergams at S, N, D, P</option>
+          <option value="sarali_12">Sarali 12: Janta preview (SS, nn, dd, pp)</option>
+          <option value="sarali_13">Sarali 13: ZigZag patterns, D emphasis</option>
+          <option value="sarali_14">Sarali 14: Dheergam at P and S, Jantas at D and M</option>
           <option value="major_pent_country">Major Pentatonic Country</option>
           <option value="dorian_groove">Dorian Groove</option>
           <option value="chord_tone_targeting">Chord Tone Targeting</option>
@@ -2782,6 +2797,7 @@
           <option value="shell_voicings">Shell voicings</option>
           <option value="strum_comp">Strumming / comping</option>
           <option value="octave_displacement">Octave displacement</option>
+          <option value="swara_line">Swara line (Carnatic)</option>
         </select>
       </label>
       <div class="maestro-guide-tones-only maestro-custom-only">
@@ -2842,12 +2858,12 @@
         </label>
         <label class="maestro-guitar-only">Fretboard system
           <select name="fretboardSystem" id="maestro-fretboard-system">
-            <option value="caged" selected>CAGED (5 shapes)</option>
-            <option value="3nps">3 Notes Per String (7 positions)</option>
-            <option value="open">Open position</option>
-            <option value="single_string">Single-string run</option>
-            <option value="full_neck">Full-neck map</option>
-            <option value="position">Custom fret range (advanced)</option>
+            <option value="caged" hidden>CAGED (5 shapes)</option>
+            <option value="3nps" hidden>3 Notes Per String (7 positions)</option>
+            <option value="open" hidden>Open position</option>
+            <option value="single_string" hidden>Single-string run</option>
+            <option value="full_neck" hidden>Full-neck map</option>
+            <option value="position" selected>Custom fret range (advanced)</option>
           </select>
         </label>
         <!-- Backwards-compat hidden input — mirrors the active Shape value so the
@@ -2990,12 +3006,111 @@
         </label>
         <label class="maestro-custom-only" style="grid-column: span 2">Scale
           <select name="scale">
-            <optgroup label="Pentatonic / Blues">
+            <optgroup label="Melakarta">
+              <option value="kanakangi">1 Kanakangi</option>
+              <option value="ratnangi">2 Ratnangi</option>
+              <option value="ganamurti">3 Ganamurti</option>
+              <option value="vanaspati">4 Vanaspati</option>
+              <option value="manavati">5 Manavati</option>
+              <option value="tanarupi">6 Tanarupi</option>
+              <option value="senavati">7 Senavati</option>
+              <option value="hanumatodi">8 Hanumatodi</option>
+              <option value="dhenuka">9 Dhenuka</option>
+              <option value="natakapriya">10 Natakapriya</option>
+              <option value="kokilapriya">11 Kokilapriya</option>
+              <option value="rupavati">12 Rupavati</option>
+              <option value="gayakapriya">13 Gayakapriya</option>
+              <option value="vakulabharanam">14 Vakulabharanam</option>
+              <option value="mayamalavagowla" selected>15 Mayamalavagowla</option>
+              <option value="chakravakam">16 Chakravakam</option>
+              <option value="suryakantam">17 Suryakantam</option>
+              <option value="hatakambari">18 Hatakambari</option>
+              <option value="jhankaradhvani">19 Jhankaradhvani</option>
+              <option value="natabhairavi">20 Natabhairavi</option>
+              <option value="keeravani">21 Keeravani</option>
+              <option value="kharaharapriya">22 Kharaharapriya</option>
+              <option value="gaurimanohari">23 Gaurimanohari</option>
+              <option value="varunapriya">24 Varunapriya</option>
+              <option value="mararanjani">25 Mararanjani</option>
+              <option value="charukesi">26 Charukesi</option>
+              <option value="sarasangi">27 Sarasangi</option>
+              <option value="harikambhoji">28 Harikambhoji</option>
+              <option value="shankarabharanam">29 Shankarabharanam</option>
+              <option value="naganandini">30 Naganandini</option>
+              <option value="yagapriya">31 Yagapriya</option>
+              <option value="ragavardhini">32 Ragavardhini</option>
+              <option value="gangeyabhushani">33 Gangeyabhushani</option>
+              <option value="vagadheeswari">34 Vagadheeswari</option>
+              <option value="shulini">35 Shulini</option>
+              <option value="chalanata">36 Chalanata</option>
+              <option value="salagam">37 Salagam</option>
+              <option value="jalarnavam">38 Jalarnavam</option>
+              <option value="jhalavarali">39 Jhalavarali</option>
+              <option value="navaneetam">40 Navaneetam</option>
+              <option value="pavani">41 Pavani</option>
+              <option value="raghupriya">42 Raghupriya</option>
+              <option value="gavambodhi">43 Gavambodhi</option>
+              <option value="bhavapriya">44 Bhavapriya</option>
+              <option value="subhapantuvarali">45 Subhapantuvarali</option>
+              <option value="shadvidamargini">46 Shadvidamargini</option>
+              <option value="suvarnangi">47 Suvarnangi</option>
+              <option value="divyamani">48 Divyamani</option>
+              <option value="dhavalambari">49 Dhavalambari</option>
+              <option value="namanarayani">50 Namanarayani</option>
+              <option value="kamavardhini">51 Kamavardhini</option>
+              <option value="ramapriya">52 Ramapriya</option>
+              <option value="gamanashrama">53 Gamanashrama</option>
+              <option value="viswambhari">54 Viswambhari</option>
+              <option value="shamalangi">55 Shamalangi</option>
+              <option value="shanmukhapriya">56 Shanmukhapriya</option>
+              <option value="simhendramadhyamam">57 Simhendramadhyamam</option>
+              <option value="hemavati">58 Hemavati</option>
+              <option value="dharmavati">59 Dharmavati</option>
+              <option value="neetimati">60 Neetimati</option>
+              <option value="kantamani">61 Kantamani</option>
+              <option value="rishabhapriya">62 Rishabhapriya</option>
+              <option value="latangi">63 Latangi</option>
+              <option value="vachaspati">64 Vachaspati</option>
+              <option value="kalyani">65 Kalyani</option>
+              <option value="chitrambari">66 Chitrambari</option>
+              <option value="sucharitra">67 Sucharitra</option>
+              <option value="jyotisvarupini">68 Jyotisvarupini</option>
+              <option value="dhatuvardhini">69 Dhatuvardhini</option>
+              <option value="nasikabhushani">70 Nasikabhushani</option>
+              <option value="kosalam">71 Kosalam</option>
+              <option value="rasikapriya">72 Rasikapriya</option>
+            </optgroup>
+            <optgroup label="Janya">
+              <option value="mohanam">Mohanam</option>
+              <option value="hamsadhwani">Hamsadhwani</option>
+              <option value="madhyamavati">Madhyamavati</option>
+              <option value="abhogi">Abhogi</option>
+              <option value="revati">Revati</option>
+              <option value="bhoopalam">Bhoopalam</option>
+              <option value="shuddha_seemantini">Shuddha Seemantini</option>
+              <option value="udayaravichandrika">Udayaravichandrika</option>
+              <option value="lalita">Lalita</option>
+              <option value="revagupti">Revagupti</option>
+              <option value="valaji">Valaji</option>
+              <option value="hindolam">Hindolam</option>
+              <option value="chandrakauns">Chandrakauns</option>
+              <option value="shuddha_dhanyasi">Shuddha Dhanyasi</option>
+              <option value="shivaranjani">Shivaranjani</option>
+              <option value="sriranjani">Sriranjani</option>
+              <option value="suddha_saveri">Suddha Saveri</option>
+              <option value="nattai">Nattai</option>
+              <option value="gambheeranattai">Gambheeranattai</option>
+              <option value="hamsanandi">Hamsanandi</option>
+              <option value="hamsanadam">Hamsanadam</option>
+              <option value="hindol">Hindol</option>
+              <option value="amritavarshini">Amritavarshini</option>
+            </optgroup>
+            <optgroup label="Pentatonic / Blues" hidden>
               <option value="minor_pentatonic">Minor pentatonic</option>
               <option value="major_pentatonic">Major pentatonic</option>
               <option value="blues">Blues</option>
             </optgroup>
-            <optgroup label="Major modes">
+            <optgroup label="Major modes" hidden>
               <option value="major">Ionian (major)</option>
               <option value="dorian">Dorian</option>
               <option value="phrygian">Phrygian</option>
@@ -3004,7 +3119,7 @@
               <option value="natural_minor">Aeolian (natural minor)</option>
               <option value="locrian">Locrian</option>
             </optgroup>
-            <optgroup label="Other scales">
+            <optgroup label="Other scales" hidden>
               <option value="harmonic_minor">Harmonic minor</option>
               <option value="melodic_minor">Melodic minor</option>
               <option value="phrygian_dominant">Phrygian dominant</option>
@@ -3012,18 +3127,18 @@
               <option value="whole_tone">Whole tone</option>
               <option value="diminished">Diminished (whole-half)</option>
             </optgroup>
-            <optgroup label="Bebop">
+            <optgroup label="Bebop" hidden>
               <option value="bebop_major">Bebop major</option>
               <option value="bebop_dominant">Bebop dominant</option>
             </optgroup>
-            <optgroup label="Melodic minor modes">
+            <optgroup label="Melodic minor modes" hidden>
               <option value="dorian_b2">Dorian ♭2 (mm II)</option>
               <option value="lydian_augmented">Lydian augmented (mm III)</option>
               <option value="mixolydian_b6">Mixolydian ♭6 (mm V)</option>
               <option value="locrian_sharp2">Locrian ♮2 (mm VI)</option>
               <option value="altered">Altered / Super Locrian (mm VII)</option>
             </optgroup>
-            <optgroup label="Symmetric / exotic">
+            <optgroup label="Symmetric / exotic" hidden>
               <option value="half_whole_dim">Half-whole diminished (dom)</option>
               <option value="double_harmonic">Double harmonic (Byzantine)</option>
               <option value="hungarian_minor">Hungarian minor</option>
@@ -3112,8 +3227,8 @@
           <label class="maestro-toggle"><input name="tremolo" type="checkbox"> Tremolo-pick (mark notes)</label>
         </div>
         <div class="maestro-grid-3">
-          <label>First fret <input name="fretMin" type="number" min="0" max="20" step="1" value="0"></label>
-          <label>Last fret <input name="fretMax" type="number" min="3" max="24" step="1" value="5"></label>
+          <label>First fret <input name="fretMin" type="number" min="0" max="14" step="1" value="0"></label>
+          <label>Last fret <input name="fretMax" type="number" min="3" max="15" step="1" value="5"></label>
           <label>Bars <input name="bars" type="number" min="1" max="32" step="1" value="4"></label>
         </div>
         <div class="maestro-grid-2">
