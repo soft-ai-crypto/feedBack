@@ -248,6 +248,21 @@
   const CARNATIC_DEFAULT_SCALE = 'mayamalavagowla';
   const CARNATIC_MAX_FRET = 15;
   const CARNATIC_SA_MIDI = 61;
+  // Finger patterns from Pradeep's fretboard map. c = fret window on C# strings
+  // (string index 0, 2, 4), g = window on G# strings (index 1, 3). only = allowed string indexes.
+  const FINGER_PATTERNS = {
+    box:        { c: [0, 6],  g: [0, 5] },
+    inverted:   { c: [7, 12], g: [5, 11] },
+    transition: { c: [4, 8],  g: [4, 8] },
+    anchor:     { c: [5, 12], g: [5, 10] },
+    upper:      { c: [7, 12], g: [7, 12] },
+    single:     { c: [0, 12], g: null, only: [2] }
+  };
+  // Overall fret window of each pattern (used for fretMin and fretMax).
+  const FINGER_PATTERN_RANGE = {
+    box: [0, 6], inverted: [5, 12], transition: [4, 8],
+    anchor: [5, 12], upper: [7, 12], single: [0, 12]
+  };
   // Chord qualities defined as semitone intervals from the root. This is a
   // pitch-primary definition: a chord is a stack of intervals, instrument-agnostic
   // by design (see ROADMAP Phase 6 — piano). Extensions go ABOVE the octave
@@ -4501,6 +4516,11 @@
     const _fretVal = (name, dflt) => { const el = _fretForm && _fretForm.elements[name]; return (el && el.value) || data.get(name) || dflt; };
     let fretMin = Math.min(CARNATIC_MAX_FRET - 1, Math.max(0, parseInt(_fretVal('fretMin', '0'), 10) || 0));
     let fretMax = Math.min(CARNATIC_MAX_FRET, Math.max(fretMin + 1, parseInt(_fretVal('fretMax', '5'), 10) || 5));
+    // Finger pattern: only for a Sarali (swara) lesson in the Ladder.
+    const _fpEl = _fretForm && _fretForm.elements['fingerPattern'];
+    const _fpPw = activePathwayId ? PATHWAYS[activePathwayId] : null;
+    const _fpId = (_fpEl && _fpEl.value && FINGER_PATTERNS[_fpEl.value] && _fpPw && Array.isArray(_fpPw.swara)) ? _fpEl.value : 'auto';
+    if (_fpId !== 'auto') { fretMin = FINGER_PATTERN_RANGE[_fpId][0]; fretMax = FINGER_PATTERN_RANGE[_fpId][1]; }
     const practiceType = data.get('practiceType') || data.get('mode') || 'scale';
     const advancedMode = data.get('advancedMode') === 'on';
     // Default fretboard system is instrument/count-aware (defaultFretboardSystem:
@@ -4606,6 +4626,7 @@
       chordScaleStrategy: advancedMode ? (data.get('chordScaleStrategy') || 'mode_of_moment') : 'mode_of_moment',
       fretMin,
       fretMax,
+      fingerPattern: _fpId,
       bars: Math.max(1, Math.min(32, parseInt(data.get('bars') || '4', 10))),
       indianFillEvery: (() => { const n = parseInt(data.get('indianFillEvery'), 10); return Number.isFinite(n) && n >= 1 ? n : 16; })(),
       indianFillBars: (() => { const n = parseInt(data.get('indianFillBars'), 10); return Number.isFinite(n) && n >= 1 ? n : 1; })(),
@@ -9537,6 +9558,19 @@
     return { notes, chords, chordTemplates, handShapes, sections:sections.length ? sections : [{ name:'chord-scales', number:1, time:0 }], duration };
   }
 
+  function fingerPatternPlace(midi, opens, fpat, prevF) {
+    let best = null;
+    for (let s = 0; s < opens.length; s++) {
+      if (fpat.only && fpat.only.indexOf(s) < 0) continue;
+      const win = (s % 2 === 0) ? fpat.c : fpat.g;
+      if (!win) continue;
+      const f = midi - opens[s];
+      if (f < win[0] || f > win[1]) continue;
+      const cost = prevF != null ? Math.abs(f - prevF) : f;
+      if (!best || cost < best.cost) best = { s, f, midi, cost };
+    }
+    return best;
+  }
   function buildSwaraExercise(cfg) {
     const pw = PATHWAYS[activePathwayId];
     if (!pw || !Array.isArray(pw.swara)) return buildScaleExercise(cfg);
@@ -9562,7 +9596,8 @@
         const octaveUp = rest === "'";
         if (idx < 0 || (rest && !octaveUp) || iv[idx] == null) continue;
         const midi = CARNATIC_SA_MIDI + iv[idx] + (octaveUp ? 12 : 0);
-        let placed = motifPlaceMidi(midi, opens, cfg.fretMin, cfg.fretMax, prevFret);
+        let placed = FINGER_PATTERNS[cfg.fingerPattern] ? fingerPatternPlace(midi, opens, FINGER_PATTERNS[cfg.fingerPattern], prevFret) : null;
+        if (!placed) placed = motifPlaceMidi(midi, opens, cfg.fretMin, cfg.fretMax, prevFret);
         if (!placed) placed = motifPlaceMidi(midi, opens, 0, CARNATIC_MAX_FRET, prevFret);
         if (!placed) { slot += 1; continue; }
         notes.push(noteDefaults({
@@ -22759,7 +22794,7 @@
   // and in pathway mode those controls are hidden anyway.
   function markPathwayModifiedIfApplicable(targetName) {
     if (!activePathwayId || activePathwayId === 'custom') return;
-    const ignore = new Set(['pathway', 'shape', 'fretboardSystem', 'fretMin', 'fretMax', 'key', 'bpm', 'audioNotes', 'audioMetronome', 'audioHarmony']);
+    const ignore = new Set(['pathway', 'shape', 'fretboardSystem', 'fretMin', 'fretMax', 'fingerPattern', 'key', 'bpm', 'audioNotes', 'audioMetronome', 'audioHarmony']);
     if (ignore.has(targetName)) return;
     updatePathwayGoalCard(activePathwayId, true);
   }

@@ -1742,6 +1742,15 @@
     box-shadow: var(--vir-plate-shadow);
     padding: var(--vir-sp-4) var(--vir-sp-4) var(--vir-sp-3);
   }
+  .maestro-fingerpattern {
+    border: 1px solid var(--vir-hairline);
+    border-top-color: var(--vir-plate-edge);
+    border-radius: var(--vir-r-panel);
+    background: var(--vir-plate-grad);
+    box-shadow: var(--vir-plate-shadow);
+    padding: var(--vir-sp-4) var(--vir-sp-4) var(--vir-sp-3);
+    margin-top: var(--vir-sp-3);
+  }
   .maestro-climb-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: var(--vir-sp-3); }
   .maestro-climb-title { font-size: 12px; font-weight: 800; letter-spacing: 0.04em; color: var(--vir-text); }
   .maestro-climb-sub { font-size: 10.5px; color: var(--vir-text-faint); letter-spacing: 0.01em; }
@@ -2743,6 +2752,21 @@
         <div class="maestro-tier-buttons" id="maestro-tier-buttons"></div>
         <div class="maestro-climb-next" id="maestro-climb-next" aria-live="polite"></div>
       </div>
+    <div class="maestro-fingerpattern maestro-pathway-only" id="maestro-fingerpattern">
+      <div class="maestro-climb-head">
+        <span class="maestro-climb-title">Finger pattern</span>
+        <span class="maestro-climb-sub">Choose a hand position</span>
+      </div>
+      <select name="fingerPattern" id="maestro-finger-pattern" aria-label="Finger pattern" style="width:100%">
+        <option value="auto" selected>Auto (any fret, 0 to 15)</option>
+        <option value="box">1 - First Position, Box (frets 0 to 6)</option>
+        <option value="inverted">2 - Second Position, Inverted (frets 5 to 12)</option>
+        <option value="transition">3 - Transition Box (frets 4 to 8)</option>
+        <option value="anchor">4 - Anchor Box (frets 5 to 12)</option>
+        <option value="upper">5 - Upper-Mid Box (frets 7 to 12)</option>
+        <option value="single">6 - Single-String Linear (string 3, frets 0 to 12)</option>
+      </select>
+    </div>
 
       <div class="maestro-help maestro-custom-only">Custom mode — every control below is yours to set. Load a saved preset to recall a routine, or build one from scratch.</div>
 
