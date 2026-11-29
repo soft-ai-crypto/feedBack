@@ -22635,6 +22635,8 @@
   }
   function formCueForRung(pathwayId, tierIdx, cfg) {
     const pw = PATHWAYS[pathwayId]; if (!pw) return null;
+    // Carnatic mandolin: no guitar form cue (the cues are guitar and bass advice).
+    if (cfg && cfg.stringSetup === CARNATIC_SETUP) return null;
     const inst = (cfg && cfg.instrument) === 'bass' ? 'bass' : 'guitar';
     const lib = FORM_CUES[inst];
     const cands = inst === 'bass' ? bassFormCueCandidates(cfg) : FORM_CUE_RUNGS[pathwayId];
