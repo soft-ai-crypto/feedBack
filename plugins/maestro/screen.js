@@ -6054,7 +6054,7 @@
     const cfg = readConfig();
     const audio = (bundle && bundle.config && bundle.config.audio) || cfg.audio;
     if (!audio || !audio.harmony || audio.drums === false) return null;
-    const kit = resolveDrumKit(resolveAudioProfile({ ...cfg, audio }));
+    const kit = resolveDrumKit(resolveAudioProfile({ ...cfg, audio }), (bundle && bundle.config) || cfg);
     return (kit && kit.engine === 'sample' && kit.pieces) ? kit : null;
   }
 
@@ -9253,7 +9253,7 @@
     if (!(duration > 0)) return [];
     if (grooveId == null || grooveId === 'none') return [];   // deliberately drumless
     // Indian percussion kit selected (e.g. Tabla): build its own cycle instead of a western groove.
-    const indianKitId = resolveDrumKit(resolveAudioProfile(cfg)).id;
+    const indianKitId = resolveDrumKit(resolveAudioProfile(cfg), cfg).id;
     if (INDIAN_PERC_PATTERNS[indianKitId] && cfg.meter.numerator === 4 && cfg.meter.denominator === 4) {
       return buildIndianPercEvents(cfg, duration, indianKitId);
     }
@@ -16894,6 +16894,8 @@
   // Per-channel kit options for the Drums channel (Phase D). Values are KIT_REGISTRY
   // ids; '' = Auto (use the style profile's kit). Sampled kits join in D4.
   const MIXER_KITS = [['','Auto'],['kit_rock','Acoustic rock'],['kit_acoustic_soft','Acoustic soft'],['kit_jazz','Jazz kit'],['kit_909','Synth 909'],['kit_808','Synth 808'],['kit_tabla','Tabla']];
+  const MIXER_KITS_CARNATIC = [['','Auto'],['kit_tabla','Tabla']];
+  const mixerKitsFor = (cfg) => (cfg && cfg.stringSetup === CARNATIC_SETUP) ? MIXER_KITS_CARNATIC : MIXER_KITS;
   const mixerState = {};
   let mixerBackingDim = false;
   let mixerMasterLevel = 1;   // multiplier over MASTER_TRIM (the headroom trim stays the engine's)
@@ -17111,6 +17113,7 @@
     // fader + peak meter · dB readout · instrument label. (The old "Backing tone"
     // knob was dropped 2026-06-11; brightness stays auto-set per style.)
     const { personal, band, prof } = deriveMixerChannels();
+    const kitList = mixerKitsFor((activeBundle && activeBundle.config) || readConfig());
     // INSTRUMENT headline per band strip + a numeric chip ONLY when ambiguous (two
     // strips resolving to the same instrument, e.g. afrobeat's two guitars).
     const meta = {};
@@ -17134,7 +17137,7 @@
           `</select>`
         : c.kit
         ? `<select class="maestro-mixer-kit" data-k="${c.key}" title="${headline} kit" aria-label="${headline} kit">` +
-            MIXER_KITS.map(([v, l]) => `<option value="${v}"${(st.kit || '') === v ? ' selected' : ''}>${l}</option>`).join('') +
+            kitList.map(([v, l]) => `<option value="${v}"${(st.kit || '') === v ? ' selected' : ''}>${l}</option>`).join('') +
           `</select>`
         : `<span class="maestro-mixer-instr-none" aria-hidden="true"></span>`;
       // Amp insert row (Guide + Rhythm); other strips get a spacer so the
@@ -20135,8 +20138,8 @@
   // Resolve the active drum kit OBJECT. Mixer kit override wins, then the profile's
   // kit, then kit_909. An unregistered id falls back to kit_909 so the band is never
   // silent. The returned object carries `id` + the kit's engine/preset/pieces.
-  function resolveDrumKit(profile) {
-    const kitId = mixerKitFor('drums') || (profile && profile.drums && profile.drums.kit) || 'kit_909';
+  function resolveDrumKit(profile, cfg) {
+    const kitId = (cfg && cfg.stringSetup === CARNATIC_SETUP) ? 'kit_tabla' : (mixerKitFor('drums') || (profile && profile.drums && profile.drums.kit) || 'kit_909');
     const reg = KIT_REGISTRY[kitId] || KIT_REGISTRY.kit_909;
     return Object.assign({ id: KIT_REGISTRY[kitId] ? kitId : 'kit_909' }, reg);
   }
@@ -20447,7 +20450,7 @@
     // drum event exists in [0, lead) after the makeBundle shift, and the guard
     // catches any early fill/anticipation a future groove might add.
     if (audio.harmony && audio.drums !== false) {
-      const drumKit = resolveDrumKit(harmProfile);
+      const drumKit = resolveDrumKit(harmProfile, bundle.config);
       for (const ev of bundle.backingEvents || []) {
         if (ev.role !== 'drums') continue;
         if (ev.t < lead - 1e-4) continue;                 // count-in silence
@@ -21845,6 +21848,7 @@
     if (ens.bass !== 'off') rows.push(['🎵', 'Bass', 'bass', bandVoiceLabel(prof.bass, 'bass'), 'bass']);
     const drumsOn = ens.drums !== 'off' && groove;
     rows.push(['🥁', 'Drums', 'drums', drumsOn ? (BAND_KIT_LABEL[prof.drums && prof.drums.kit] || 'Kit') : '— drumless', drumsOn ? 'drums' : 'none']);
+    if (drumsOn && base.stringSetup === CARNATIC_SETUP) rows[rows.length - 1][3] = 'Tabla';
     host.innerHTML = '';
     for (const [ic, role, mkey, autoLabel, kind] of rows) {
       const row = document.createElement('div'); row.className = 'maestro-band-row';
@@ -21853,7 +21857,7 @@
         const n = document.createElement('span'); n.className = 'maestro-band-name maestro-band-name-mute'; n.textContent = autoLabel; row.appendChild(n);
       } else {
         const sel = document.createElement('select'); sel.className = 'maestro-band-voice'; sel.setAttribute('aria-label', role + ' voice');
-        const opts = kind === 'drums' ? MIXER_KITS : (kind === 'bass' ? MIXER_INSTRUMENTS.bass : MIXER_INSTRUMENTS.melodic);
+        const opts = kind === 'drums' ? mixerKitsFor(base) : (kind === 'bass' ? MIXER_INSTRUMENTS.bass : MIXER_INSTRUMENTS.melodic);
         const cur = (kind === 'drums' ? mixerState[mkey].kit : mixerState[mkey].instrument) || '';
         for (const [val, lab] of opts) {
           const o = document.createElement('option'); o.value = val;
