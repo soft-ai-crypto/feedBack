@@ -791,10 +791,11 @@
     // spider trio came from the 2026-06-12 beta thread, graded by pair width.
     { id:'style_fingerstyle', label:'Fingerstyle', kind:'style', family:'Acoustic & Fingerstyle', buildsOn:'Builds on Core Beginner — the chromatic warmup\'s one-finger-per-fret frame — and the Chords pack\'s open grips. The fingerstyle hand from the ground up: name the fingers (p-i-m-a, each owning its string), run the free-stroke pattern over open chords, then the two-string crossing spider at three widths — adjacent strings, a skip, then the full-width stretch. The standing rule: let everything ring.', pathways:['fs_pima_foundation','fs_spider_adjacent','fs_spider_skip','fs_spider_wide'] },
     { id:'bass_slap_funk', label:'Bass: Slap & Funk', kind:'style', family:'Bass', buildsOn:"Builds on Core: Bass — the dead-note pocket, the i-m motor, and arpeggios. The funk-bass lane: the 16th funk pocket at speed, string-crossing rakes, arpeggio inversions for slap fills, then thumb-slap & pop.", pathways:['bass_rh_funk_pocket','bass_rh_crossing','bass_arp_inversions','bass_slap'] },
+    { id:'carnatic_dhaattu', label:'Dhaattu', kind:'style', family:'Carnatic', buildsOn:'Builds on Core Beginner - Sarali Varisai and Jantai. Dhaattu Varisai jumps over a note and comes back; play every pattern clean and even in Adi tala.', pathways:['dhaattu_01','dhaattu_02'] },
   ];
   // Family display order for the Pack-manager Available column (Core-branch-point
   // depth → the catalog reads as a curriculum map, not a scrolling wall).
-  const PACK_FAMILY_ORDER = ['Concepts', 'Roots & Rock', 'Groove', 'Jazz & Sophisticated Harmony', 'High-Gain & Technical', 'Acoustic & Fingerstyle', 'Bass'];
+  const PACK_FAMILY_ORDER = ['Carnatic', 'Concepts', 'Roots & Rock', 'Groove', 'Jazz & Sophisticated Harmony', 'High-Gain & Technical', 'Acoustic & Fingerstyle', 'Bass'];
   // Pack integrity guard (the pack-layer analog of the no-unison guard): a Style
   // pack with no Core foundation or family is a curricular error — fail loudly on load.
   PATHWAY_BANDS.forEach(b => {
@@ -809,6 +810,7 @@
   const SARALI_GOAL = 'Mastering the fundamental 7 swaras in Mayamalavagowla across three Kalams (speeds: 1x Prathama, 2x Dwitiya, 4x Tritiya). Focus on crisp note separation and zero fret buzz. Mastering the 7 swaras in ragas containing ascending (arohana) and descending (avarohana) as exact same seven swaras in straight order. This will build flexibility and instrumental fingering adaptability.';
   const SARALI_SCALES = MELAKARTA_NAMES.map(n => n.toLowerCase().replace(/ /g, '_'));
   const JANTAI_GOAL = 'Jantai varisai: swaras played in pairs and small groups at two notes per beat across Adi tala. Written in relative swaras, so it works in any 7-note raga from the scale menu. Focus on even, crisp notes with no fret buzz. Start slowly and raise the tempo through the three tiers.';
+  const DHAATTU_GOAL = 'Dhaattu varisai: patterns that jump over a note and come back. Play each swara clean and even, one note to each beat of Adi tala, and keep your fingers relaxed.';
   const PATHWAYS = {
     chromatic_warmup: {
       label:'Chromatic Warmup',
@@ -930,6 +932,68 @@
     jantai_08: { carnatic:true, label:'Jantai 8: Vakra (zig-zag) double notes', goal:JANTAI_GOAL, scales:SARALI_SCALES, tempoTiers:[40, 60, 80], vary:[],
       swara:["S S M M G G M M | R R G G | M M P P", "R R P P M M P P | G G M M | P P D D", "G G D D P P D D | M M P P | D D N N", "M M N N D D N N | P P D D | N N S' S'", "S' S' P P D D P P | N N D D | P P M M", "N N M M P P M M | D D P P | M M G G", "D D G G M M G G | P P M M | G G R R", "P P R R G G R R | M M G G | R R S S"],
       base:{ practiceType:'swara_line', scale:'mayamalavagowla', meter:'4/4', subdivision:'eighth', bpm:60, bars:16, fretMin:0, fretMax:15, renderer:'highway_3d', indianTala:'adi' } },
+    dhaattu_01: {
+      carnatic: true,
+      label:'Dhaattu 1: 1st Varisai',
+      goal:DHAATTU_GOAL,
+      scales:SARALI_SCALES,
+      tempoTiers: [50, 100, 200],
+      swara: [
+        "S R S G | R G | R M",
+        "S M G R | S R | G M",
+        "R G R M | G M | G P",
+        "R P M G | R G | M P",
+        "G M G P | M P | M D",
+        "G D P M | G M | P D",
+        "M P M D | P D | P N",
+        "M N D P | M P | D N",
+        "P D P N | D N | D S'",
+        "P S' N D | P D | N S'",
+        "S' N S' D | N D | N P",
+        "S' P D N | S' N | D P",
+        "N D N P | D P | D M",
+        "N M P D | N D | P M",
+        "D P D M | P M | P G",
+        "D G M P | D P | M G",
+        "P M P G | M G | M R",
+        "P R G M | P M | G R",
+        "M G M R | G R | G S",
+        "M S R G | M G | R S"
+      ],
+      vary: [],
+      base: { practiceType:'swara_line', scale:'mayamalavagowla', meter:'4/4', subdivision:'quarter', bpm:100, bars:40, fretMin:0, fretMax:15, renderer:'highway_3d', indianTala:'adi' }
+    },
+    dhaattu_02: {
+      carnatic: true,
+      label:'Dhaattu 2: 2nd Varisai',
+      goal:DHAATTU_GOAL,
+      scales:SARALI_SCALES,
+      tempoTiers: [50, 100, 200],
+      swara: [
+        "S M G M | R G | S R",
+        "S G R G | S R | G M",
+        "R P M P | G M | R G",
+        "R M G M | R G | M P",
+        "G D P D | M P | G M",
+        "G P M P | G M | P D",
+        "M N D N | P D | M P",
+        "M D P D | M P | D N",
+        "P S' N S' | D N | P D",
+        "P N D N | P D | N S'",
+        "S' P D P | N D | S' N",
+        "S' D N D | S' N | D P",
+        "N M P M | D P | N D",
+        "N P D P | N D | P M",
+        "D G M G | P M | D P",
+        "D M P M | D P | M G",
+        "P R G R | M G | P M",
+        "P G M G | P M | G R",
+        "M S R S | G R | M G",
+        "M R G R | M G | R S"
+      ],
+      vary: [],
+      base: { practiceType:'swara_line', scale:'mayamalavagowla', meter:'4/4', subdivision:'quarter', bpm:100, bars:40, fretMin:0, fretMax:15, renderer:'highway_3d', indianTala:'adi' }
+    },
     major_pent_country: {
       label:'Major Pentatonic Country',
       goal:'Country and southern rock vocabulary. Major pentatonic sits over the chord so every note is a chord tone or a step away — nothing clashes. Target the 2nd and 6th for the Nashville twang. G is the classic country key; I-IV-V keeps it honest.',
