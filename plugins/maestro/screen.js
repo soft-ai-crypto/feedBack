@@ -4704,7 +4704,7 @@
       // quadruplet feel. This is a transport (click-track) setting, independent
       // of the note `subdivision` (which controls generated note rhythm) — the
       // standard DAW model where the metronome has its own click rate.
-      clickSubdiv: Math.max(1, Math.min(4, parseInt(data.get('clickSubdiv') || '1', 10) || 1)),
+      clickSubdiv: Math.max(1, Math.min(9, parseInt(data.get('clickSubdiv') || '1', 10) || 1)),
       meter: parseMeter(data.get('meter')),
       subdivision: data.get('subdivision') || 'eighth',
       direction: advancedMode ? (data.get('direction') || 'up_down') : 'up_down',
