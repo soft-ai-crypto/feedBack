@@ -9029,8 +9029,68 @@
           ],
         },
       },
+      kaharwa: {
+        beatsPerBar: 4,
+        theka: [
+          ['dha', 'ge', 'na', 'ti'],
+          ['na', 'ke', 'dhin', 'na'],
+        ],
+        fills: {},
+      },
+      dadra: {
+        beatsPerBar: 3,
+        theka: [
+          ['dha', 'dhin', 'na'],
+          ['dha', 'ti', 'na'],
+        ],
+        fills: {},
+      },
+      rupak: {
+        beatsPerBar: 7,
+        theka: [
+          ['tin', 'tin', 'na', 'dhin', 'na', 'dhin', 'na'],
+        ],
+        fills: {},
+      },
+      jhaptal: {
+        beatsPerBar: 5,
+        theka: [
+          ['dhin', 'na', 'dhin', 'dhin', 'na'],
+          ['tin', 'na', 'dhin', 'dhin', 'na'],
+        ],
+        fills: {},
+      },
+      ektaal: {
+        beatsPerBar: 4,
+        theka: [
+          ['dhin', 'dhin', 'dha ge', 'ti ti ke ta'],
+          ['tun', 'na', 'ke', 'ta'],
+          ['dha ge', 'ti ti ke ta', 'dhin', 'na'],
+        ],
+        fills: {},
+      },
     },
   };
+
+  // Tala -> Meter: picking a tala sets the Meter select to the bar length that tala needs, so the tabla cycle and the click grid line up.
+  const INDIAN_TALA_METER = { teental: '4/4', adi: '4/4', kaharwa: '4/4', ektaal: '4/4', dadra: '3/4', jhaptal: '5/4', rupak: '7/4:3+2+2' };
+  document.addEventListener('change', (ev) => {
+    const t = ev.target;
+    if (!t || t.name !== 'indianTala') return;
+    const want = INDIAN_TALA_METER[t.value];
+    const sel = document.querySelector('#maestro-controls [name="meter"]') || document.querySelector('[name="meter"]');
+    if (!want || !sel) return;
+    if (!Array.from(sel.options).some(o => o.value === want)) {
+      const opt = document.createElement('option');
+      opt.value = want;
+      opt.textContent = want === '7/4:3+2+2' ? '7/4 - 3+2+2' : want;
+      sel.appendChild(opt);
+    }
+    if (sel.value !== want) {
+      sel.value = want;
+      sel.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+  });
   // The audio profile lives at cfg.audio.profile on the readConfig path but at a
   // top-level cfg.audioProfile on palette/pathway/session partials — read both.
   function cfgAudioProfile(cfg) { return cfg.audioProfile || (cfg.audio && cfg.audio.profile) || ''; }
@@ -9343,7 +9403,9 @@
     if (grooveId == null || grooveId === 'none') return [];   // deliberately drumless
     // Indian percussion kit selected (e.g. Tabla): build its own cycle instead of a western groove.
     const indianKitId = resolveDrumKit(resolveAudioProfile(cfg), cfg).id;
-    if (INDIAN_PERC_PATTERNS[indianKitId] && cfg.meter.numerator === 4 && cfg.meter.denominator === 4) {
+    const indianPats = INDIAN_PERC_PATTERNS[indianKitId];
+    const indianPat = indianPats && (indianPats[cfg.indianTala] || indianPats.teental);
+    if (indianPat && cfg.meter.numerator === indianPat.beatsPerBar && cfg.meter.denominator === 4) {
       return buildIndianPercEvents(cfg, duration, indianKitId);
     }
     const groove = DRUM_GROOVES[grooveId];
