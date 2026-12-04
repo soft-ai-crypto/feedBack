@@ -9516,6 +9516,11 @@
     const pullbackOn = !!kitPats[cfg.indianTala] && cfg.indianTala !== 'teental' && cfg.indianTala !== 'adi';
     const nadai = Math.max(1, Math.min(9, Math.round(Number(cfg.clickSubdiv) || 1)));
     const NADAI_FILL = ['na', 'ti', 'ke'];
+    const tierBpm = Number(cfg.bpm) || 0;
+    const slowTier = pullbackOn && tierBpm > 0 && tierBpm <= 70;
+    const fastTier = pullbackOn && tierBpm >= 121;
+    const SLOW_FILL = ['na', 'ti'];
+    let slowIdx = 0;
     const events = [];
     const mkEv = (voice, t, velocity, accent) => {
       if (t >= duration - 1e-4) return;
@@ -9523,8 +9528,10 @@
         velocity: Math.min(1, velocity), accent: !!accent, ghost: false, noSwing: true });
     };
     // One beat string such as 'dha ge ti ke': strokes spread evenly across the beat; '.' is a rest.
-    const emitBeat = (beatStart, beatStr, isSam, vm = 1) => {
-      const toks = String(beatStr).split(/\s+/).filter(Boolean);
+    const emitBeat = (beatStart, beatStr, isSam, vm = 1, inFill = false) => {
+      let toks = String(beatStr).split(/\s+/).filter(Boolean);
+      if (fastTier && !inFill && toks.length > 1) toks = [toks[0]];
+      if (isSam) slowIdx = 0;
       const stepSec = beatSec / Math.max(1, toks.length);
       toks.forEach((tok, i) => {
         if (tok === '.') return;
@@ -9537,11 +9544,15 @@
           mkEv(NADAI_FILL[(k - 1) % NADAI_FILL.length], beatStart + k * fStep, DRUM_VELOCITY.g * vm, false);
         }
       }
+      if (slowTier && !inFill && nadai === 1 && toks.length === 1 && toks[0] !== '.') {
+        mkEv(SLOW_FILL[slowIdx % SLOW_FILL.length], beatStart + beatSec / 2, DRUM_VELOCITY.g * vm, false);
+        slowIdx++;
+      }
     };
     const emitBar = (barStart, beats, barInCycle, opts) => {
       const sam0 = barInCycle === 0 && !(opts && opts.fill);
       const pullFrom = (opts && opts.pull) ? beats.length - 2 : beats.length;
-      beats.forEach((b, i) => emitBeat(barStart + i * beatSec, b, sam0 && i === 0, i >= pullFrom ? 0.82 : 1));
+      beats.forEach((b, i) => emitBeat(barStart + i * beatSec, b, sam0 && i === 0, i >= pullFrom ? 0.82 : 1, !!(opts && opts.fill)));
       if (samamOn && sam0) mkEv('ge', barStart, DRUM_VELOCITY.n, false);
     };
 
