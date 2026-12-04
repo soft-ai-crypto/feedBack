@@ -9514,6 +9514,8 @@
     const cycleBars = pat.theka.length;
     const samamOn = cfg.indianTala === 'rupak' && cfg.indianSamam !== false;
     const pullbackOn = !!kitPats[cfg.indianTala] && cfg.indianTala !== 'teental' && cfg.indianTala !== 'adi';
+    const nadai = Math.max(1, Math.min(9, Math.round(Number(cfg.clickSubdiv) || 1)));
+    const NADAI_FILL = ['na', 'ti', 'ke'];
     const events = [];
     const mkEv = (voice, t, velocity, accent) => {
       if (t >= duration - 1e-4) return;
@@ -9529,6 +9531,12 @@
         const sam = isSam && i === 0;
         mkEv(tok, beatStart + i * stepSec, (sam ? DRUM_VELOCITY.a : DRUM_VELOCITY.n) * vm, sam);
       });
+      if (nadai > 1 && toks.length === 1 && toks[0] !== '.') {
+        const fStep = beatSec / nadai;
+        for (let k = 1; k < nadai; k++) {
+          mkEv(NADAI_FILL[(k - 1) % NADAI_FILL.length], beatStart + k * fStep, DRUM_VELOCITY.g * vm, false);
+        }
+      }
     };
     const emitBar = (barStart, beats, barInCycle, opts) => {
       const sam0 = barInCycle === 0 && !(opts && opts.fill);
