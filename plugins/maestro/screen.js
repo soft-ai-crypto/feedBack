@@ -4720,6 +4720,7 @@
       indianFillEvery: (() => { const n = parseInt(data.get('indianFillEvery'), 10); return Number.isFinite(n) && n >= 1 ? n : 16; })(),
       indianFillBars: (() => { const n = parseInt(data.get('indianFillBars'), 10); return Number.isFinite(n) && n >= 1 ? n : 1; })(),
       indianTala: String(data.get('indianTala') || 'teental'),
+      indianSamam: data.get('indianSamam') === 'on',
       chordDepth: advancedMode ? (data.get('chordDepth') || 'triad') : 'triad',
       tritoneSub: advancedMode ? (data.get('tritoneSub') || 'off') : 'off',
       progression: practiceType === 'guide_tones'
@@ -9035,7 +9036,12 @@
           ['dha', 'ge', 'na', 'ti'],
           ['na', 'ke', 'dhin', 'na'],
         ],
-        fills: {},
+        fills: {
+          1: [
+            [['ti dha', '. ti', 'dha .', 'ti dha']],
+            [['ke dha', '. ke', 'dha .', 'ke dha']],
+          ],
+        },
       },
       dadra: {
         beatsPerBar: 3,
@@ -9043,14 +9049,24 @@
           ['dha', 'dhin', 'na'],
           ['dha', 'ti', 'na'],
         ],
-        fills: {},
+        fills: {
+          1: [
+            [['ti dha', 'ti dha', 'ti dha']],
+            [['ke dha', 'ke dha', 'ke dha']],
+          ],
+        },
       },
       rupak: {
         beatsPerBar: 7,
         theka: [
           ['tin', 'tin', 'na', 'dhin', 'na', 'dhin', 'na'],
         ],
-        fills: {},
+        fills: {
+          1: [
+            [['ti dha', 'ti dha', '. ti', 'dha ti', 'dha .', 'ti dha', 'ti dha']],
+            [['ke dha', 'ke dha', '. ke', 'dha ke', 'dha .', 'ke dha', 'ke dha']],
+          ],
+        },
       },
       jhaptal: {
         beatsPerBar: 5,
@@ -9058,7 +9074,12 @@
           ['dhin', 'na', 'dhin', 'dhin', 'na'],
           ['tin', 'na', 'dhin', 'dhin', 'na'],
         ],
-        fills: {},
+        fills: {
+          1: [
+            [['ti dha', '.', 'ti dha', '.', 'ti dha']],
+            [['ke dha', '.', 'ke dha', '.', 'ke dha']],
+          ],
+        },
       },
       ektaal: {
         beatsPerBar: 4,
@@ -9067,7 +9088,12 @@
           ['tun', 'na', 'ke', 'ta'],
           ['dha ge', 'ti ti ke ta', 'dhin', 'na'],
         ],
-        fills: {},
+        fills: {
+          1: [
+            [['ti dha', '. ti', 'dha .', 'ti dha']],
+            [['ke dha', '. ke', 'dha .', 'ke dha']],
+          ],
+        },
       },
     },
   };
@@ -9486,6 +9512,8 @@
     const beatSec = (60 / cfg.bpm) * (4 / cfg.meter.denominator);
     const barSec = pat.beatsPerBar * beatSec;
     const cycleBars = pat.theka.length;
+    const samamOn = cfg.indianTala === 'rupak' && cfg.indianSamam !== false;
+    const pullbackOn = !!kitPats[cfg.indianTala] && cfg.indianTala !== 'teental' && cfg.indianTala !== 'adi';
     const events = [];
     const mkEv = (voice, t, velocity, accent) => {
       if (t >= duration - 1e-4) return;
@@ -9493,17 +9521,20 @@
         velocity: Math.min(1, velocity), accent: !!accent, ghost: false, noSwing: true });
     };
     // One beat string such as 'dha ge ti ke': strokes spread evenly across the beat; '.' is a rest.
-    const emitBeat = (beatStart, beatStr, isSam) => {
+    const emitBeat = (beatStart, beatStr, isSam, vm = 1) => {
       const toks = String(beatStr).split(/\s+/).filter(Boolean);
       const stepSec = beatSec / Math.max(1, toks.length);
       toks.forEach((tok, i) => {
         if (tok === '.') return;
         const sam = isSam && i === 0;
-        mkEv(tok, beatStart + i * stepSec, sam ? DRUM_VELOCITY.a : DRUM_VELOCITY.n, sam);
+        mkEv(tok, beatStart + i * stepSec, (sam ? DRUM_VELOCITY.a : DRUM_VELOCITY.n) * vm, sam);
       });
     };
-    const emitBar = (barStart, beats, barInCycle) => {
-      beats.forEach((b, i) => emitBeat(barStart + i * beatSec, b, barInCycle === 0 && i === 0));
+    const emitBar = (barStart, beats, barInCycle, opts) => {
+      const sam0 = barInCycle === 0 && !(opts && opts.fill);
+      const pullFrom = (opts && opts.pull) ? beats.length - 2 : beats.length;
+      beats.forEach((b, i) => emitBeat(barStart + i * beatSec, b, sam0 && i === 0, i >= pullFrom ? 0.82 : 1));
+      if (samamOn && sam0) mkEv('ge', barStart, DRUM_VELOCITY.n, false);
     };
 
     // Fill settings
@@ -9538,10 +9569,10 @@
       const inCycle = bar % cycleBars;
       const fill = fillAt.get(bar);
       if (fill) {
-        fill.forEach((beats, k) => emitBar(bs + k * barSec, beats, (inCycle + k) % cycleBars));
+        fill.forEach((beats, k) => emitBar(bs + k * barSec, beats, (inCycle + k) % cycleBars, { fill: true }));
         bar += fill.length - 1;   // the fill covers these bars
       } else {
-        emitBar(bs, pat.theka[inCycle], inCycle);
+        emitBar(bs, pat.theka[inCycle], inCycle, { pull: pullbackOn && fillAt.has(bar + 1) });
       }
     }
     return humanizeDrums(events, cfg);
@@ -26430,6 +26461,7 @@
       indianFillEvery: Number.isFinite(tablaFillEveryRaw) && tablaFillEveryRaw >= 1 ? tablaFillEveryRaw : 16,
       indianFillBars: Number.isFinite(tablaFillBarsRaw) && tablaFillBarsRaw >= 1 ? tablaFillBarsRaw : 1,
       indianTala: document.querySelector('[name="indianTala"]')?.value || 'teental',
+      indianSamam: !!document.querySelector('[name="indianSamam"]')?.checked,
     };
     // Launch the editable working DRAFT (refreshed/edited) — materialize any template-ref
     // slots, then patch audio + (family-compatible) string setup into each concrete config.
