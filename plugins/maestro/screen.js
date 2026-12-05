@@ -9095,11 +9095,33 @@
           ],
         },
       },
+      dhruva: {
+        beatsPerBar: 14,
+        theka: [
+          ['dha', 'dhin', 'dhin', 'dha', 'dha', 'tin', 'tin', 'na', 'ke', 'na', 'dha', 'dhin', 'dhin', 'na'],
+        ],
+        fills: {
+          1: [
+            [['dha', 'dhin', 'dhin', 'dha', 'dha', 'tin', 'tin', 'dha', 'ti ti ke ta', 'dha', 'ti ti ke ta', 'dha', 'na', 'ti']],
+          ],
+        },
+      },
+      ata: {
+        beatsPerBar: 14,
+        theka: [
+          ['dha', 'ge', 'dhin', 'dhin', 'na', 'dha', 'ge', 'tin', 'tin', 'na', 'tin', 'na', 'dha', 'na'],
+        ],
+        fills: {
+          1: [
+            [['dha', 'ge', 'dhin', 'dhin', 'na', 'dha', 'ge', 'dha', 'ti ti ke ta', 'dha', 'ti ti ke ta', 'dha', 'na', 'ti']],
+          ],
+        },
+      },
     },
   };
 
   // Tala -> Meter: picking a tala sets the Meter select to the bar length that tala needs, so the tabla cycle and the click grid line up.
-  const INDIAN_TALA_METER = { teental: '4/4', adi: '4/4', kaharwa: '4/4', ektaal: '4/4', dadra: '3/4', jhaptal: '5/4', rupak: '7/4:3+2+2' };
+  const INDIAN_TALA_METER = { teental: '4/4', adi: '4/4', kaharwa: '4/4', ektaal: '4/4', dadra: '3/4', jhaptal: '5/4', rupak: '7/4:3+2+2', dhruva: '14/4:4+2+4+4', ata: '14/4:5+5+2+2' };
   document.addEventListener('change', (ev) => {
     const t = ev.target;
     if (!t || t.name !== 'indianTala') return;
@@ -9109,7 +9131,7 @@
     if (!Array.from(sel.options).some(o => o.value === want)) {
       const opt = document.createElement('option');
       opt.value = want;
-      opt.textContent = want === '7/4:3+2+2' ? '7/4 - 3+2+2' : want;
+      opt.textContent = want.replace(':', ' - ');
       sel.appendChild(opt);
     }
     if (sel.value !== want) {
