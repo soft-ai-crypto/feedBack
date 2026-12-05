@@ -753,7 +753,7 @@
     // parity with guitar, not a separate taxonomy. Bass spine = the dissolved bass Style
     // packs (Foundations/Scales/Arps/Groove) re-homed + the new Core/L&C rungs.
     { id:'core_beginner',     label:'Beginner',     kind:'core', pinned:true, pathways:['sarali_01','sarali_02','sarali_03','sarali_04','sarali_05','sarali_06','sarali_07','sarali_08','sarali_09','sarali_10','sarali_11','sarali_12','sarali_13','sarali_14','jantai_01','jantai_02','jantai_03','jantai_04','jantai_05','jantai_06','jantai_07','jantai_08','chromatic_warmup','pulse_muting','pent_foundation','power_chord_comping','blues_foundation','bend_drill','bass_rh_pulse','bass_root_click','bass_finger_gym','bass_finger_legato','bass_root_fifth_octave','core_root_third_fifth','bass_octave_groove','bass_lc_roots'] },
-    { id:'core_intermediate', label:'Intermediate', kind:'core', pinned:true, pathways:['major_scale_caged','sixteenth_pocket','dorian_groove','chord_tone_targeting','modal_awareness','diatonic_triad_drill','bass_scale_one_box','bass_scale_two_octave','bass_arp_triads','bass_arp_sevenths','bass_arp_neck','bass_dead_notes','bass_rh_sixteenth','bass_walking'] },
+    { id:'core_intermediate', label:'Intermediate', kind:'core', pinned:true, pathways:['alankaram_01','alankaram_02','alankaram_03','alankaram_04','alankaram_05','alankaram_06','alankaram_07','major_scale_caged','sixteenth_pocket','dorian_groove','chord_tone_targeting','modal_awareness','diatonic_triad_drill','bass_scale_one_box','bass_scale_two_octave','bass_arp_triads','bass_arp_sevenths','bass_arp_neck','bass_dead_notes','bass_rh_sixteenth','bass_walking'] },
     { id:'core_advanced',     label:'Advanced',     kind:'core', pinned:true, pathways:['seventh_vocab','whole_neck_freedom','guide_tones_path','ii_V_I_workout','modal_vamp','melmin_exotic_12key','harmonic_minor_exotic','sweep_arpeggio_primer','bass_scale_modes','bass_scale_shifts','bass_scale_whole_neck','bass_arp_changes','bass_lc_guide_tones','bass_lc_approach','bass_rh_three_finger','bass_lc_capstone','bass_lc_trade'] },
     { id:'style_blues',       label:'Blues',        kind:'style', family:'Roots & Rock',          buildsOn:'Builds on Core Beginner — minor-pentatonic box 1, the blue note (♭5), and a steady pulse over the 12-bar form.', pathways:['blues_box','blues_shuffle','blues_bends','blues_call_response','blues_mix','blues_turnaround','blues_turnaround_build'] },
     { id:'style_country',     label:'Country',      kind:'style', family:'Roots & Rock',          buildsOn:'Builds on Core Beginner→Intermediate — major pentatonic and the CAGED major scale; you target chord tones inside the shape, then add the country idiom (double-stops, chicken pickin\', the ♭VII train change).', pathways:['major_pent_country','country_cowboy_changes','country_double_stops','country_chicken_pickin','country_pedal_bends','country_train'] },
@@ -811,6 +811,7 @@
   const SARALI_SCALES = MELAKARTA_NAMES.map(n => n.toLowerCase().replace(/ /g, '_'));
   const JANTAI_GOAL = 'Jantai varisai: swaras played in pairs and small groups at two notes per beat across Adi tala. Written in relative swaras, so it works in any 7-note raga from the scale menu. Focus on even, crisp notes with no fret buzz. Start slowly and raise the tempo through the three tiers.';
   const DHAATTU_GOAL = 'Dhaattu varisai: patterns that jump over a note and come back. Play each swara clean and even, one note to each beat of Adi tala, and keep your fingers relaxed.';
+  const ALANKARAM_GOAL = 'Sapta Alankarams: rhythm-based exercises set to the seven Suladi Sapta Talas, traditionally taught in Mayamalavagowla. Build strong finger independence and left-hand stretch across the fretboard. Written in relative swaras, so it works in any 7-note raga from the scale menu.';
   const PATHWAYS = {
     chromatic_warmup: {
       label:'Chromatic Warmup',
@@ -993,6 +994,153 @@
       ],
       vary: [],
       base: { practiceType:'swara_line', scale:'mayamalavagowla', meter:'4/4', subdivision:'quarter', bpm:100, bars:40, fretMin:0, fretMax:15, renderer:'highway_3d', indianTala:'adi' }
+    },
+    alankaram_01: {
+      carnatic: true,
+      label:'Alankaram 1: Eka',
+      goal:ALANKARAM_GOAL,
+      scales:SARALI_SCALES,
+      tempoTiers: [50, 100, 200],
+      swara: [
+        "S R G M",
+        "R G M P",
+        "G M P D",
+        "M P D N",
+        "P D N S'",
+        "S' N D P",
+        "N D P M",
+        "D P M G",
+        "P M G R",
+        "M G R S"
+      ],
+      vary: [],
+      base: { practiceType:'swara_line', scale:'mayamalavagowla', meter:'4/4', subdivision:'quarter', bpm:100, bars:10, fretMin:0, fretMax:15, renderer:'highway_3d', indianTala:'kaharwa' }
+    },
+    alankaram_02: {
+      carnatic: true,
+      label:'Alankaram 2: Rupaka',
+      goal:ALANKARAM_GOAL,
+      scales:SARALI_SCALES,
+      tempoTiers: [50, 100, 200],
+      swara: [
+        "S R | S R G M",
+        "R G | R G M P",
+        "G M | G M P D",
+        "M P | M P D N",
+        "P D | P D N S'",
+        "S' N | S' N D P",
+        "N D | N D P M",
+        "D P | D P M G",
+        "P M | P M G R",
+        "M G | M G R S"
+      ],
+      vary: [],
+      base: { practiceType:'swara_line', scale:'mayamalavagowla', meter:'3/4', subdivision:'quarter', bpm:100, bars:20, fretMin:0, fretMax:15, renderer:'highway_3d', indianTala:'dadra' }
+    },
+    alankaram_03: {
+      carnatic: true,
+      label:'Alankaram 3: Triputa',
+      goal:ALANKARAM_GOAL,
+      scales:SARALI_SCALES,
+      tempoTiers: [50, 100, 200],
+      swara: [
+        "S R G | S R | G M",
+        "R G M | R G | M P",
+        "G M P | G M | P D",
+        "M P D | M P | D N",
+        "P D N | P D | N S'",
+        "S' N D | S' N | D P",
+        "N D P | N D | P M",
+        "D P M | D P | M G",
+        "P M G | P M | G R",
+        "M G R | M G | R S"
+      ],
+      vary: [],
+      base: { practiceType:'swara_line', scale:'mayamalavagowla', meter:'7/4:3+2+2', subdivision:'quarter', bpm:100, bars:10, fretMin:0, fretMax:15, renderer:'highway_3d', indianTala:'rupak' }
+    },
+    alankaram_04: {
+      carnatic: true,
+      label:'Alankaram 4: Matya',
+      goal:ALANKARAM_GOAL,
+      scales:SARALI_SCALES,
+      tempoTiers: [50, 100, 200],
+      swara: [
+        "S R G R | S R | S R G M",
+        "R G M G | R G | R G M P",
+        "G M P M | G M | G M P D",
+        "M P D P | M P | M P D N",
+        "P D N D | P D | P D N S'",
+        "S' N D N | S' N | S' N D P",
+        "N D P D | N D | N D P M",
+        "D P M P | D P | D P M G",
+        "P M G M | P M | P M G R",
+        "M G R G | M G | M G R S"
+      ],
+      vary: [],
+      base: { practiceType:'swara_line', scale:'mayamalavagowla', meter:'5/4', subdivision:'quarter', bpm:100, bars:20, fretMin:0, fretMax:15, renderer:'highway_3d', indianTala:'jhaptal' }
+    },
+    alankaram_05: {
+      carnatic: true,
+      label:'Alankaram 5: Jhampa',
+      goal:ALANKARAM_GOAL,
+      scales:SARALI_SCALES,
+      tempoTiers: [50, 100, 200],
+      swara: [
+        "S R G S R S R | G | M ,",
+        "R G M R G R G | M | P ,",
+        "G M P G M G M | P | D ,",
+        "M P D M P M P | D | N ,",
+        "P D N P D P D | N | S' ,",
+        "S' N D S' N S' N | D | P ,",
+        "N D P N D N D | P | M ,",
+        "D P M D P D P | M | G ,",
+        "P M G P M P M | G | R ,",
+        "M G R M G M G | R | S ,"
+      ],
+      vary: [],
+      base: { practiceType:'swara_line', scale:'mayamalavagowla', meter:'5/4', subdivision:'quarter', bpm:100, bars:20, fretMin:0, fretMax:15, renderer:'highway_3d', indianTala:'jhaptal' }
+    },
+    alankaram_06: {
+      carnatic: true,
+      label:'Alankaram 6: Dhruva',
+      goal:ALANKARAM_GOAL,
+      scales:SARALI_SCALES,
+      tempoTiers: [50, 100, 200],
+      swara: [
+        "S R G M | G R | S R G R | S R G M",
+        "R G M P | M G | R G M G | R G M P",
+        "G M P D | P M | G M P M | G M P D",
+        "M P D N | D P | M P D P | M P D N",
+        "P D N S' | N D | P D N D | P D N S'",
+        "S' N D P | D N | S' N D N | S' N D P",
+        "N D P M | P D | N D P D | N D P M",
+        "D P M G | M P | D P M P | D P M G",
+        "P M G R | G M | P M G M | P M G R",
+        "M G R S | R G | M G R G | M G R S"
+      ],
+      vary: [],
+      base: { practiceType:'swara_line', scale:'mayamalavagowla', meter:'14/4:4+2+4+4', subdivision:'quarter', bpm:100, bars:10, fretMin:0, fretMax:15, renderer:'highway_3d', indianTala:'dhruva' }
+    },
+    alankaram_07: {
+      carnatic: true,
+      label:'Alankaram 7: Ata',
+      goal:ALANKARAM_GOAL,
+      scales:SARALI_SCALES,
+      tempoTiers: [50, 100, 200],
+      swara: [
+        "S R , G , | S , R G , | M , | M ,",
+        "R G , M , | R , G M , | P , | P ,",
+        "G M , P , | G , M P , | D , | D ,",
+        "M P , D , | M , P D , | N , | N ,",
+        "P D , N , | P , D N , | S' , | S' ,",
+        "S' N , D , | S' , N D , | P , | P ,",
+        "N D , P , | N , D P , | M , | M ,",
+        "D P , M , | D , P M , | G , | G ,",
+        "P M , G , | P , M G , | R , | R ,",
+        "M G , R , | M , G R , | S , | S ,"
+      ],
+      vary: [],
+      base: { practiceType:'swara_line', scale:'mayamalavagowla', meter:'14/4:5+5+2+2', subdivision:'quarter', bpm:100, bars:10, fretMin:0, fretMax:15, renderer:'highway_3d', indianTala:'ata' }
     },
     major_pent_country: {
       label:'Major Pentatonic Country',
@@ -21959,6 +22107,16 @@
       if (_p.harmony.engine === 'sample') ensureWafPreset(TONE_GM[_p.harmony.tone]);
       if (_p.bass.engine    === 'sample') ensureWafPreset(TONE_GM[_p.bass.tone]);
       if (_p.notes.engine   === 'sample') ensureWafPreset(TONE_GM[_p.notes.tone]);
+    }
+    // A lesson may ask for a Meter that is not in the static Meter box (for example 7/4:3+2+2 or 14/4:4+2+4+4): add that option first so the value sticks.
+    if (config.meter) {
+      const meterSel = document.querySelector('#maestro-controls [name="meter"]') || document.querySelector('[name="meter"]');
+      if (meterSel && !Array.from(meterSel.options).some(o => o.value === config.meter)) {
+        const meterOpt = document.createElement('option');
+        meterOpt.value = config.meter;
+        meterOpt.textContent = String(config.meter).replace(':', ' - ');
+        meterSel.appendChild(meterOpt);
+      }
     }
     Object.keys(config).forEach(k => { if (k !== 'advancedMode' && k !== 'stringSetup' && k !== 'key') setFieldSilent(k, config[k]); });
     syncStringSetupControls();
