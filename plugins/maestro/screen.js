@@ -9937,10 +9937,11 @@
     return { notes, chords, chordTemplates, handShapes, sections:sections.length ? sections : [{ name:'chord-scales', number:1, time:0 }], duration };
   }
 
-  function fingerPatternPlace(midi, opens, fpat, prevF) {
+  function fingerPatternPlace(midi, opens, fpat, prevF, excludeS) {
     let best = null;
     for (let s = 0; s < opens.length; s++) {
       if (fpat.only && fpat.only.indexOf(s) < 0) continue;
+      if (excludeS && excludeS.has(s)) continue;
       const win = (s % 2 === 0) ? fpat.c : fpat.g;
       if (!win) continue;
       const f = midi - opens[s];
@@ -9961,6 +9962,9 @@
     const notes = [];
     let slot = 0;
     let prevFret = null;
+    // String roles from the fretboard map: melody lives on Strings 3, 2 and 1 (the top three), so the two lowest strings are tried last.
+    const roleOut = new Set();
+    if (opens.length >= 5) for (let rs = 0; rs < opens.length - 3; rs++) roleOut.add(rs);
     for (const line of pw.swara) {
       const tokens = String(line).split(/\s+/).filter(Boolean);
       for (const tok of tokens) {
@@ -9983,7 +9987,15 @@
           if (iv[idx] == null) continue;
           midi = CARNATIC_SA_MIDI + iv[idx] + (octaveUp ? 12 : 0);
         }
-        let placed = FINGER_PATTERNS[cfg.fingerPattern] ? fingerPatternPlace(midi, opens, FINGER_PATTERNS[cfg.fingerPattern], prevFret) : null;
+        // Auto: Strings 3, 2 and 1 on frets 0-6 first; a named pattern tries those strings inside its own frets first, then its own other strings (as before).
+        let placed = null;
+        const fpat = FINGER_PATTERNS[cfg.fingerPattern];
+        if (fpat) {
+          placed = fingerPatternPlace(midi, opens, fpat, prevFret, roleOut);
+          if (!placed) placed = fingerPatternPlace(midi, opens, fpat, prevFret);
+        } else {
+          placed = motifPlaceMidi(midi, opens, cfg.fretMin, Math.min(cfg.fretMax, 6), prevFret, roleOut);
+        }
         if (!placed) placed = motifPlaceMidi(midi, opens, cfg.fretMin, cfg.fretMax, prevFret);
         if (!placed) placed = motifPlaceMidi(midi, opens, 0, CARNATIC_MAX_FRET, prevFret);
         if (!placed) { slot += 1; continue; }
