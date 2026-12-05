@@ -811,7 +811,8 @@
   const SARALI_SCALES = MELAKARTA_NAMES.map(n => n.toLowerCase().replace(/ /g, '_'));
   const JANTAI_GOAL = 'Jantai varisai: swaras played in pairs and small groups at two notes per beat across Adi tala. Written in relative swaras, so it works in any 7-note raga from the scale menu. Focus on even, crisp notes with no fret buzz. Start slowly and raise the tempo through the three tiers.';
   const DHAATTU_GOAL = 'Dhaattu varisai: patterns that jump over a note and come back. Play each swara clean and even, one note to each beat of Adi tala, and keep your fingers relaxed.';
-  const ALANKARAM_GOAL = 'Sapta Alankarams: rhythm-based exercises set to the seven Suladi Sapta Talas, traditionally taught in Mayamalavagowla. Build strong finger independence and left-hand stretch across the fretboard. Written in relative swaras, so it works in any 7-note raga from the scale menu.';
+  const ALANKARAM_GOAL = 'Sapta Alankarams: rhythm-based exercises set to the seven Suladi Sapta Talas, traditionally taught in Mayamalavagowla. Build strong finger independence and left-hand stretch across the fretboard. Written in relative swaras, so it works in any 7-note raga from the scale menu. Suggested practice order: first lock in Eka and Rupaka in Mayamalavagowla at a steady tempo with clean pick strokes. Then move through Triputa, Matya, Jhampa, Dhruva and Ata, paying special attention to a silent pendulum pick motion over the held comma beats in Ata. Then transpose to Mohanam (pentatonic step-shifting) and Kalyani or Kharaharapriya (7-note interval shifting) before taking Alankarams into heavy gamaka ragas like Todi.';
+  const ALANKARAM_SCALES = SARALI_SCALES.concat(['mohanam', 'hamsadhwani']);
   const PATHWAYS = {
     chromatic_warmup: {
       label:'Chromatic Warmup',
@@ -999,7 +1000,8 @@
       carnatic: true,
       label:'Alankaram 1: Eka',
       goal:ALANKARAM_GOAL,
-      scales:SARALI_SCALES,
+      scales:ALANKARAM_SCALES,
+      indexShift:true,
       tempoTiers: [50, 100, 200],
       swara: [
         "S R G M",
@@ -1020,7 +1022,8 @@
       carnatic: true,
       label:'Alankaram 2: Rupaka',
       goal:ALANKARAM_GOAL,
-      scales:SARALI_SCALES,
+      scales:ALANKARAM_SCALES,
+      indexShift:true,
       tempoTiers: [50, 100, 200],
       swara: [
         "S R | S R G M",
@@ -1041,7 +1044,8 @@
       carnatic: true,
       label:'Alankaram 3: Triputa',
       goal:ALANKARAM_GOAL,
-      scales:SARALI_SCALES,
+      scales:ALANKARAM_SCALES,
+      indexShift:true,
       tempoTiers: [50, 100, 200],
       swara: [
         "S R G | S R | G M",
@@ -1062,7 +1066,8 @@
       carnatic: true,
       label:'Alankaram 4: Matya',
       goal:ALANKARAM_GOAL,
-      scales:SARALI_SCALES,
+      scales:ALANKARAM_SCALES,
+      indexShift:true,
       tempoTiers: [50, 100, 200],
       swara: [
         "S R G R | S R | S R G M",
@@ -1083,7 +1088,8 @@
       carnatic: true,
       label:'Alankaram 5: Jhampa',
       goal:ALANKARAM_GOAL,
-      scales:SARALI_SCALES,
+      scales:ALANKARAM_SCALES,
+      indexShift:true,
       tempoTiers: [50, 100, 200],
       swara: [
         "S R G S R S R | G | M ,",
@@ -1104,7 +1110,8 @@
       carnatic: true,
       label:'Alankaram 6: Dhruva',
       goal:ALANKARAM_GOAL,
-      scales:SARALI_SCALES,
+      scales:ALANKARAM_SCALES,
+      indexShift:true,
       tempoTiers: [50, 100, 200],
       swara: [
         "S R G M | G R | S R G R | S R G M",
@@ -1125,7 +1132,8 @@
       carnatic: true,
       label:'Alankaram 7: Ata',
       goal:ALANKARAM_GOAL,
-      scales:SARALI_SCALES,
+      scales:ALANKARAM_SCALES,
+      indexShift:true,
       tempoTiers: [50, 100, 200],
       swara: [
         "S R , G , | S , R G , | M , | M ,",
@@ -9965,8 +9973,16 @@
         const idx = 'SRGMPDN'.indexOf(tok.charAt(0));
         const rest = tok.slice(1);
         const octaveUp = rest === "'";
-        if (idx < 0 || (rest && !octaveUp) || iv[idx] == null) continue;
-        const midi = CARNATIC_SA_MIDI + iv[idx] + (octaveUp ? 12 : 0);
+        if (idx < 0 || (rest && !octaveUp)) continue;
+        let midi;
+        if (pw.indexShift && iv.length < 7) {
+          // Step through the raga's own notes in order: position 0-7 (S R G M P D N S') maps to note (position mod count), one octave up per full turn.
+          const pos = idx + (octaveUp ? 7 : 0);
+          midi = CARNATIC_SA_MIDI + iv[pos % iv.length] + 12 * Math.floor(pos / iv.length);
+        } else {
+          if (iv[idx] == null) continue;
+          midi = CARNATIC_SA_MIDI + iv[idx] + (octaveUp ? 12 : 0);
+        }
         let placed = FINGER_PATTERNS[cfg.fingerPattern] ? fingerPatternPlace(midi, opens, FINGER_PATTERNS[cfg.fingerPattern], prevFret) : null;
         if (!placed) placed = motifPlaceMidi(midi, opens, cfg.fretMin, cfg.fretMax, prevFret);
         if (!placed) placed = motifPlaceMidi(midi, opens, 0, CARNATIC_MAX_FRET, prevFret);
