@@ -1016,7 +1016,7 @@
         "M G R S"
       ],
       vary: [],
-      base: { practiceType:'swara_line', scale:'mayamalavagowla', meter:'4/4', subdivision:'quarter', bpm:100, bars:10, fretMin:0, fretMax:15, renderer:'highway_3d', indianTala:'kaharwa' }
+      base: { practiceType:'swara_line', scale:'mayamalavagowla', meter:'4/4', subdivision:'quarter', bpm:100, bars:10, fretMin:0, fretMax:15, renderer:'highway_3d', indianTala:'eka' }
     },
     alankaram_02: {
       carnatic: true,
@@ -1082,7 +1082,7 @@
         "M G R G | M G | M G R S"
       ],
       vary: [],
-      base: { practiceType:'swara_line', scale:'mayamalavagowla', meter:'5/4', subdivision:'quarter', bpm:100, bars:20, fretMin:0, fretMax:15, renderer:'highway_3d', indianTala:'jhaptal' }
+      base: { practiceType:'swara_line', scale:'mayamalavagowla', meter:'10/4:4+2+4', subdivision:'quarter', bpm:100, bars:10, fretMin:0, fretMax:15, renderer:'highway_3d', indianTala:'matya' }
     },
     alankaram_05: {
       carnatic: true,
@@ -1104,7 +1104,7 @@
         "M G R M G M G | R | S ,"
       ],
       vary: [],
-      base: { practiceType:'swara_line', scale:'mayamalavagowla', meter:'5/4', subdivision:'quarter', bpm:100, bars:20, fretMin:0, fretMax:15, renderer:'highway_3d', indianTala:'jhaptal' }
+      base: { practiceType:'swara_line', scale:'mayamalavagowla', meter:'10/4:7+1+2', subdivision:'quarter', bpm:100, bars:10, fretMin:0, fretMax:15, renderer:'highway_3d', indianTala:'jhampa' }
     },
     alankaram_06: {
       carnatic: true,
@@ -9273,11 +9273,32 @@
           ],
         },
       },
+      eka: {
+        beatsPerBar: 4,
+        theka: [
+          ['dha', 'ge', 'dhin', 'na'],
+        ],
+        fills: {},
+      },
+      matya: {
+        beatsPerBar: 10,
+        theka: [
+          ['dha', 'dhin', 'na', 'tin', 'dha', 'tin', 'dha', 'dhin', 'tin', 'na'],
+        ],
+        fills: {},
+      },
+      jhampa: {
+        beatsPerBar: 10,
+        theka: [
+          ['dha', 'ge', 'dhin', 'na', 'dha', 'tin', 'na', 'dha', 'tin', 'na'],
+        ],
+        fills: {},
+      },
     },
   };
 
   // Tala -> Meter: picking a tala sets the Meter select to the bar length that tala needs, so the tabla cycle and the click grid line up.
-  const INDIAN_TALA_METER = { teental: '4/4', adi: '4/4', kaharwa: '4/4', ektaal: '4/4', dadra: '3/4', jhaptal: '5/4', rupak: '7/4:3+2+2', dhruva: '14/4:4+2+4+4', ata: '14/4:5+5+2+2' };
+  const INDIAN_TALA_METER = { teental: '4/4', adi: '4/4', kaharwa: '4/4', ektaal: '4/4', dadra: '3/4', jhaptal: '5/4', rupak: '7/4:3+2+2', dhruva: '14/4:4+2+4+4', ata: '14/4:5+5+2+2', eka: '4/4', matya: '10/4:4+2+4', jhampa: '10/4:7+1+2' };
   document.addEventListener('change', (ev) => {
     const t = ev.target;
     if (!t || t.name !== 'indianTala') return;
