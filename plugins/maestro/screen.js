@@ -5138,6 +5138,12 @@
       rr: { tha:2, thi:3, thom:1, nam:5, ta:1, dhin:8, dhim:3, chapu:2, gumki:2 },
       file: (token, n) => `mr_${token}_${n}.wav`,
     },
+    // Kanjira: Pradeep's own sample files (no licence file with them), kj_<sound>_1.wav in static/samples. One take per sound.
+    kanjira: {
+      src: { dhi:'dhi', gumki_1:'gumki_1', gumki_2:'gumki_2', ta_high:'ta_high', ta_high_wide:'ta_high_wide', tha_1:'tha_1', tha_2:'tha_2', thom_1:'thom_1', thom_2:'thom_2' },
+      rr: { dhi:1, gumki_1:1, gumki_2:1, ta_high:1, ta_high_wide:1, tha_1:1, tha_2:1, thom_1:1, thom_2:1 },
+      file: (token, n) => `kj_${token}_${n}.wav`,
+    },
   };
   const KIT_REGISTRY = {
     kit_909: { engine: 'synth', preset: '909' },   // tight/punchy default electronic
@@ -5149,6 +5155,7 @@
     kit_jazz:          { engine: 'sample', bank: 'virtuosity', font: 'FluidR3_GM', variant: 0, level: 0.8,  pieces: ACOUSTIC_PIECES },  // brush sample set = later curation
     kit_tabla: { engine: 'sample', bank: 'tabla', variant: 0, level: 1.0, pieces: {} },  // Naad tabla samples, MIT, see static/samples/NAAD-LICENSE.txt
     kit_mridangam: { engine: 'sample', bank: 'mridangam', variant: 0, level: 1.0, pieces: {} },
+    kit_kanjira: { engine: 'sample', bank: 'kanjira', variant: 0, level: 1.0, pieces: {} },
     // kit_latin / kit_afro (percussion-led) → Phase D6
   };
   // Startup integrity (mirrors the no-unison / palette guards): every kit `bank` must
@@ -9358,6 +9365,66 @@
         beatsPerBar: 14,
         theka: [
           ['dhin', 'tha', 'dhim', 'tha', 'nam', 'thom', 'tha', 'dhin', 'tha', 'chapu', 'tha', 'thi', 'dhin', 'nam'],
+        ],
+        fills: {},
+      },
+    },
+    kit_kanjira: {
+      eka: {
+        beatsPerBar: 4,
+        theka: [
+          ['thom_1', 'ta_high', 'dhi', 'tha_1'],
+        ],
+        fills: {},
+      },
+      adi: {
+        beatsPerBar: 4,
+        theka: [
+          ['thom_1', 'ta_high', 'dhi', 'tha_1'],
+          ['ta_high_wide', 'tha_2', 'gumki_1', 'tha_1'],
+        ],
+        fills: {},
+      },
+      dadra: {
+        beatsPerBar: 3,
+        theka: [
+          ['thom_2', 'ta_high', 'dhi'],
+          ['tha_1', 'ta_high_wide', 'tha_2'],
+        ],
+        fills: {},
+      },
+      rupak: {
+        beatsPerBar: 7,
+        theka: [
+          ['thom_1', 'ta_high', 'tha_1', 'gumki_1', 'ta_high_wide', 'dhi', 'tha_2'],
+        ],
+        fills: {},
+      },
+      matya: {
+        beatsPerBar: 10,
+        theka: [
+          ['thom_1', 'ta_high', 'dhi', 'tha_1', 'gumki_1', 'ta_high_wide', 'thom_2', 'tha_2', 'dhi', 'ta_high'],
+        ],
+        fills: {},
+      },
+      jhampa: {
+        beatsPerBar: 10,
+        theka: [
+          ['thom_1', 'ta_high', 'dhi', 'tha_1', 'ta_high_wide', 'tha_2', 'tha_1', 'gumki_2', 'dhi', 'ta_high_wide'],
+        ],
+        fills: {},
+      },
+      dhruva: {
+        beatsPerBar: 14,
+        theka: [
+          ['thom_1', 'ta_high', 'dhi', 'tha_1', 'gumki_1', 'ta_high_wide', 'tha_1', 'ta_high', 'tha_2', 'ta_high_wide', 'thom_2', 'tha_1', 'dhi', 'ta_high'],
+        ],
+        fills: {},
+      },
+      ata: {
+        beatsPerBar: 14,
+        theka: [
+          ['thom_1', 'ta_high', 'dhi', 'tha_1', 'ta_high_wide', 'thom_2', 'tha_2', 'dhi', 'ta_high', 'ta_high_wide', 'tha_1', 'ta_high', 'gumki_1', 'dhi'],
         ],
         fills: {},
       },
@@ -17381,7 +17448,7 @@
   // Per-channel kit options for the Drums channel (Phase D). Values are KIT_REGISTRY
   // ids; '' = Auto (use the style profile's kit). Sampled kits join in D4.
   const MIXER_KITS = [['','Auto'],['kit_rock','Acoustic rock'],['kit_acoustic_soft','Acoustic soft'],['kit_jazz','Jazz kit'],['kit_909','Synth 909'],['kit_808','Synth 808'],['kit_tabla','Tabla']];
-    const MIXER_KITS_CARNATIC = [['','Auto'],['kit_tabla','Tabla'],['kit_mridangam','Mridangam']];
+    const MIXER_KITS_CARNATIC = [['','Auto'],['kit_tabla','Tabla'],['kit_mridangam','Mridangam'],['kit_kanjira','Kanjira']];
   const mixerKitsFor = (cfg) => (cfg && cfg.stringSetup === CARNATIC_SETUP) ? MIXER_KITS_CARNATIC : MIXER_KITS;
   const mixerState = {};
   let mixerBackingDim = false;
