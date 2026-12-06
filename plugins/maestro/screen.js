@@ -5132,6 +5132,12 @@
       rr: { dha:8, dhin:7, dhit:5, dhun:6, ga:11, ge:13, ke:11, na:11, ta:10, ti:10, tin:10, tun:10 },
       file: (token, n) => `tb_${token}_${n}.wav`,
     },
+    // Mridangam: Pradeep's own sample files (no licence file with them), mr_<stroke>_<n>.wav in static/samples.
+    mridangam: {
+      src: { tha:'tha', thi:'thi', thom:'thom', nam:'nam', ta:'ta', dhin:'dhin', dhim:'dhim', chapu:'chapu', gumki:'gumki' },
+      rr: { tha:2, thi:3, thom:1, nam:5, ta:1, dhin:8, dhim:3, chapu:2, gumki:2 },
+      file: (token, n) => `mr_${token}_${n}.wav`,
+    },
   };
   const KIT_REGISTRY = {
     kit_909: { engine: 'synth', preset: '909' },   // tight/punchy default electronic
@@ -5142,6 +5148,7 @@
     kit_acoustic_soft: { engine: 'sample', bank: 'virtuosity', font: 'FluidR3_GM', variant: 0, level: 0.82, pieces: ACOUSTIC_PIECES },
     kit_jazz:          { engine: 'sample', bank: 'virtuosity', font: 'FluidR3_GM', variant: 0, level: 0.8,  pieces: ACOUSTIC_PIECES },  // brush sample set = later curation
     kit_tabla: { engine: 'sample', bank: 'tabla', variant: 0, level: 1.0, pieces: {} },  // Naad tabla samples, MIT, see static/samples/NAAD-LICENSE.txt
+    kit_mridangam: { engine: 'sample', bank: 'mridangam', variant: 0, level: 1.0, pieces: {} },
     // kit_latin / kit_afro (percussion-led) → Phase D6
   };
   // Startup integrity (mirrors the no-unison / palette guards): every kit `bank` must
@@ -9295,6 +9302,66 @@
         fills: {},
       },
     },
+    kit_mridangam: {
+      eka: {
+        beatsPerBar: 4,
+        theka: [
+          ['dhin', 'tha', 'dhim', 'tha'],
+        ],
+        fills: {},
+      },
+      adi: {
+        beatsPerBar: 4,
+        theka: [
+          ['dhin', 'tha', 'dhim', 'tha'],
+          ['nam', 'tha', 'thom', 'tha'],
+        ],
+        fills: {},
+      },
+      dadra: {
+        beatsPerBar: 3,
+        theka: [
+          ['thom', 'nam', 'dhin'],
+          ['tha', 'chapu', 'tha'],
+        ],
+        fills: {},
+      },
+      rupak: {
+        beatsPerBar: 7,
+        theka: [
+          ['dhin', 'tha', 'thi', 'thom', 'nam', 'chapu', 'tha'],
+        ],
+        fills: {},
+      },
+      matya: {
+        beatsPerBar: 10,
+        theka: [
+          ['dhin', 'tha', 'dhim', 'tha', 'thom', 'nam', 'dhin', 'tha', 'chapu', 'tha'],
+        ],
+        fills: {},
+      },
+      jhampa: {
+        beatsPerBar: 10,
+        theka: [
+          ['dhin', 'tha', 'dhim', 'tha', 'nam', 'tha', 'thi', 'thom', 'chapu', 'tha'],
+        ],
+        fills: {},
+      },
+      dhruva: {
+        beatsPerBar: 14,
+        theka: [
+          ['dhin', 'tha', 'dhim', 'tha', 'thom', 'nam', 'dhin', 'tha', 'thi', 'ta', 'dhin', 'tha', 'chapu', 'tha'],
+        ],
+        fills: {},
+      },
+      ata: {
+        beatsPerBar: 14,
+        theka: [
+          ['dhin', 'tha', 'dhim', 'tha', 'nam', 'thom', 'tha', 'dhin', 'tha', 'chapu', 'tha', 'thi', 'dhin', 'nam'],
+        ],
+        fills: {},
+      },
+    },
   };
 
   // Tala -> Meter: picking a tala sets the Meter select to the bar length that tala needs, so the tabla cycle and the click grid line up.
@@ -9711,12 +9778,12 @@
     const beatSec = (60 / cfg.bpm) * (4 / cfg.meter.denominator);
     const barSec = pat.beatsPerBar * beatSec;
     const cycleBars = pat.theka.length;
-    const samamOn = cfg.indianTala === 'rupak' && cfg.indianSamam !== false;
+    const samamOn = kitId === 'kit_tabla' && cfg.indianTala === 'rupak' && cfg.indianSamam !== false;
     const pullbackOn = !!kitPats[cfg.indianTala] && cfg.indianTala !== 'teental' && cfg.indianTala !== 'adi';
     const nadai = Math.max(1, Math.min(9, Math.round(Number(cfg.clickSubdiv) || 1)));
     const NADAI_FILL = ['na', 'ti', 'ke'];
     const tierBpm = Number(cfg.bpm) || 0;
-    const slowTier = pullbackOn && tierBpm > 0 && tierBpm <= 70;
+    const slowTier = kitId === 'kit_tabla' && pullbackOn && tierBpm > 0 && tierBpm <= 70;
     const fastTier = pullbackOn && tierBpm >= 121;
     const SLOW_FILL = ['na', 'ti'];
     let slowIdx = 0;
@@ -9737,7 +9804,7 @@
         const sam = isSam && i === 0;
         mkEv(tok, beatStart + i * stepSec, (sam ? DRUM_VELOCITY.a : DRUM_VELOCITY.n) * vm, sam);
       });
-      if (nadai > 1 && toks.length === 1 && toks[0] !== '.') {
+      if (kitId === 'kit_tabla' && nadai > 1 && toks.length === 1 && toks[0] !== '.') {
         const fStep = beatSec / nadai;
         for (let k = 1; k < nadai; k++) {
           mkEv(NADAI_FILL[(k - 1) % NADAI_FILL.length], beatStart + k * fStep, DRUM_VELOCITY.g * vm, false);
@@ -17314,7 +17381,7 @@
   // Per-channel kit options for the Drums channel (Phase D). Values are KIT_REGISTRY
   // ids; '' = Auto (use the style profile's kit). Sampled kits join in D4.
   const MIXER_KITS = [['','Auto'],['kit_rock','Acoustic rock'],['kit_acoustic_soft','Acoustic soft'],['kit_jazz','Jazz kit'],['kit_909','Synth 909'],['kit_808','Synth 808'],['kit_tabla','Tabla']];
-  const MIXER_KITS_CARNATIC = [['','Auto'],['kit_tabla','Tabla']];
+    const MIXER_KITS_CARNATIC = [['','Auto'],['kit_tabla','Tabla'],['kit_mridangam','Mridangam']];
   const mixerKitsFor = (cfg) => (cfg && cfg.stringSetup === CARNATIC_SETUP) ? MIXER_KITS_CARNATIC : MIXER_KITS;
   const mixerState = {};
   let mixerBackingDim = false;
@@ -20559,7 +20626,16 @@
   // kit, then kit_909. An unregistered id falls back to kit_909 so the band is never
   // silent. The returned object carries `id` + the kit's engine/preset/pieces.
   function resolveDrumKit(profile, cfg) {
-    const kitId = (cfg && cfg.stringSetup === CARNATIC_SETUP) ? 'kit_tabla' : (mixerKitFor('drums') || (profile && profile.drums && profile.drums.kit) || 'kit_909');
+    let kitId;
+    if (cfg && cfg.stringSetup === CARNATIC_SETUP) {
+      // Carnatic mandolin: Auto means Tabla. A kit picked in the Mixer or Jam (for example Mridangam) is used
+      // only if it has a pattern for the current tala; otherwise Tabla plays, so strokes and sounds always match.
+      const pickedKit = mixerKitFor('drums');
+      const pickedPats = pickedKit && INDIAN_PERC_PATTERNS[pickedKit];
+      kitId = (pickedPats && pickedPats[cfg.indianTala || 'teental']) ? pickedKit : 'kit_tabla';
+    } else {
+      kitId = mixerKitFor('drums') || (profile && profile.drums && profile.drums.kit) || 'kit_909';
+    }
     const reg = KIT_REGISTRY[kitId] || KIT_REGISTRY.kit_909;
     return Object.assign({ id: KIT_REGISTRY[kitId] ? kitId : 'kit_909' }, reg);
   }
