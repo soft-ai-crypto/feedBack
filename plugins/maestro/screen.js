@@ -5156,6 +5156,7 @@
     kit_tabla: { engine: 'sample', bank: 'tabla', variant: 0, level: 1.0, pieces: {} },  // Naad tabla samples, MIT, see static/samples/NAAD-LICENSE.txt
     kit_mridangam: { engine: 'sample', bank: 'mridangam', variant: 0, level: 1.0, pieces: {} },
     kit_kanjira: { engine: 'sample', bank: 'kanjira', variant: 0, level: 1.0, pieces: {} },
+    kit_fusion: { engine: 'sample', variant: 0, level: 1.0, pieces: {}, layers: [['kit_mridangam', 0.90], ['kit_tabla', 0.75], ['kit_kanjira', 0.65]] },
     // kit_latin / kit_afro (percussion-led) → Phase D6
   };
   // Startup integrity (mirrors the no-unison / palette guards): every kit `bank` must
@@ -6306,7 +6307,7 @@
   function prewarmVoices(bundle) {
     resolveVoiceGms(bundle || activeBundle).forEach(gm => ensureWafPreset(gm));
     const dk = activeSampleDrumKit(bundle || activeBundle);
-    if (dk) drumPrewarmPieces(dk).forEach(p => ensureDrumPiece(dk, p));   // preload the groove staples (Phase D4)
+    drumKitsToPrewarm(dk).forEach(k => drumPrewarmPieces(k).forEach(p => ensureDrumPiece(k, p)));   // preload the groove staples (Phase D4)
     sgPrewarm(bundle || activeBundle);                               // sampled-guitar buffers (lazy, cached)
   }
   // The active sample-engine drum kit for this bundle (or null: synth kit / drums off).
@@ -6316,6 +6317,12 @@
     if (!audio || !audio.harmony || audio.drums === false) return null;
     const kit = resolveDrumKit(resolveAudioProfile({ ...cfg, audio }), (bundle && bundle.config) || cfg);
     return (kit && kit.engine === 'sample' && kit.pieces) ? kit : null;
+  }
+  // Kits whose samples to preload: the active kit itself, or the three layer kits for Fusion.
+  function drumKitsToPrewarm(kit) {
+    if (!kit) return [];
+    if (kit.id === 'kit_fusion' && kit.layers) return kit.layers.map(([layerId]) => Object.assign({ id: layerId }, KIT_REGISTRY[layerId]));
+    return [kit];
   }
 
   // Pieces to preload for a sampled drum kit: the western staples, or every stroke of an
@@ -6343,7 +6350,7 @@
   async function awaitVoices(bundle, capMs) {
     const gms = resolveVoiceGms(bundle || activeBundle);
     const dk = activeSampleDrumKit(bundle || activeBundle);
-    const drumPromises = dk ? drumPrewarmPieces(dk).map(p => ensureDrumPiece(dk, p)) : [];
+    const drumPromises = drumKitsToPrewarm(dk).flatMap(k => drumPrewarmPieces(k).map(p => ensureDrumPiece(k, p)));
     const sgPromises = sgPrewarm(bundle || activeBundle);
     if (!gms.length && !drumPromises.length && !sgPromises.length) return;
     let timer; const cap = new Promise(r => { timer = setTimeout(r, capMs || 2000); });
@@ -9757,11 +9764,34 @@
     }
     return events;
   }
+  // Fusion: the Tabla, Mridangam and Kanjira bars for the current tala, played together.
+  // Each event carries its kit id and its velocity is scaled by that layer's level.
+  function buildFusionEvents(cfg, duration) {
+    const layers = (KIT_REGISTRY.kit_fusion && KIT_REGISTRY.kit_fusion.layers) || [];
+    const tala = cfg.indianTala || 'teental';
+    const all = [];
+    for (const [layerKitId, layerLevel] of layers) {
+      const pats = INDIAN_PERC_PATTERNS[layerKitId];
+      const pat = pats && pats[tala];
+      if (!pat || cfg.meter.numerator !== pat.beatsPerBar || cfg.meter.denominator !== 4) continue;
+      const evs = buildIndianPercEvents(cfg, duration, layerKitId);
+      for (const e of evs) {
+        e.kit = layerKitId;
+        e.velocity = +Math.min(1, e.velocity * layerLevel).toFixed(4);
+        all.push(e);
+      }
+    }
+    return all;
+  }
   function buildDrumEvents(cfg, duration, grooveId) {
     if (!(duration > 0)) return [];
     if (grooveId == null || grooveId === 'none') return [];   // deliberately drumless
     // Indian percussion kit selected (e.g. Tabla): build its own cycle instead of a western groove.
     const indianKitId = resolveDrumKit(resolveAudioProfile(cfg), cfg).id;
+    if (indianKitId === 'kit_fusion') {
+      const fusionEvents = buildFusionEvents(cfg, duration);
+      if (fusionEvents.length) return fusionEvents;
+    }
     const indianPats = INDIAN_PERC_PATTERNS[indianKitId];
     const indianPat = indianPats && (indianPats[cfg.indianTala] || indianPats.teental);
     if (indianPat && cfg.meter.numerator === indianPat.beatsPerBar && cfg.meter.denominator === 4) {
@@ -17448,7 +17478,7 @@
   // Per-channel kit options for the Drums channel (Phase D). Values are KIT_REGISTRY
   // ids; '' = Auto (use the style profile's kit). Sampled kits join in D4.
   const MIXER_KITS = [['','Auto'],['kit_rock','Acoustic rock'],['kit_acoustic_soft','Acoustic soft'],['kit_jazz','Jazz kit'],['kit_909','Synth 909'],['kit_808','Synth 808'],['kit_tabla','Tabla']];
-    const MIXER_KITS_CARNATIC = [['','Auto'],['kit_tabla','Tabla'],['kit_mridangam','Mridangam'],['kit_kanjira','Kanjira']];
+    const MIXER_KITS_CARNATIC = [['','Auto'],['kit_tabla','Tabla'],['kit_mridangam','Mridangam'],['kit_kanjira','Kanjira'],['kit_fusion','Fusion']];
   const mixerKitsFor = (cfg) => (cfg && cfg.stringSetup === CARNATIC_SETUP) ? MIXER_KITS_CARNATIC : MIXER_KITS;
   const mixerState = {};
   let mixerBackingDim = false;
@@ -20519,7 +20549,7 @@
   // audible, never silent). hh_open honors the choke `dur` from buildDrumEvents.
   function scheduleDkHit(ctx, bank, piece, when, vol, dur, kitLevel) {
     const token = bank.src[piece]; if (!token) return false;
-    const file = bank.file(token, dkRrPick(piece, bank.rr[token] || 1));
+    const file = bank.file(token, dkRrPick(bank.file(piece, 0), bank.rr[token] || 1));
     ensureSgBuffer(file);
     const entry = sgBuffers[file];
     if (!entry || entry.state !== 'ready' || !entry.buf) return false;
@@ -20699,7 +20729,7 @@
       // only if it has a pattern for the current tala; otherwise Tabla plays, so strokes and sounds always match.
       const pickedKit = mixerKitFor('drums');
       const pickedPats = pickedKit && INDIAN_PERC_PATTERNS[pickedKit];
-      kitId = (pickedPats && pickedPats[cfg.indianTala || 'teental']) ? pickedKit : 'kit_tabla';
+      kitId = (pickedKit === 'kit_fusion' && INDIAN_PERC_PATTERNS.kit_tabla[cfg.indianTala || 'teental']) ? 'kit_fusion' : ((pickedPats && pickedPats[cfg.indianTala || 'teental']) ? pickedKit : 'kit_tabla');
     } else {
       kitId = mixerKitFor('drums') || (profile && profile.drums && profile.drums.kit) || 'kit_909';
     }
@@ -21014,11 +21044,13 @@
     // catches any early fill/anticipation a future groove might add.
     if (audio.harmony && audio.drums !== false) {
       const drumKit = resolveDrumKit(harmProfile, bundle.config);
+      const fusionKits = {};
       for (const ev of bundle.backingEvents || []) {
         if (ev.role !== 'drums') continue;
         if (ev.t < lead - 1e-4) continue;                 // count-in silence
         if (ev.t < startFrom || ev.t >= winEnd) continue;
-        scheduleDrumHit(ctx, drumKit, ev.voice, base + (ev.t - startFrom),
+        const evKit = (ev.kit && KIT_REGISTRY[ev.kit]) ? (fusionKits[ev.kit] || (fusionKits[ev.kit] = Object.assign({ id: ev.kit }, KIT_REGISTRY[ev.kit]))) : drumKit;
+        scheduleDrumHit(ctx, evKit, ev.voice, base + (ev.t - startFrom),
           WAF_VOICE_VOL.drums * (Number.isFinite(ev.velocity) ? ev.velocity : 0.78), ev.dur);
         schedEnd = Math.max(schedEnd, base + (ev.t - startFrom) + (Number.isFinite(ev.dur) ? ev.dur + 0.5 : 2));
       }
