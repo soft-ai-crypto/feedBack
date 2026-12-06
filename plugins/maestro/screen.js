@@ -9775,7 +9775,17 @@
       const pat = pats && pats[tala];
       if (!pat || cfg.meter.numerator !== pat.beatsPerBar || cfg.meter.denominator !== 4) continue;
       const evs = buildIndianPercEvents(cfg, duration, layerKitId);
+      // Fast tempo (121 and above): the Kanjira layer keeps only the first beat of each tala part, so the three layers do not clutter.
+      let keepBeats = null;
+      if (layerKitId === 'kit_kanjira' && (Number(cfg.bpm) || 0) >= 121) {
+        const grp = (cfg.meter.grouping && cfg.meter.grouping.reduce((a, b) => a + b, 0) === pat.beatsPerBar) ? cfg.meter.grouping : [pat.beatsPerBar];
+        keepBeats = new Set();
+        let acc = 0;
+        for (const g of grp) { keepBeats.add(acc); acc += g; }
+      }
+      const fusionBeatSec = (60 / cfg.bpm) * (4 / cfg.meter.denominator);
       for (const e of evs) {
+        if (keepBeats && !keepBeats.has(Math.round(e.t / fusionBeatSec) % pat.beatsPerBar)) continue;
         e.kit = layerKitId;
         e.velocity = +Math.min(1, e.velocity * layerLevel).toFixed(4);
         all.push(e);
