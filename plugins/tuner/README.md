@@ -3,14 +3,14 @@
 <img width="290" height="362" alt="grafik" src="https://github.com/user-attachments/assets/879440e9-b680-481b-9091-ddfa73319078" />
 
 
-A real-time guitar and bass tuner plugin for [FeedBack](https://github.com/got-feedback/feedBack).
+A real-time Carnatic mandolin tuner plugin for [FeedBack](https://github.com/got-feedback/feedBack).
 
 This plugin adds a floating "Tuner" button to the FeedBack interface, providing a high-accuracy chromatic tuner with support for multiple presets, custom tunings, and automatic song tuning detection.
 
 ## Features
 
 - **Real-time Pitch Detection**: Uses the YIN algorithm for robust and accurate frequency tracking.
-- **Multiple Presets**: Includes common guitar and bass tunings (Standard, Drop D, DADGAD, Open G, etc.).
+- **Custom Tunings**: Tunes the 5-string Carnatic mandolin (C#3, G#3, C#4, G#4, C#5) and lets you add your own tunings.
 - **Automatic Song Tuning**: Detects and selects the correct tuning for the currently playing song in the FeedBack player.
 - **Manual & Auto Tracking**: Automatically estimates the closest string or allows manual selection for focused tuning.
 - **Visual Feedback**: Large cents-deviation gauge, frequency display, and color-coded indicators.
