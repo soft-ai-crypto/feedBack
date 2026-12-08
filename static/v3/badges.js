@@ -21,9 +21,8 @@
     const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => (
         { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-    const STRING_COUNTS = { guitar: [6, 7, 8], bass: [4, 5, 6], 'carnatic-mandolin': [5] };
+    const STRING_COUNTS = { 'carnatic-mandolin': [5] };
     const MENU_INSTRUMENTS = [
-        { id: 'guitar', label: 'Guitar' },
         { id: 'carnatic-mandolin', label: 'Carnatic Mandolin' },
     ];
     const PATHWAY_OPTIONS = [
@@ -124,7 +123,7 @@
         }
     }
 
-    let settings = { instrument: 'guitar', string_count: 6, tuning: 'Standard', reference_pitch: 440, pathway: 'songs', instrument_profiles: {}, active_instrument_profile: 'guitar-lead' };
+    let settings = { instrument: 'carnatic-mandolin', string_count: 5, tuning: 'Standard', reference_pitch: 440, pathway: 'songs', instrument_profiles: {}, active_instrument_profile: 'carnatic-mandolin' };
 
     async function loadTunings() {
         try {
@@ -167,8 +166,7 @@
     }
 
     function normalizeInstrument(inst) {
-        if (inst === 'bass' || inst === 'carnatic-mandolin') return inst;
-        return 'guitar';
+        return 'carnatic-mandolin';
     }
 
     async function loadSettings() {
@@ -477,8 +475,10 @@
                   '<button type="button" data-inst-reset title="Reset this instrument to its home tuning" class="shrink-0 text-[0.6875rem] text-fb-textDim hover:text-fb-text border border-fb-border/40 hover:border-fb-border/70 rounded-md px-2 py-1 transition-colors">Back to default</button>' +
                   '</div>'
                 : '') +
-            instRow('Instrument', MENU_INSTRUMENTS.map((it) =>
-                pill('inst', it.id, it.label, settings.instrument === it.id)).join('')) +
+            (MENU_INSTRUMENTS.length > 1
+                ? instRow('Instrument', MENU_INSTRUMENTS.map((it) =>
+                    pill('inst', it.id, it.label, settings.instrument === it.id)).join(''))
+                : '') +
             ((STRING_COUNTS[settings.instrument] || []).length > 1
                 ? instRow('Strings', STRING_COUNTS[settings.instrument].map((v) =>
                     pill('strings', v, v + '', settings.string_count === v)).join(''))
@@ -519,7 +519,7 @@
         const keepOpen = openInstMenu;
         menu.querySelectorAll('[data-pill="inst"]').forEach((b) => b.addEventListener('click', async () => {
             const v = b.getAttribute('data-val');
-            const counts = STRING_COUNTS[v] || [6];
+            const counts = STRING_COUNTS[v] || [5];
             // Clamp string_count AND tuning to ones valid for the new
             // instrument, so switching can't persist (and push to the tuner) an
             // unsupported instrument+tuning combo.
