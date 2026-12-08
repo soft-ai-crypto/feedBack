@@ -54,20 +54,29 @@
     // The lowest open string of guitar-6 Standard is E2; offset 0 maps to 'E'.
     const NOTE_NAMES = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'];
     function _freqToNote(hz) {
-        if (!hz || !Number.isFinite(hz) || hz <= 0) return 'E';
+        if (!hz || !Number.isFinite(hz) || hz <= 0) return 'C#';
         const midi = Math.round(69 + 12 * Math.log2(hz / 440));
         return NOTE_NAMES[((midi % 12) + 12) % 12];
     }
     // Resolve a custom offset-array tuning to a readable low-string note name.
-    // Offsets are semitones from E Standard (index 0 = lowest string).
+    // Offsets are semitones from Carnatic Mandolin Standard, C# (index 0 = lowest string).
     function lowStringNote(off) {
         const semis = Array.isArray(off) && Number.isFinite(off[0]) ? off[0] : 0;
-        return NOTE_NAMES[(((4 + semis) % 12) + 12) % 12];
+        return NOTE_NAMES[(((1 + semis) % 12) + 12) % 12];
     }
     // Display label for the active tuning: a named tuning as-is, or 'Custom'
     // for an offset-array tuning (which has no canonical name).
     function tuningLabel() {
         return typeof settings.tuning === 'string' ? settings.tuning : 'Custom';
+    }
+
+    // Carnatic Mandolin naming: equal offsets on the five C# strings name the shifted
+    // note (zeros = C# Standard). Anything that is not uniform is Custom.
+    function mandolinTuningName(offsets) {
+        if (!Array.isArray(offsets) || !offsets.length) return 'Custom Tuning';
+        const first = offsets[0];
+        if (!Number.isFinite(first) || !offsets.every((o) => o === first)) return 'Custom Tuning';
+        return NOTE_NAMES[(((1 + first) % 12) + 12) % 12] + ' Standard';
     }
 
     // The SELECTED instrument's live working tuning (host `workingTuning` capability).
@@ -84,11 +93,10 @@
         // Resolve BOTH the home tuning and the working tuning through the SAME namer so
         // "home?" is a like-for-like comparison — comparing a raw settings string ('Custom'
         // / 'E Standard') against a from-offsets name would mislabel a real home tuning.
-        var homeLabel = (typeof nameFor === 'function')
-            ? (nameFor(typeof settings.tuning === 'string' ? settings.tuning : null,
-                Array.isArray(settings.tuning) ? settings.tuning : null) || tuningLabel())
-            : tuningLabel();
-        var label = (offsets && typeof nameFor === 'function') ? nameFor(null, offsets) : homeLabel;
+        var homeLabel = (typeof settings.tuning === 'string')
+            ? (settings.tuning === 'Standard' ? 'C# Standard' : settings.tuning)
+            : mandolinTuningName(settings.tuning);
+        var label = offsets ? mandolinTuningName(offsets) : homeLabel;
         return {
             label: label,
             short: label.replace(/ Standard\b/, ' Std').replace(/Custom Tuning/, 'Custom'),
@@ -132,6 +140,8 @@
             const midisByKey = data.tuningMidis || {};
             TUNING_NOTE = {};
             for (const key of Object.keys(_tuningsByKey)) {
+                // Carnatic mandolin only: other instruments must not claim a tuning name first.
+                if (key.indexOf('carnatic-mandolin') !== 0) continue;
                 for (const [name, freqs] of Object.entries(_tuningsByKey[key])) {
                     if (name in TUNING_NOTE) continue;
                     const midis = midisByKey[key] && midisByKey[key][name];
@@ -315,7 +325,7 @@
         if (!segs.length) return; // skeleton not yet rendered
         if (!frame || !frame.hasSignal) {
             const fallbackNote = typeof settings.tuning === 'string'
-                ? (TUNING_NOTE[settings.tuning] || 'E')
+                ? (TUNING_NOTE[settings.tuning] || 'C#')
                 : lowStringNote(settings.tuning);
             if (noteEl) noteEl.textContent = fallbackNote;
             if (hzEl) hzEl.textContent = Math.round(settings.reference_pitch || 440) + 'hz';
@@ -340,7 +350,7 @@
         if (!host) return;
         const hz = Math.round(settings.reference_pitch || 440);
         const initNote = typeof settings.tuning === 'string'
-            ? (TUNING_NOTE[settings.tuning] || 'E') : lowStringNote(settings.tuning);
+            ? (TUNING_NOTE[settings.tuning] || 'C#') : lowStringNote(settings.tuning);
         const seg = (i) => '<div data-tuner-seg="' + i + '" class="w-5 h-[3px] rounded-full ' + _SEG_BASE[i] + '"></div>';
         const meter = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(seg).join('');
         host.innerHTML =
