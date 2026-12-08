@@ -187,9 +187,7 @@
     // any one song — or a published tuning lands in a slot coverage never reads back.
     // Returns { isBass, sc, key }.
     function _selectedInstrument(s) {
-        const isBass = !!(s && s.instrument === 'bass');
-        const sc = (s && Number(s.string_count)) || (isBass ? 4 : 6);
-        return { isBass, sc, key: (isBass ? 'bass' : 'guitar') + '-' + sc };
+        return { isBass: false, sc: 5, key: 'carnatic-mandolin-5' };
     }
 
     // Memoize the player's tuning: it depends only on /api/settings + the working
@@ -892,7 +890,7 @@
         if (!offsets || !offsets.length) return;   // nothing concrete to claim verified
         const sel = _state._playerSelected;
         const next = { offsets: offsets, stringCount: offsets.length, verifiedStrings: offsets.map(() => true) };
-        if (sel && sel.key) { next.instrument = sel.isBass ? 'bass' : 'guitar'; next.referencePitch = sel.refPitch; }
+        if (sel && sel.key) { next.instrument = 'carnatic-mandolin'; next.referencePitch = sel.refPitch; }
         const opts = (sel && sel.key) ? { instrument: sel.key, provenance: 'verified' } : { provenance: 'verified' };
         try { wt.set(next, opts); _verifiedPublished = true; } catch (_) { /* noop */ }
     }

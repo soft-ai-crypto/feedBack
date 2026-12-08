@@ -34,14 +34,7 @@
 
     function offsetsToFreqs(offsets, isBass, instrumentKey) {
         const len = offsets.length;
-        let base;
-        if (instrumentKey === 'carnatic-mandolin-5') {
-            base = _BASE_MIDI['carnatic-mandolin-5'];
-        } else if (len === 4 || len === 5) {
-            base = isBass ? _BASE_MIDI[len] : _BASE_MIDI[6];
-        } else {
-            base = _BASE_MIDI[len] || _BASE_MIDI[6];
-        }
+        const base = _BASE_MIDI['carnatic-mandolin-5'];
         return offsets.map((offset, i) => {
             const root = i < base.length ? base[i] : base[base.length - 1];
             return midiToFreq(root + offset);
@@ -54,7 +47,7 @@
         if (len < 4 || len > 8) return offsets.join(' ');
 
         // First-string open MIDI for this length (same table as _BASE_MIDI column 0).
-        const firstStringMidi = (_BASE_MIDI[len] || _BASE_MIDI[6])[0];
+        const firstStringMidi = _BASE_MIDI['carnatic-mandolin-5'][0];
         const noteNames = ['C','C#','D','Eb','E','F','F#','G','Ab','A','A#','B'];
 
         // All-equal: name by the note the lowest string becomes at this offset.
