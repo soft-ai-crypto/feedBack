@@ -1,4 +1,4 @@
-// Guitar/Bass Tuner Plugin for FeedBack
+// Mandolin Tuner Plugin for FeedBack
 (function() {
     'use strict';
     const _TUNER_STORAGE_KEY = 'feedBack_tuner_settings';
@@ -34,7 +34,7 @@
         stringNoteContainer: null,
         saveAsCustomContainer: null,
         activeViz: null,
-        selectedInstrument: 'guitar-6',
+        selectedInstrument: 'carnatic-mandolin-5',
         selectedTuning: null,
         selectedTuningName: 'Standard',
         manualTargetFreq: null,
@@ -95,7 +95,7 @@
         for (var key in _state._allTunings) {
             if (_state._allTunings[key] && _state._allTunings[key][name]) return key;
         }
-        return 'guitar-6';
+        return 'carnatic-mandolin-5';
     }
 
     function _buildTuningsForInstrument(instrument) {
@@ -500,11 +500,7 @@
             const _refScale = _state.referencePitch / 440;
             const instKey = _songInstrumentKey(songInfo);
             _state.selectedTuning = window._tunerUtils.offsetsToFreqs(_state.currentSongOffsets, isBass, instKey).map(f => f * _refScale);
-            const songInstrument = instKey
-                ? instKey
-                : (isBass
-                    ? ('bass-' + (sc === 5 ? 5 : 4))
-                    : (sc === 8 ? 'guitar-8' : sc === 7 ? 'guitar-7' : 'guitar-6'));
+            const songInstrument = 'carnatic-mandolin-5';
             if (songInstrument !== _state.selectedInstrument) {
                 _state.selectedInstrument = songInstrument;
                 _state.tunings = _buildTuningsForInstrument(_state.selectedInstrument);
@@ -558,8 +554,7 @@
             _state.visualizationMode = config.visualizationMode || 'default';
             _state.audioInputMode = config.audioInputMode || 'auto';
 
-            if (config.lastInstrument && _state._allTunings[config.lastInstrument]
-                    && !/^bass-/.test(config.lastInstrument)) {
+            if (config.lastInstrument === 'carnatic-mandolin-5' && _state._allTunings[config.lastInstrument]) {
                 _state.selectedInstrument = config.lastInstrument;
             }
             if (_state.instrumentSelect) { _state.instrumentSelect.value = _state.selectedInstrument; _tunerUIApi?.updateInstrumentDisplay(); }

@@ -131,11 +131,7 @@ window._tunerUI = function(state, actions) {
             if (!name || !state.selectedTuning || state.selectedTuning.length === 0) return;
             const rounded = state.selectedTuning.map(f => Math.round(f * 100) / 100);
             const sc = rounded.length;
-            const instrument = state.selectedInstrument === 'carnatic-mandolin-5'
-                ? 'carnatic-mandolin-5'
-                : ((sc === 4 || sc === 5)
-                    ? (state.currentSongIsBass ? 'bass-' + sc : 'guitar-6')
-                    : (sc === 7 ? 'guitar-7' : sc === 8 ? 'guitar-8' : 'guitar-6'));
+            const instrument = 'carnatic-mandolin-5';
             try {
                 const config = await fetch('/api/plugins/tuner/config').then(r => r.json());
                 const custom = config.customTunings || {};

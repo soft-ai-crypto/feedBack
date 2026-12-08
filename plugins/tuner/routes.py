@@ -7,19 +7,19 @@ from fastapi import FastAPI, Request
 from fastapi.responses import Response
 
 DEFAULT_TUNING = "Standard"
-DEFAULT_INSTRUMENT = "guitar-6"
+DEFAULT_INSTRUMENT = "carnatic-mandolin-5"
 
-_INSTRUMENT_BY_STRING_COUNT = {4: "bass-4", 5: "bass-5", 7: "guitar-7", 8: "guitar-8"}
+_INSTRUMENT_BY_STRING_COUNT = {}
 
 
 def _migrate_custom_tuning(name: str, value) -> dict:
     """Return {instrument, strings} for both old flat-list and new dict formats."""
     if isinstance(value, list):
-        instrument = _INSTRUMENT_BY_STRING_COUNT.get(len(value), "guitar-6")
+        instrument = _INSTRUMENT_BY_STRING_COUNT.get(len(value), "carnatic-mandolin-5")
         return {"instrument": instrument, "strings": value}
     if isinstance(value, dict) and "strings" in value:
         return value
-    return {"instrument": "guitar-6", "strings": []}
+    return {"instrument": "carnatic-mandolin-5", "strings": []}
 
 
 def setup(app: FastAPI, context: dict):
@@ -87,7 +87,7 @@ def setup(app: FastAPI, context: dict):
         cfg = _read()
         result: dict[str, dict] = {}
         for name, val in cfg.get("customTunings", {}).items():
-            inst = val.get("instrument", "guitar-6")
+            inst = val.get("instrument", "carnatic-mandolin-5")
             strings = val.get("strings", [])
             if strings:
                 result.setdefault(inst, {})[name] = strings
