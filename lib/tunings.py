@@ -173,7 +173,7 @@ def apply_reference_pitch(
 
 PROFILE_IDS = ("guitar-lead", "guitar-rhythm", "bass", "carnatic-mandolin")
 PROFILE_PATHWAYS = ("songs", "practice", "learn", "studio")
-DEFAULT_ACTIVE_INSTRUMENT_PROFILE = "guitar-lead"
+DEFAULT_ACTIVE_INSTRUMENT_PROFILE = "carnatic-mandolin"
 PROFILE_DEFAULTS: dict[str, dict] = {
     "guitar-lead": {
         "id": "guitar-lead",
@@ -338,7 +338,7 @@ def active_profile_id(raw) -> str:
 
 def profile_from_legacy_settings(cfg: dict) -> dict:
     """Build an active profile from the old flat settings keys."""
-    instrument = cfg.get("instrument") if cfg.get("instrument") in ("guitar", "bass", "carnatic-mandolin") else "guitar"
+    instrument = cfg.get("instrument") if cfg.get("instrument") in ("guitar", "bass", "carnatic-mandolin") else "carnatic-mandolin"
     fallback_sc = 4 if instrument == "bass" else 5 if instrument == "carnatic-mandolin" else 6
     try:
         sc = int(cfg.get("string_count", fallback_sc))
@@ -351,7 +351,7 @@ def profile_from_legacy_settings(cfg: dict) -> dict:
     tuning = _valid_tuning_for_key(key, cfg.get("tuning", "Standard")) or "Standard"
     ref = _valid_reference_pitch(cfg.get("reference_pitch", DEFAULT_REFERENCE_PITCH)) or DEFAULT_REFERENCE_PITCH
     pathway = cfg.get("pathway") if cfg.get("pathway") in PROFILE_PATHWAYS else "songs"
-    profile_id = "bass" if instrument == "bass" else "carnatic-mandolin" if instrument == "carnatic-mandolin" else DEFAULT_ACTIVE_INSTRUMENT_PROFILE
+    profile_id = "bass" if instrument == "bass" else "carnatic-mandolin" if instrument == "carnatic-mandolin" else "guitar-lead"
     profile = dict(PROFILE_DEFAULTS[profile_id])
     profile.update({
         "instrument": instrument,
