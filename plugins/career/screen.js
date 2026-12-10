@@ -26,7 +26,7 @@
     const PP_SEEN_KEY = 'feedBack-career-badges-seen';
     const PP_INST_KEY = 'feedBack-career-instrument';
     const PP_TAB_KEY = 'feedBack-career-tab';
-    const PP_LABELS = { guitar: 'Guitar', bass: 'Bass', keys: 'Keys', drums: 'Drums' };
+    const PP_LABELS = { guitar: 'Mandolin', bass: 'Bass', keys: 'Keys', drums: 'Drums' };
     const PP_BROCHURE_ART = ['🎸', '🎷', '🎹', '🥁', '🎺', '🎻', '🎤', '🪕'];
 
     let _state = null;
@@ -36,6 +36,7 @@
     let _prevUnlockedIds = null;
     let _pp = null;              // last /passports view
     let _ppRelayTimer = 0;
+    let _lessonRelayTimer = 0;
     let _ppBook = null;          // {inst, gkey} of the open spread
     let _ppReturnFocus = null;   // element to refocus when the book closes
     let _ppCeremonyQueue = [];   // badges awaiting their ceremony overlay
@@ -463,6 +464,29 @@
                         ? { goldImprov: snap.goldImprov } : {}),
                 }),
             }).then(() => refreshPassports()).catch(() => { /* next event retries */ });
+        }, 1500);
+    }
+
+    // Relay Maestro's cleared speed rungs (localStorage maestro.pathway_tiers) to
+    // the server: each cleared rung is a star toward the Mandolin jazz passport and
+    // the venue totals. Only highest_tier per lesson is sent.
+    function relayLessonTiers() {
+        clearTimeout(_lessonRelayTimer);
+        _lessonRelayTimer = setTimeout(() => {
+            let tiers = null;
+            try { tiers = JSON.parse(lsGet('maestro.pathway_tiers') || 'null'); } catch (_) { /* corrupt */ }
+            if (!tiers || typeof tiers !== 'object' || Array.isArray(tiers)) return;
+            const slim = {};
+            Object.keys(tiers).forEach((id) => {
+                const t = tiers[id];
+                if (t && Number.isInteger(t.highest_tier) && t.highest_tier >= 0) slim[id] = { highest_tier: t.highest_tier };
+            });
+            if (!Object.keys(slim).length) return;
+            fetch(`${API}/lesson-tiers`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ tiers: slim }),
+            }).then(() => { refreshPassports(); refresh(); }).catch(() => { /* next event retries */ });
         }, 1500);
     }
 
@@ -1557,6 +1581,7 @@
             // payload is a thin delta, so the relay reads the full localStorage
             // snapshot instead (see relayDrillState).
             sm.on('virtuoso:progress', relayDrillState);
+            sm.on('maestro:tier:unlocked', relayLessonTiers);
         }
         showCareerTab(lsGet(PP_TAB_KEY) === 'passports' ? 'passports' : 'venues');
         document.addEventListener('keydown', (e) => {
@@ -1568,6 +1593,7 @@
         // announces the fresh mount points — same seam achievements uses.
         document.addEventListener('v3:profile-rendered', renderProfileWall);
         document.addEventListener('v3:dashboard-rendered', renderDashCard);
+        relayLessonTiers();
         refresh();
     }
 

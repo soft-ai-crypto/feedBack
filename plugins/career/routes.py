@@ -115,7 +115,7 @@ def _stars():
     """(total, per-song dict, detail rows). Accuracy is a 0..1 fraction."""
     db = _state["meta_db"]
     if db is None:
-        return 0, {}, []
+        return sum(_lesson_stars_by_id().values()), {}, []
     thresholds = _state["content"]["star_accuracy_thresholds"]
     # Existing-song filter: a scan hides (not deletes) stats of songs removed
     # from the library, so orphaned rows must not keep counting toward stars.
@@ -143,13 +143,16 @@ def _stars():
     # closest-to-next-star first (a practice worklist), maxed songs last
     detail.sort(key=lambda r: (r["next_star_at"] is None,
                                (r["next_star_at"] or 1.0) - r["best_accuracy"]))
-    return sum(per_song.values()), per_song, detail
+    return sum(per_song.values()) + sum(_lesson_stars_by_id().values()), per_song, detail
 
 
 # ── Passports ─────────────────────────────────────────────────────────────────
 
 GENRE_MAX_LEN = 64
 DRILL_SNAPSHOT_MAX_BYTES = 256 * 1024
+LESSON_MAX_STARS = 3
+LESSON_TIERS_MAX_BYTES = 64 * 1024
+LESSON_ID_MAX_LEN = 80
 
 
 def _now_iso():
@@ -170,6 +173,10 @@ def _state_file() -> Path:
 
 def _drill_file() -> Path:
     return _state["state_dir"] / "drill-state.json"
+
+
+def _lesson_file() -> Path:
+    return _state["state_dir"] / "lesson-stars.json"
 
 
 def _load_json(path: Path, default):
@@ -194,6 +201,25 @@ def _career_state():
     if not isinstance(st.get("passports"), dict):
         st["passports"] = {}
     return st
+
+
+def _lesson_tiers():
+    """{lesson_id: highest_tier} from lesson-stars.json; highest_tier is 0..3 (0 = Slow cleared)."""
+    doc = _load_json(_lesson_file(), {})
+    tiers = doc.get("tiers") if isinstance(doc, dict) else None
+    out = {}
+    if not isinstance(tiers, dict):
+        return out
+    for lesson_id, entry in tiers.items():
+        tier = entry.get("highest_tier") if isinstance(entry, dict) else None
+        if isinstance(lesson_id, str) and isinstance(tier, int) and not isinstance(tier, bool) and tier >= 0:
+            out[lesson_id] = min(tier, LESSON_MAX_STARS - 1)
+    return out
+
+
+def _lesson_stars_by_id():
+    """{lesson_id: stars}; each cleared speed rung is one star, at most LESSON_MAX_STARS."""
+    return {lesson_id: min(tier + 1, LESSON_MAX_STARS) for lesson_id, tier in _lesson_tiers().items()}
 
 
 def _genre_expr(db):
@@ -428,6 +454,12 @@ def _passports_view():
             songs.sort(key=lambda s: (not s["qualifies"], -s["stars"],
                                       s["title"].lower()))
             qualifying = sum(1 for s in songs if s["qualifies"])
+            lesson_stars = {}
+            lesson_qualifying = 0
+            if inst == "guitar" and gkey == "jazz":
+                lesson_stars = _lesson_stars_by_id()
+                lesson_qualifying = sum(1 for n in lesson_stars.values() if n >= req["min_stars"])
+                qualifying += lesson_qualifying
             required = req["virtuoso_nodes"]
             cleared = [n for n in required if _node_cleared(by_node, n)]
             is_graded = inst in graded
@@ -472,6 +504,8 @@ def _passports_view():
                 "graded": is_graded,
                 "songs": songs,
                 "qualifying_count": qualifying,
+                "lesson_qualifying_count": lesson_qualifying,
+                "lesson_stars": lesson_stars,
                 "nearest": nearest,
                 # Honest hours odometer (Stage 5 post-cap): a true fact that
                 # only grows — never a target, never a meter.
@@ -677,6 +711,7 @@ def setup(app, context):
         return {
             "stars_total": stars_total,
             "stars_per_song": per_song,
+            "lesson_stars": _lesson_stars_by_id(),
             "star_detail": star_detail,
             "star_accuracy_thresholds": _state["content"]["star_accuracy_thresholds"],
             "venues": venues,
@@ -757,6 +792,38 @@ def setup(app, context):
             _save_json(_drill_file(), {"received_at": _now_iso(),
                                        "snapshot": snapshot})
         return {"ok": True}
+
+    @app.post(f"/api/plugins/{PLUGIN_ID}/lesson-tiers")
+    def post_lesson_tiers(body: dict = Body(...)):
+        # Relayed Maestro pathway tiers (localStorage maestro.pathway_tiers). Only highest_tier per lesson is kept; merged gained-only.
+        if not isinstance(body, dict) or not isinstance(body.get("tiers"), dict):
+            raise HTTPException(400, "Expected an object with tiers.")
+        if len(json.dumps(body["tiers"])) > LESSON_TIERS_MAX_BYTES:
+            raise HTTPException(413, "Snapshot too large.")
+        incoming = {}
+        for lesson_id, entry in body["tiers"].items():
+            tier = entry.get("highest_tier") if isinstance(entry, dict) else None
+            if (isinstance(lesson_id, str) and 0 < len(lesson_id) <= LESSON_ID_MAX_LEN
+                    and isinstance(tier, int) and not isinstance(tier, bool) and tier >= 0):
+                incoming[lesson_id] = min(tier, LESSON_MAX_STARS - 1)
+        with _lock:
+            merged = _lesson_tiers()
+            for lesson_id, tier in incoming.items():
+                if tier > merged.get(lesson_id, -1):
+                    merged[lesson_id] = tier
+            doc = {"received_at": _now_iso(),
+                   "tiers": {lesson_id: {"highest_tier": tier} for lesson_id, tier in merged.items()}}
+            if len(json.dumps(doc)) > LESSON_TIERS_MAX_BYTES:
+                raise HTTPException(413, "Snapshot too large.")
+            _save_json(_lesson_file(), doc)
+            if merged and "guitar" in (_state["passports_content"].get("instruments") or []):
+                st = _career_state()
+                st["instruments"].setdefault("guitar", {}).setdefault("committed_at", _now_iso())
+                genres = st["passports"].setdefault("guitar", {})
+                if "jazz" not in genres:
+                    genres["jazz"] = {"genre": "Jazz", "opened_at": _now_iso()}
+                _save_json(_state_file(), st)
+        return {"ok": True, "lessons": len(merged)}
 
     @app.post(f"/api/plugins/{PLUGIN_ID}/gigs/prepare")
     def prepare_gig(body: dict = Body(...)):

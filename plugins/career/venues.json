@@ -16,7 +16,7 @@
             "id": "club",
             "name": "Velvet Room",
             "description": "A proper club stage. People actually came to hear you.",
-            "star_threshold": 50,
+            "star_threshold": 25,
             "pack": {
                 "url": "https://github.com/got-feedBack/feedBack/releases/download/venue-club-v1/club-pack-v1.zip",
                 "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
@@ -27,7 +27,7 @@
             "id": "arena",
             "name": "Feedback Arena",
             "description": "Ten thousand seats. Try not to think about it.",
-            "star_threshold": 150,
+            "star_threshold": 100,
             "pack": {
                 "url": "https://github.com/got-feedBack/feedBack/releases/download/venue-arena-v1/arena-pack-v1.zip",
                 "sha256": "8898c7912c84123559ecfd8b0afd3be19da9a0a4b04aa9dbb5aa1e7f4e3e1669",
