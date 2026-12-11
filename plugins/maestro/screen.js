@@ -18013,7 +18013,7 @@
   // This is the ONLY starter picker — the old <select> dropdown was dropped;
   // BUILT_IN_SESSIONS is the option source and _selectedStarterId the selection state.
   const ROLE_COLORS = { warmup:'#f97316', technique:'#a855f7', scale_arp:'#22c55e', application:'#3b82f6', jam:'#eab308', review:'#06b6d4', cooldown:'#64748b' };
-  const STARTER_GENRE_WORDS = { blues:'blues', rock:'rock', metal:'metal', jazz:'jazz', bebop:'jazz', funk:'funk', pop:'pop', country:'country', gospel:'gospel' };
+  const STARTER_GENRE_WORDS = { blues:'blues', rock:'rock', metal:'metal', jazz:'jazz', bebop:'jazz', funk:'funk', pop:'pop', country:'country', gospel:'gospel', carnatic:'carnatic' };
   let _starterFilters = { genre: 'all', level: 'all', instrument: 'all' };
   let _pendingStarter = null;
   function _sessionFacets(id) {
@@ -18024,7 +18024,12 @@
     let level = 'any';
     for (const t of tags) if (t === 'beginner' || t === 'intermediate' || t === 'advanced') { level = t; break; }
     const setup = STRING_SETUPS[sess.stringSetup] || STRING_SETUPS.guitar_6_standard;
-    return { genre, level, instrument: setup.instrument };
+    const instrument = (sess.stringSetup === CARNATIC_SETUP) ? 'carnatic mandolin' : setup.instrument;
+    return { genre, level, instrument };
+  }
+  function _isCarnaticStarter(id) {
+    const sess = BUILT_IN_SESSIONS[id];
+    return !!sess && (sess.tags || []).some(t => String(t).toLowerCase() === 'carnatic');
   }
   function toggleStarters(force) {
     const root = $('maestro-root'); if (!root) return;
@@ -18042,11 +18047,9 @@
   }
   function renderStarterFilters() {
     const el = $('maestro-starters-filters'); if (!el) return;
-    const present = new Set(Object.keys(BUILT_IN_SESSIONS).map(id => _sessionFacets(id).genre));
-    const genres = ['blues','rock','metal','jazz','funk','pop','country','gospel','general'].filter(g => present.has(g))
-      .map(g => [g, g === 'general' ? 'General' : (LIB_GENRE_LABELS[g] || g)]);
+    const genres = [['carnatic', 'Carnatic']];
     const levels = [['beginner', 'Beginner'], ['intermediate', 'Intermediate'], ['advanced', 'Advanced']];
-    const insts  = [['guitar', 'Guitar'], ['bass', 'Bass']];
+    const insts  = [['carnatic mandolin', 'Carnatic Mandolin']];
     el.innerHTML = _starterChipRow('genre', 'Genre', genres) + _starterChipRow('level', 'Level', levels) + _starterChipRow('instrument', 'Instrument', insts);
   }
   function _starterDotsHtml(id) {
@@ -18089,7 +18092,7 @@
       } else { confirm.hidden = true; confirm.innerHTML = ''; }
     }
     const f = _starterFilters;
-    const ids = Object.keys(BUILT_IN_SESSIONS);
+    const ids = Object.keys(BUILT_IN_SESSIONS).filter(_isCarnaticStarter);
     const match = id => { const x = _sessionFacets(id);
       return (f.genre === 'all' || x.genre === f.genre)
           && (f.level === 'all' || x.level === f.level)
