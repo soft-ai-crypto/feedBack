@@ -2938,6 +2938,45 @@
           config:{ key:'C#', scale:'mayamalavagowla', swara:["S P S' P S"], bpm:100, bars:8, meter:'4/4', subdivision:'eighth', direction:'up_down', sequence:'none', fretboardSystem:'position', fretMin:0, fretMax:12, keyCycle:'none' } }
       ]
     },
+    cm_four_note_arps: {
+      version:1,
+      name:'4-Note Raga 7th Arpeggios',
+      description:'Four-note swara arpeggios (S G P N, R M D S1, G P N R1): builds sweeping cross-string mobility across four strings at a time.',
+      stringSetup:'carnatic_mandolin_5_standard',
+      tags:['carnatic','intermediate'],
+      bpmLadder:{ enabled:false },
+      keyCycle:{ enabled:false },
+      segments:[
+        { id:'fournote', name:'4-note arpeggios - Mayamalavagowla', kind:'swara_line',
+          config:{ key:'C#', scale:'mayamalavagowla', swara:["S G P N | R M D S' | G P N R'"], bpm:100, bars:8, meter:'4/4', subdivision:'eighth', direction:'up_down', sequence:'none', fretboardSystem:'position', fretMin:0, fretMax:12, keyCycle:'none' } }
+      ]
+    },
+    cm_daatu_swara: {
+      version:1,
+      name:'Daatu Swara',
+      description:'Zig-zag melodic leap patterns (S M G R, R P M G, G D P M, M N D P, P S1 N D): breaks linear muscle memory and trains fluid phrasing for Kalpanaswaram.',
+      stringSetup:'carnatic_mandolin_5_standard',
+      tags:['carnatic','advanced'],
+      bpmLadder:{ enabled:false },
+      keyCycle:{ enabled:false },
+      segments:[
+        { id:'daatu', name:'Daatu swara - Mayamalavagowla', kind:'swara_line',
+          config:{ key:'C#', scale:'mayamalavagowla', swara:["S M G R | R P M G | G D P M | M N D P | P S' N D"], bpm:100, bars:8, meter:'4/4', subdivision:'eighth', direction:'up_down', sequence:'none', fretboardSystem:'position', fretMin:0, fretMax:12, keyCycle:'none' } }
+      ]
+    },
+    cm_sixths_octaves: {
+      version:1,
+      name:'6ths and Octaves (Wide String Skips)',
+      description:'S D, R N, G S1 and S S1, R R1, G G1: builds pick-hand accuracy skipping over the middle strings.',
+      stringSetup:'carnatic_mandolin_5_standard',
+      tags:['carnatic','beginner'],
+      bpmLadder:{ enabled:false },
+      keyCycle:{ enabled:false },
+      segments:[
+        { id:'sixths', name:'6ths and octaves - Mayamalavagowla', kind:'swara_line',
+          config:{ key:'C#', scale:'mayamalavagowla', swara:["S D | R N | G S'", "S S' | R R' | G G'"], bpm:100, bars:8, meter:'4/4', subdivision:'eighth', direction:'up_down', sequence:'none', fretboardSystem:'position', fretMin:0, fretMax:12, keyCycle:'none' } }
+      ]
+    },
     // The soft-default workout arc: warm-up → technique → application. It's the
     // first key, so it's the default-selected session (and onLaunchSession's
     // fallback). A starting point to make your own, NOT a locked program — block
