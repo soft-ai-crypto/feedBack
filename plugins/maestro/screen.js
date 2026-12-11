@@ -573,11 +573,13 @@
     chord_scales:'Chord Scales', diatonic_arpeggios:'Dia. Arps',
     progression_arpeggios:'Prog. Arps', sweep_arpeggios:'Sweeps', guide_tones:'Guide Tones',
     spider:'Spider', fingerstyle_arp:'Fingerstyle',
+    swara_line:'Swara',
   };
   const KIND_COLORS = {
     chromatic:'#f97316', scale:'#22c55e', modal_vamp:'#22c55e',
     chord_scales:'#3b82f6', diatonic_arpeggios:'#a855f7', progression_arpeggios:'#a855f7',
     sweep_arpeggios:'#ef4444', guide_tones:'#eab308',
+    swara_line:'#f59e0b',
   };
   // Tempo tier labels — shared by all pathways. Index 0 = Slow.
   const TIER_LABELS = ['Slow', 'Med', 'Fast', 'Push'];
@@ -2921,6 +2923,19 @@
           config:{ key:'C#', scale:'kalyani', bpm:100, bars:8, meter:'4/4', subdivision:'eighth', direction:'up_down', sequence:'broken_triads', fretboardSystem:'position', fretMin:0, fretMax:12, keyCycle:'none' } },
         { id:'kharahara', name:'Triads - Kharaharapriya', kind:'scale',
           config:{ key:'C#', scale:'kharaharapriya', bpm:100, bars:8, meter:'4/4', subdivision:'eighth', direction:'up_down', sequence:'broken_triads', fretboardSystem:'position', fretMin:0, fretMax:12, keyCycle:'none' } }
+      ]
+    },
+    cm_sa_pa_sa: {
+      version:1,
+      name:'Sa-Pa-Sa Triad Pillars',
+      description:'The foundational drone-consonance arpeggio (S P S1 P S): trains steady pick control and pitch locking against the Tambura.',
+      stringSetup:'carnatic_mandolin_5_standard',
+      tags:['carnatic','intermediate'],
+      bpmLadder:{ enabled:false },
+      keyCycle:{ enabled:false },
+      segments:[
+        { id:'sapasa', name:'Sa-Pa-Sa pillars - Mayamalavagowla', kind:'swara_line',
+          config:{ key:'C#', scale:'mayamalavagowla', swara:["S P S' P S"], bpm:100, bars:8, meter:'4/4', subdivision:'eighth', direction:'up_down', sequence:'none', fretboardSystem:'position', fretMin:0, fretMax:12, keyCycle:'none' } }
       ]
     },
     // The soft-default workout arc: warm-up → technique → application. It's the
@@ -10272,7 +10287,8 @@
     return best;
   }
   function buildSwaraExercise(cfg) {
-    const pw = PATHWAYS[activePathwayId];
+    const ownPhrase = Array.isArray(cfg.swara) && cfg.swara.length ? cfg.swara : null;
+    const pw = ownPhrase ? { swara: ownPhrase, indexShift: !!cfg.indexShift } : PATHWAYS[activePathwayId];
     if (!pw || !Array.isArray(pw.swara)) return buildScaleExercise(cfg);
     const iv = SCALE_INTERVALS[cfg.scale] || SCALE_INTERVALS[CARNATIC_DEFAULT_SCALE];
     const opens = openMidisForConfig(cfg);
@@ -10285,7 +10301,15 @@
     // String roles from the fretboard map: melody lives on Strings 3, 2 and 1 (the top three), so the two lowest strings are tried last.
     const roleOut = new Set();
     if (opens.length >= 5) for (let rs = 0; rs < opens.length - 3; rs++) roleOut.add(rs);
-    for (const line of pw.swara) {
+    let phraseLines = pw.swara;
+    if (ownPhrase) {
+      const perPass = ownPhrase.reduce((a, ln) => a + String(ln).split(/\s+/).filter(t => t && t !== '|' && t !== '||' && t !== '-').length, 0);
+      const totalSlots = Math.round(cfg.bars * mLen / slotLength);
+      const passes = perPass > 0 ? Math.max(1, Math.floor(totalSlots / perPass)) : 1;
+      phraseLines = [];
+      for (let p = 0; p < passes; p++) phraseLines.push(...ownPhrase);
+    }
+    for (const line of phraseLines) {
       const tokens = String(line).split(/\s+/).filter(Boolean);
       for (const tok of tokens) {
         if (tok === '|' || tok === '||' || tok === '-') continue;
