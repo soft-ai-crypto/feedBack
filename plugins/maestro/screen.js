@@ -2798,6 +2798,131 @@
   // segment order follows a standard guide-tone-first learning sequence.
 
   const BUILT_IN_SESSIONS = {
+    cm_range_sweep: {
+      version:1,
+      name:'3-Octave Mandolin Range Sweep',
+      description:'Span from the lowest string up to the highest in one continuous scale run of about three octaves, locking into clean string-crossing pick angles.',
+      stringSetup:'carnatic_mandolin_5_standard',
+      tags:['carnatic','beginner'],
+      bpmLadder:{ enabled:false },
+      keyCycle:{ enabled:false },
+      segments:[
+        { id:'range', name:'Range sweep - Mayamalavagowla', kind:'scale',
+          config:{ key:'C#', scale:'mayamalavagowla', bpm:100, bars:8, meter:'4/4', subdivision:'eighth', direction:'up_down', sequence:'none', fretboardSystem:'position', fretMin:0, fretMax:15, keyCycle:'none' } }
+      ]
+    },
+    cm_diatonic_thirds: {
+      version:1,
+      name:'Diatonic 3rds (Trisra)',
+      description:'Skip one swara: S G, R M, G P, M D, P N, D S1, ascending and descending. Trains instant interval recognition and alternating string jumps.',
+      stringSetup:'carnatic_mandolin_5_standard',
+      tags:['carnatic','beginner'],
+      bpmLadder:{ enabled:false },
+      keyCycle:{ enabled:false },
+      segments:[
+        { id:'thirds', name:'3rds - Mayamalavagowla', kind:'scale',
+          config:{ key:'C#', scale:'mayamalavagowla', bpm:100, bars:8, meter:'4/4', subdivision:'eighth', direction:'up_down', sequence:'thirds', fretboardSystem:'position', fretMin:0, fretMax:12, keyCycle:'none' } }
+      ]
+    },
+    cm_diatonic_fourths: {
+      version:1,
+      name:'Diatonic 4ths (String-Crossing Mirror)',
+      description:'S M, R P, G D, M N, P S1. Adjacent strings are tuned a fifth apart, so fourths fall one fret back on the next string - ideal for left-hand shifting accuracy.',
+      stringSetup:'carnatic_mandolin_5_standard',
+      tags:['carnatic','beginner'],
+      bpmLadder:{ enabled:false },
+      keyCycle:{ enabled:false },
+      segments:[
+        { id:'fourths', name:'4ths - Mayamalavagowla', kind:'scale',
+          config:{ key:'C#', scale:'mayamalavagowla', bpm:100, bars:8, meter:'4/4', subdivision:'eighth', direction:'up_down', sequence:'fourths', fretboardSystem:'position', fretMin:0, fretMax:12, keyCycle:'none' } }
+      ]
+    },
+    cm_diatonic_fifths: {
+      version:1,
+      name:'Diatonic 5ths (Open-String and Adjacent-String Resonance)',
+      description:'S P, R D, G N, M S1. Trains clean damping so adjacent strings do not ring together by accident.',
+      stringSetup:'carnatic_mandolin_5_standard',
+      tags:['carnatic','beginner'],
+      bpmLadder:{ enabled:false },
+      keyCycle:{ enabled:false },
+      segments:[
+        { id:'fifths', name:'5ths - Mayamalavagowla', kind:'scale',
+          config:{ key:'C#', scale:'mayamalavagowla', bpm:100, bars:8, meter:'4/4', subdivision:'eighth', direction:'up_down', sequence:'fifths', fretboardSystem:'position', fretMin:0, fretMax:12, keyCycle:'none' } }
+      ]
+    },
+    cm_mohanam_box: {
+      version:1,
+      name:'Mohanam Pentatonic Box',
+      description:'The Carnatic equivalent of the major pentatonic box (S R2 G3 P D2 S1), in 3-note groups and then 4-note groups across all the strings.',
+      stringSetup:'carnatic_mandolin_5_standard',
+      tags:['carnatic','beginner'],
+      bpmLadder:{ enabled:false },
+      keyCycle:{ enabled:false },
+      segments:[
+        { id:'mohanam3', name:'Mohanam - 3-note groups', kind:'scale',
+          config:{ key:'C#', scale:'mohanam', bpm:100, bars:8, meter:'4/4', subdivision:'eighth', direction:'up_down', sequence:'triplets', fretboardSystem:'position', fretMin:0, fretMax:12, keyCycle:'none' } },
+        { id:'mohanam4', name:'Mohanam - 4-note groups', kind:'scale',
+          config:{ key:'C#', scale:'mohanam', bpm:100, bars:8, meter:'4/4', subdivision:'eighth', direction:'up_down', sequence:'fours', fretboardSystem:'position', fretMin:0, fretMax:12, keyCycle:'none' } }
+      ]
+    },
+    cm_hindolam_box: {
+      version:1,
+      name:'Hindolam Pentatonic Box',
+      description:'The Carnatic equivalent of the minor pentatonic box (S G2 M1 D1 N2 S1) - good for the wide 3-semitone jumps without a P anchor.',
+      stringSetup:'carnatic_mandolin_5_standard',
+      tags:['carnatic','beginner'],
+      bpmLadder:{ enabled:false },
+      keyCycle:{ enabled:false },
+      segments:[
+        { id:'hindolam', name:'Hindolam box', kind:'scale',
+          config:{ key:'C#', scale:'hindolam', bpm:100, bars:8, meter:'4/4', subdivision:'eighth', direction:'up_down', sequence:'none', fretboardSystem:'position', fretMin:0, fretMax:12, keyCycle:'none' } }
+      ]
+    },
+    cm_hamsadhwani_box: {
+      version:1,
+      name:'Hamsadhwani Pivot Box',
+      description:'Focuses on the sharp N3 to S1 leading-tone resolution and the wide P to N3 leap across strings (S R2 G3 P N3 S1).',
+      stringSetup:'carnatic_mandolin_5_standard',
+      tags:['carnatic','beginner'],
+      bpmLadder:{ enabled:false },
+      keyCycle:{ enabled:false },
+      segments:[
+        { id:'hamsadhwani', name:'Hamsadhwani pivot box', kind:'scale',
+          config:{ key:'C#', scale:'hamsadhwani', bpm:100, bars:8, meter:'4/4', subdivision:'eighth', direction:'up_down', sequence:'none', fretboardSystem:'position', fretMin:0, fretMax:12, keyCycle:'none' } }
+      ]
+    },
+    cm_saveri_boxes: {
+      version:1,
+      name:'Suddha Saveri / Madhyamavati Cross-String Boxes',
+      description:'Pentatonic drills (S R2 M1 P D2 S1 and S R2 M1 P N2 S1) designed to drill clean M1 to open-P string crossings.',
+      stringSetup:'carnatic_mandolin_5_standard',
+      tags:['carnatic','beginner'],
+      bpmLadder:{ enabled:false },
+      keyCycle:{ enabled:false },
+      segments:[
+        { id:'saveri', name:'Suddha Saveri box', kind:'scale',
+          config:{ key:'C#', scale:'suddha_saveri', bpm:100, bars:8, meter:'4/4', subdivision:'eighth', direction:'up_down', sequence:'none', fretboardSystem:'position', fretMin:0, fretMax:12, keyCycle:'none' } },
+        { id:'madhyamavati', name:'Madhyamavati box', kind:'scale',
+          config:{ key:'C#', scale:'madhyamavati', bpm:100, bars:8, meter:'4/4', subdivision:'eighth', direction:'up_down', sequence:'none', fretboardSystem:'position', fretMin:0, fretMax:12, keyCycle:'none' } }
+      ]
+    },
+    cm_raga_triads: {
+      version:1,
+      name:'Raga Triad Arpeggios',
+      description:'Step-wise 3-note swara arpeggios (S G P, R M D, G P N, M D S1) played in Shankarabharanam, Kalyani and Kharaharapriya.',
+      stringSetup:'carnatic_mandolin_5_standard',
+      tags:['carnatic','intermediate'],
+      bpmLadder:{ enabled:false },
+      keyCycle:{ enabled:false },
+      segments:[
+        { id:'shankara', name:'Triads - Shankarabharanam', kind:'scale',
+          config:{ key:'C#', scale:'shankarabharanam', bpm:100, bars:8, meter:'4/4', subdivision:'eighth', direction:'up_down', sequence:'broken_triads', fretboardSystem:'position', fretMin:0, fretMax:12, keyCycle:'none' } },
+        { id:'kalyani', name:'Triads - Kalyani', kind:'scale',
+          config:{ key:'C#', scale:'kalyani', bpm:100, bars:8, meter:'4/4', subdivision:'eighth', direction:'up_down', sequence:'broken_triads', fretboardSystem:'position', fretMin:0, fretMax:12, keyCycle:'none' } },
+        { id:'kharahara', name:'Triads - Kharaharapriya', kind:'scale',
+          config:{ key:'C#', scale:'kharaharapriya', bpm:100, bars:8, meter:'4/4', subdivision:'eighth', direction:'up_down', sequence:'broken_triads', fretboardSystem:'position', fretMin:0, fretMax:12, keyCycle:'none' } }
+      ]
+    },
     // The soft-default workout arc: warm-up → technique → application. It's the
     // first key, so it's the default-selected session (and onLaunchSession's
     // fallback). A starting point to make your own, NOT a locked program — block
