@@ -2994,6 +2994,23 @@
           config:{ key:'C#', scale:'mayamalavagowla', swara:["S S R R G G M M P P D D N N S' S'"], bpm:60, bars:8, meter:'4/4', subdivision:'sixteenth', direction:'up_down', sequence:'none', fretboardSystem:'position', fretMin:0, fretMax:12, keyCycle:'none' } }
       ]
     },
+    cm_kalam_pyramid: {
+      version:1,
+      name:'3-Speed Kalam Pyramid',
+      description:'The same one-cycle phrase at three speeds: 1 note per beat, then 2, then 4, at a steady tempo. Trains control when the note density changes but the pulse does not.',
+      stringSetup:'carnatic_mandolin_5_standard',
+      tags:['carnatic','advanced'],
+      bpmLadder:{ enabled:false },
+      keyCycle:{ enabled:false },
+      segments:[
+        { id:'kalam1', name:'Kalam pyramid - 1st speed', kind:'swara_line',
+          config:{ key:'C#', scale:'mayamalavagowla', swara:["S R G M P D N S'"], bpm:70, bars:8, meter:'4/4', subdivision:'quarter', direction:'up_down', sequence:'none', fretboardSystem:'position', fretMin:0, fretMax:12, keyCycle:'none' } },
+        { id:'kalam2', name:'Kalam pyramid - 2nd speed', kind:'swara_line',
+          config:{ key:'C#', scale:'mayamalavagowla', swara:["S R G M P D N S'"], bpm:70, bars:8, meter:'4/4', subdivision:'eighth', direction:'up_down', sequence:'none', fretboardSystem:'position', fretMin:0, fretMax:12, keyCycle:'none' } },
+        { id:'kalam3', name:'Kalam pyramid - 3rd speed', kind:'swara_line',
+          config:{ key:'C#', scale:'mayamalavagowla', swara:["S R G M P D N S'"], bpm:70, bars:8, meter:'4/4', subdivision:'sixteenth', direction:'up_down', sequence:'none', fretboardSystem:'position', fretMin:0, fretMax:12, keyCycle:'none' } }
+      ]
+    },
     // The soft-default workout arc: warm-up → technique → application. It's the
     // first key, so it's the default-selected session (and onLaunchSession's
     // fallback). A starting point to make your own, NOT a locked program — block
