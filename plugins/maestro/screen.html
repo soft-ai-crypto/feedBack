@@ -2155,6 +2155,117 @@
       justify-content: center;
     }
   }
+
+  /* Mridangam Jam: overlay the wide layout below the mode bar. Hidden unless jam. */
+  .maestro-mrid { display: none; }
+  .maestro-root.maestro-jam-mode .maestro-mrid {
+    display: flex;
+    flex-direction: column;
+    position: absolute;
+    inset: 0;
+    z-index: 20;
+    background: #1e1b4b;
+    color: #ffffff;
+    overflow: hidden;
+    padding: 10px 12px;
+    border-radius: 12px;
+    min-height: 0;
+  }
+  .maestro-root.maestro-jam-mode .maestro-jam-inspector {
+    visibility: hidden;
+    pointer-events: none;
+  }
+  .maestro-root.maestro-jam-mode #maestro-jam-cue,
+  .maestro-root.maestro-jam-mode .maestro-render-host,
+  .maestro-root.maestro-jam-mode .maestro-fretboard-strip {
+    visibility: hidden;
+  }
+  .maestro-mrid-home, .maestro-mrid-pads {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .maestro-mrid-home[hidden], .maestro-mrid-pads[hidden] { display: none; }
+  .maestro-mrid-title {
+    margin: 0 0 8px;
+    font-size: 26px;
+    font-weight: 800;
+    color: #ffffff;
+    letter-spacing: 0.02em;
+  }
+  .maestro-mrid-tools {
+    flex: 1;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    grid-template-rows: repeat(2, 1fr);
+    gap: 10px;
+  }
+  .maestro-mrid-card {
+    border: 0;
+    border-radius: 18px;
+    color: #ffffff;
+    font-weight: 800;
+    font-size: 17px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    cursor: pointer;
+    min-height: 0;
+    padding: 8px;
+  }
+  .maestro-mrid-card svg { width: 36px; height: 36px; flex: 0 0 auto; }
+  .maestro-mrid-card.is-soon { cursor: default; }
+  .maestro-mrid-soon { font-size: 12px; font-weight: 700; opacity: 0.92; }
+  .maestro-mrid-padbar {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 8px;
+    flex: 0 0 auto;
+  }
+  .maestro-mrid-back {
+    border: 0;
+    border-radius: 14px;
+    background: #4338ca;
+    color: #ffffff;
+    font-weight: 800;
+    font-size: 15px;
+    padding: 8px 16px;
+    cursor: pointer;
+  }
+  .maestro-mrid-vol {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 800;
+    color: #ffffff;
+    font-size: 14px;
+  }
+  .maestro-mrid-vol input { width: 180px; accent-color: #a5b4fc; }
+  .maestro-mrid-grid {
+    flex: 1;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    grid-template-rows: repeat(4, 1fr);
+    gap: 8px;
+  }
+  .maestro-mrid-pad {
+    border: 0;
+    border-radius: 16px;
+    color: #ffffff;
+    font-weight: 800;
+    font-size: 13px;
+    cursor: pointer;
+    min-height: 0;
+    padding: 4px;
+    line-height: 1.15;
+  }
+  .maestro-mrid-pad:active { filter: brightness(1.18); }
 </style>
 
 <div id="maestro-root" class="maestro-root">
@@ -3850,6 +3961,49 @@
         <button type="button" id="maestro-tuner-done" class="maestro-tuner-done" style="display:none" title="Close the tuner">Done</button>
       </div>
     </section>
+    <div id="maestro-mrid" class="maestro-mrid">
+      <div class="maestro-mrid-home" id="maestro-mrid-home">
+        <div class="maestro-mrid-title">Mridangam</div>
+        <div class="maestro-mrid-tools">
+          <button type="button" class="maestro-mrid-card" data-mrid-tool="pads" style="background:#059669">
+            <svg viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="2"/></svg>
+            Stroke Pads
+          </button>
+          <button type="button" class="maestro-mrid-card is-soon" style="background:#0d9488">
+            <svg viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="8"/><circle cx="12" cy="12" r="3" fill="#ffffff" stroke="none"/></svg>
+            Live Pad
+            <span class="maestro-mrid-soon">Coming next</span>
+          </button>
+          <button type="button" class="maestro-mrid-card is-soon" style="background:#d97706">
+            <svg viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v5l3 2"/></svg>
+            Tala Metronome
+            <span class="maestro-mrid-soon">Coming next</span>
+          </button>
+          <button type="button" class="maestro-mrid-card is-soon" style="background:#7c3aed">
+            <svg viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" aria-hidden="true"><path d="M4 8h16M4 12h16M4 16h16M8 4v16"/></svg>
+            Pattern Editor
+            <span class="maestro-mrid-soon">Coming next</span>
+          </button>
+          <button type="button" class="maestro-mrid-card is-soon" style="background:#0284c7">
+            <svg viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" aria-hidden="true"><path d="M5 7h10M5 12h14M5 17h8"/></svg>
+            Sequence Editor
+            <span class="maestro-mrid-soon">Coming next</span>
+          </button>
+          <button type="button" class="maestro-mrid-card is-soon" style="background:#e11d48">
+            <svg viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" aria-hidden="true"><path d="M12 4l2.4 5 5.6.8-4 4 1 5.6L12 17l-5 2.4 1-5.6-4-4 5.6-.8z"/></svg>
+            Korvai Generator
+            <span class="maestro-mrid-soon">Coming next</span>
+          </button>
+        </div>
+      </div>
+      <div class="maestro-mrid-pads" id="maestro-mrid-pads" hidden>
+        <div class="maestro-mrid-padbar">
+          <button type="button" class="maestro-mrid-back" id="maestro-mrid-back">Back</button>
+          <label class="maestro-mrid-vol">Volume <input type="range" id="maestro-mrid-vol" min="0" max="1" step="0.01" value="1"></label>
+        </div>
+        <div class="maestro-mrid-grid" id="maestro-mrid-grid"></div>
+      </div>
+    </div>
   </section>
 </div>
 

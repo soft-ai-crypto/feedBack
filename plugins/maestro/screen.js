@@ -28349,6 +28349,112 @@
   }
   function getSegmentLoop() { return { a: segmentLoopA, b: segmentLoopB }; }
 
+  // Mridangam Jam
+  (function initMridangamJam() {
+    const root = $('maestro-root');
+    const host = $('maestro-mrid');
+    const home = $('maestro-mrid-home');
+    const pads = $('maestro-mrid-pads');
+    const grid = $('maestro-mrid-grid');
+    if (!root || !host || !home || !pads || !grid) return;
+    const PAIR_COLOR = {
+      ac: '#059669', c: '#0284c7', dhi: '#7c3aed', dhin: '#d97706',
+      dhum: '#dc2626', gi: '#0d9488', gumki: '#ea580c', ka: '#ca8a04',
+      ki: '#4f46e5', na: '#db2777', nam: '#16a34a', ta: '#0891b2',
+      tha: '#9333ea', thom: '#e11d48'
+    };
+    let mridVol = 1;
+    function mridKit() {
+      return Object.assign({ id: 'kit_mridangam' }, KIT_REGISTRY.kit_mridangam);
+    }
+    function pairBase(id) {
+      return id.charAt(id.length - 1) === '2' ? id.slice(0, -1) : id;
+    }
+    function padLabel(id) {
+      if (id === 'c') return 'chaapu';
+      if (id === 'c2') return 'chaapu 2';
+      if (id === 'ac') return 'ardha chaapu';
+      if (id === 'ac2') return 'ardha chaapu 2';
+      return id;
+    }
+    function preloadMridStrokes() {
+      const kit = mridKit();
+      const src = DRUMKIT_BANKS.mridangam && DRUMKIT_BANKS.mridangam.src;
+      if (!src) return;
+      Object.keys(src).forEach(function (piece) { ensureDrumPiece(kit, piece); });
+    }
+    function pieceReady(piece) {
+      const bank = DRUMKIT_BANKS.mridangam;
+      const token = bank.src[piece];
+      const cnt = bank.rr[token] || 1;
+      for (let n = 1; n <= cnt; n++) {
+        const e = sgBuffers[bank.file(token, n)];
+        if (e && e.state === 'ready' && e.buf) return true;
+      }
+      return false;
+    }
+    function fireStroke(piece) {
+      const bank = DRUMKIT_BANKS.mridangam;
+      const kit = mridKit();
+      const ctx = ensureAudioCtx();
+      ensureAudioBus(ctx);
+      const when = ctx.currentTime;
+      if (!scheduleDkHit(ctx, bank, piece, when, mridVol, 0, kit.level || 1)) {
+        scheduleDrumHit(ctx, kit, piece, when, mridVol, 0);
+      }
+    }
+    function playStroke(piece) {
+      const kit = mridKit();
+      const ctx = ensureAudioCtx();
+      if (ctx.state === 'suspended') ctx.resume().catch(function () {});
+      const p = ensureDrumPiece(kit, piece);
+      if (pieceReady(piece)) { fireStroke(piece); return; }
+      if (p && typeof p.then === 'function') p.then(function () { fireStroke(piece); });
+    }
+    function showHome() {
+      home.hidden = false;
+      pads.hidden = true;
+    }
+    function showPads() {
+      home.hidden = true;
+      pads.hidden = false;
+    }
+    if (!grid.dataset.mridBuilt) {
+      const src = DRUMKIT_BANKS.mridangam.src;
+      Object.keys(src).forEach(function (id) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'maestro-mrid-pad';
+        btn.dataset.mridPiece = id;
+        btn.textContent = padLabel(id);
+        btn.style.background = PAIR_COLOR[pairBase(id)] || '#4338ca';
+        grid.appendChild(btn);
+      });
+      grid.dataset.mridBuilt = '1';
+    }
+    host.addEventListener('click', function (e) {
+      const tool = e.target.closest('[data-mrid-tool]');
+      if (tool && tool.getAttribute('data-mrid-tool') === 'pads') { showPads(); return; }
+      if (e.target.closest('#maestro-mrid-back')) { showHome(); return; }
+      const pad = e.target.closest('[data-mrid-piece]');
+      if (pad) playStroke(pad.getAttribute('data-mrid-piece'));
+    });
+    const volEl = $('maestro-mrid-vol');
+    if (volEl) volEl.addEventListener('input', function () {
+      const n = parseFloat(volEl.value);
+      mridVol = Number.isFinite(n) ? Math.max(0, Math.min(1, n)) : 1;
+    });
+    function onJamClass() {
+      if (root.classList.contains('maestro-jam-mode')) {
+        preloadMridStrokes();
+      } else {
+        showHome();
+      }
+    }
+    new MutationObserver(onJamClass).observe(root, { attributes: true, attributeFilter: ['class'] });
+    onJamClass();
+  })();
+
   window.Maestro = { generateExercise, generateSession, makeBundle, resolveRendererFactory, readConfig, setSegmentLoop, clearSegmentLoop, getSegmentLoop, STYLE_PALETTES, stylePaletteConfig, SEGMENT_TEMPLATES, SEGMENT_ROLES, BUILT_IN_SESSIONS, rollSegment, refreshWorkout, applyLengthPreset, materializeSegment, progressLoad, progressSave, progressSetMode, advanceDepthLadder, nodeProgressState, woodshedLog, streakCount, creditBlockTier, xpLevelInfo, computeBadges, creditBadges, shareCardText, isShareworthy, feltHoldAnalyze, creditFeltRung, shareCardModel, shareCardText, renderShareCardImage, isShareworthy,
     // J-2 + sampled-guitar probe surface (feature entry points / readouts, not new behavior)
     jamArmFromDrill, jamTargetPcs, jamNextGuidePcs,
