@@ -5698,6 +5698,12 @@
   // scale, chordDepth/Override, feel) come from the `style` palette; `vary[]`
   // carries only the free axes (key/shape/position/sequence) — never bpm/targetSec.
   const SEGMENT_TEMPLATES = {
+    cm_arohana_avarohana: {
+      role:'scale_arp', label:'Mayamalavagowla - Arohana and Avarohana', competency:'play the raga scale up and then back down',
+      band:'beginner', instrument:'carnatic mandolin', style:null, kind:'scale',
+      base:{ key:'C#', scale:'mayamalavagowla', bpm:100, meter:'4/4', subdivision:'eighth', bars:8, direction:'up_down', sequence:'none', fretboardSystem:'position', fretMin:0, fretMax:12, keyCycle:'none' },
+      vary:[ {} ],
+    },
     g_warm_chromatic: {
       role:'warmup', label:'Chromatic 1-2-3-4', competency:'finger independence',
       band:'beginner', instrument:'guitar', style:null, kind:'chromatic',
@@ -18183,9 +18189,9 @@
   }
   function renderLibraryFilters() {
     const el = $('maestro-library-filters'); if (!el) return;
-    const genres = _libGenres().map(g => [g, LIB_GENRE_LABELS[g] || g]);
+    const genres = [['carnatic', 'Carnatic']];
     const skills = [['beginner', 'Beginner'], ['intermediate', 'Intermediate'], ['advanced', 'Advanced']];
-    const insts  = [['guitar', 'Guitar'], ['bass', 'Bass']];
+    const insts  = [['carnatic mandolin', 'Carnatic Mandolin']];
     el.innerHTML = _libChipRow('genre', 'Genre', genres) + _libChipRow('skill', 'Skill', skills) + _libChipRow('instrument', 'Instrument', insts);
   }
   function _libCardHtml(id) {
@@ -18205,13 +18211,14 @@
       <div class="maestro-segment-meta">${esc(meta)}</div>
     </div>`;
   }
+  function _isCarnaticTemplate(id) { const t = SEGMENT_TEMPLATES[id]; return !!t && t.instrument === 'carnatic mandolin'; }
   function renderLibrary() {
     renderLibraryFilters();
     const body = $('maestro-library-body'), cnt = $('maestro-library-count'); if (!body) return;
     const f = _libFilters;
-    const ids = Object.keys(SEGMENT_TEMPLATES);
+    const ids = Object.keys(SEGMENT_TEMPLATES).filter(_isCarnaticTemplate);
     const match = id => { const t = SEGMENT_TEMPLATES[id];
-      return (f.genre === 'all' || t.style === f.genre)
+      return (f.genre === 'all' || t.style === f.genre || (f.genre === 'carnatic' && _isCarnaticTemplate(id)))
           && (f.skill === 'all' || t.band === f.skill)
           && (f.instrument === 'all' || t.instrument === f.instrument); };
     const shown = ids.filter(match);
