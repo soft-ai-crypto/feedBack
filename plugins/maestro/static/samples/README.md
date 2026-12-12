@@ -226,3 +226,23 @@ takes: dha 8, dhin 7, dhit 5, dhun 6, ga 11, ge 13, ke 11, na 11, ta 10, ti 10,
 tin 10, tun 10. Files renamed; exact duplicate takes in the source folders (14
 files) were left out; no audio was edited. Used by `kit_tabla`
 (`DRUMKIT_BANKS.tabla` in `screen.js`).
+
+## Mridangam strokes (`mr_*.wav`) - CC BY-SA
+
+Samples (c) Arthur Carabott 2022, performer Harishankar V Menon, obtained from
+`github.com/yaxu/mrid` (folder `norm_sounds`, the volume-matched set). Shared under a
+**Creative Commons Attribution-ShareAlike** license, as stated in the README of that
+repository (it gives no license version). Author page:
+`https://www.arthurcarabott.com/konnakkol/`. The README of that repository is kept next
+to the sounds in `MRID-LICENSE.txt`. The credit must stay with these files, and ShareAlike
+means anything made from these sounds must be shared under the same license.
+
+138 takes named `mr_<stroke>_<n>.wav`, numbered from 1 with no gaps. The stroke is the
+folder name in the source; a stroke ending in 2 is the second series of that folder
+(source files such as `ka2-1.wav`), kept as its own stroke because it is a different
+articulation. By the source file names, `c` is chaapu and `ac` is ardha-chaapu. Strokes
+and takes: ac 6, ac2 14, c 4, c2 9, dhi 3, dhi2 4, dhin 3, dhin2 5, dhum 3, dhum2 4,
+gi 3, gi2 4, gumki 6, gumki2 8, ka 7, ka2 5, ki 3, ki2 4, na 7, na2 5, nam 3, nam2 5,
+ta 3, ta2 6, tha 3, tha2 4, thom 3, thom2 4. Files renamed only; no audio was edited.
+Used by `kit_mridangam` (`DRUMKIT_BANKS.mridangam` in `screen.js`). There are no
+Mridangam patterns yet, so that kit plays the Tabla pattern for now.

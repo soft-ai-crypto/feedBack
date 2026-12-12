@@ -5345,10 +5345,10 @@
       rr: { dha:8, dhin:7, dhit:5, dhun:6, ga:11, ge:13, ke:11, na:11, ta:10, ti:10, tin:10, tun:10 },
       file: (token, n) => `tb_${token}_${n}.wav`,
     },
-    // Mridangam: Pradeep's own sample files (no licence file with them), mr_<stroke>_<n>.wav in static/samples.
+    // Mridangam: samples (c) Arthur Carabott 2022, performer Harishankar V Menon, Creative Commons attribution share-alike, from github.com/yaxu/mrid (norm_sounds). Files mr_<stroke>_<n>.wav in static/samples; stroke = folder name, a stroke with suffix 2 is the second series of that folder.
     mridangam: {
-      src: { tha:'tha', thi:'thi', thom:'thom', nam:'nam', ta:'ta', dhin:'dhin', dhim:'dhim', chapu:'chapu', gumki:'gumki' },
-      rr: { tha:2, thi:3, thom:1, nam:5, ta:1, dhin:8, dhim:3, chapu:2, gumki:2 },
+      src: { ac:'ac', ac2:'ac2', c:'c', c2:'c2', dhi:'dhi', dhi2:'dhi2', dhin:'dhin', dhin2:'dhin2', dhum:'dhum', dhum2:'dhum2', gi:'gi', gi2:'gi2', gumki:'gumki', gumki2:'gumki2', ka:'ka', ka2:'ka2', ki:'ki', ki2:'ki2', na:'na', na2:'na2', nam:'nam', nam2:'nam2', ta:'ta', ta2:'ta2', tha:'tha', tha2:'tha2', thom:'thom', thom2:'thom2' },
+      rr: { ac:6, ac2:14, c:4, c2:9, dhi:3, dhi2:4, dhin:3, dhin2:5, dhum:3, dhum2:4, gi:3, gi2:4, gumki:6, gumki2:8, ka:7, ka2:5, ki:3, ki2:4, na:7, na2:5, nam:3, nam2:5, ta:3, ta2:6, tha:3, tha2:4, thom:3, thom2:4 },
       file: (token, n) => `mr_${token}_${n}.wav`,
     },
     // Kanjira: Pradeep's own sample files (no licence file with them), kj_<sound>_1.wav in static/samples. One take per sound.
@@ -9535,66 +9535,8 @@
         fills: {},
       },
     },
-    kit_mridangam: {
-      eka: {
-        beatsPerBar: 4,
-        theka: [
-          ['dhin', 'tha', 'dhim', 'tha'],
-        ],
-        fills: {},
-      },
-      adi: {
-        beatsPerBar: 4,
-        theka: [
-          ['dhin', 'tha', 'dhim', 'tha'],
-          ['nam', 'tha', 'thom', 'tha'],
-        ],
-        fills: {},
-      },
-      dadra: {
-        beatsPerBar: 3,
-        theka: [
-          ['thom', 'nam', 'dhin'],
-          ['tha', 'chapu', 'tha'],
-        ],
-        fills: {},
-      },
-      rupak: {
-        beatsPerBar: 7,
-        theka: [
-          ['dhin', 'tha', 'thi', 'thom', 'nam', 'chapu', 'tha'],
-        ],
-        fills: {},
-      },
-      matya: {
-        beatsPerBar: 10,
-        theka: [
-          ['dhin', 'tha', 'dhim', 'tha', 'thom', 'nam', 'dhin', 'tha', 'chapu', 'tha'],
-        ],
-        fills: {},
-      },
-      jhampa: {
-        beatsPerBar: 10,
-        theka: [
-          ['dhin', 'tha', 'dhim', 'tha', 'nam', 'tha', 'thi', 'thom', 'chapu', 'tha'],
-        ],
-        fills: {},
-      },
-      dhruva: {
-        beatsPerBar: 14,
-        theka: [
-          ['dhin', 'tha', 'dhim', 'tha', 'thom', 'nam', 'dhin', 'tha', 'thi', 'ta', 'dhin', 'tha', 'chapu', 'tha'],
-        ],
-        fills: {},
-      },
-      ata: {
-        beatsPerBar: 14,
-        theka: [
-          ['dhin', 'tha', 'dhim', 'tha', 'nam', 'thom', 'tha', 'dhin', 'tha', 'chapu', 'tha', 'thi', 'dhin', 'nam'],
-        ],
-        fills: {},
-      },
-    },
+    // kit_mridangam: no patterns for now (new sample set, new patterns to come). Without a pattern the Mridangam choice plays the Tabla pattern and Fusion skips this layer.
+    kit_mridangam: {},
     kit_kanjira: {
       eka: {
         beatsPerBar: 4,
