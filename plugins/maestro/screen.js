@@ -28635,7 +28635,33 @@
       }
       return false;
     }
-    function fireStroke(piece) {
+    const MRID_BASS_CHOKE = {
+      thom: 1, thom2: 1, gumki: 1, gumki2: 1, gi: 1, gi2: 1,
+      dhin: 1, dhin2: 1, dhum: 1, dhum2: 1
+    };
+    let mridBassVoices = [];
+    function forgetMridBassVoice(src) {
+      for (let i = mridBassVoices.length - 1; i >= 0; i--) {
+        if (mridBassVoices[i].src === src) mridBassVoices.splice(i, 1);
+      }
+    }
+    function chokeMridBass(when) {
+      const keep = [];
+      for (let i = 0; i < mridBassVoices.length; i++) {
+        const voice = mridBassVoices[i];
+        if (voice.end <= when) continue;
+        if (!(voice.start < when)) { keep.push(voice); continue; }
+        try {
+          const param = voice.gain.gain;
+          param.cancelScheduledValues(when);
+          param.setValueAtTime(Math.max(0.0002, voice.level), when);
+          param.exponentialRampToValueAtTime(0.0001, when + 0.02);
+          voice.src.stop(when + 0.02);
+        } catch (_) {}
+      }
+      mridBassVoices = keep;
+    }
+    function playMridStroke(ctx, piece, when, level) {
       const bank = DRUMKIT_BANKS.mridangam;
       const kit = mridKit();
       const token = bank.src[piece];
@@ -28644,12 +28670,10 @@
       const file = bank.file(token, take);
       const entry = sgBuffers[file];
       if (!entry || entry.state !== 'ready' || !entry.buf) return;
-      const ctx = ensureAudioCtx();
-      ensureAudioBus(ctx);
       const pg = DRUM_PIECE_GAIN[piece] != null ? DRUM_PIECE_GAIN[piece] : 1;
-      const v = Math.max(0, volMrid) * (kit.level || 1) * pg;
+      const v = Math.max(0, level) * (kit.level || 1) * pg;
       if (v <= 0) return;
-      const when = ctx.currentTime;
+      if (MRID_BASS_CHOKE[piece]) chokeMridBass(when);
       const src = ctx.createBufferSource();
       src.buffer = entry.buf;
       src.playbackRate.value = mridRate();
@@ -28659,6 +28683,17 @@
       src.connect(gain);
       gain.connect(trackBus(ctx, 'drums'));
       src.start(when);
+      if (MRID_BASS_CHOKE[piece]) {
+        const rate = src.playbackRate.value;
+        const dur = entry.buf.duration / (rate > 0 ? rate : 1);
+        mridBassVoices.push({ src: src, gain: gain, start: when, end: when + dur, level: v });
+        src.onended = function () { forgetMridBassVoice(src); };
+      }
+    }
+    function fireStroke(piece) {
+      const ctx = ensureAudioCtx();
+      ensureAudioBus(ctx);
+      playMridStroke(ctx, piece, ctx.currentTime, volMrid);
     }
     function playStroke(piece) {
       const kit = mridKit();
@@ -28766,27 +28801,8 @@
       src.stop(when + 0.07);
     }
     function scheduleMridPiece(ctx, piece, when, vel) {
-      const bank = DRUMKIT_BANKS.mridangam;
-      const kit = mridKit();
-      const token = bank.src[piece];
-      if (!token) return;
-      ensureDrumPiece(kit, piece);
-      const take = dkRrPick(bank.file(piece, 0), bank.rr[token] || 1);
-      const file = bank.file(token, take);
-      const entry = sgBuffers[file];
-      if (!entry || entry.state !== 'ready' || !entry.buf) return;
-      const pg = DRUM_PIECE_GAIN[piece] != null ? DRUM_PIECE_GAIN[piece] : 1;
-      const v = Math.max(0, vel) * (kit.level || 1) * pg;
-      if (v <= 0) return;
-      const src = ctx.createBufferSource();
-      src.buffer = entry.buf;
-      src.playbackRate.value = mridRate();
-      const gain = ctx.createGain();
-      gain.gain.setValueAtTime(0.0001, when);
-      gain.gain.exponentialRampToValueAtTime(Math.max(0.0002, v), when + 0.0015);
-      src.connect(gain);
-      gain.connect(trackBus(ctx, 'drums'));
-      src.start(when);
+      ensureDrumPiece(mridKit(), piece);
+      playMridStroke(ctx, piece, when, vel);
     }
     function pulseLevel(beatIdx, kind, isSub) {
       if (isSub) return volMetro * 0.18;
