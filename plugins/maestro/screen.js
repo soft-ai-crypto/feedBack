@@ -28356,7 +28356,8 @@
     const home = $('maestro-mrid-home');
     const pads = $('maestro-mrid-pads');
     const grid = $('maestro-mrid-grid');
-    if (!root || !host || !home || !pads || !grid) return;
+    const talaScr = $('maestro-mrid-tala');
+    if (!root || !host || !home || !pads || !grid || !talaScr) return;
     const MRID_BASE_PITCH = 'C#';
     const MRID_PITCHES = ['A', 'A#', 'B', 'C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#'];
     const MRID_LS = 'maestro.mrid';
@@ -28374,11 +28375,30 @@
     let volTamb = 0.2;
     let taalOn = false;
     let shrutiOn = false;
+    let talaId = 'adi';
+    let jati = 4;
+    let nadai = 4;
+    let metroSound = 'digital';
     let tapTimes = [];
     let taalTimer = 0;
     let nextBeatWhen = 0;
     let nextBeatIdx = 0;
+    let nextSubIdx = 0;
     let beatUiTimers = [];
+    let talaCycle = [];
+    const TALA_IDS = {
+      adi: 1, rupaka: 1, misra_chapu: 1, khanda_chapu: 1,
+      dhruva: 1, matya: 1, sapta_rupaka: 1, jhampa: 1, triputa: 1, ata: 1, eka: 1
+    };
+    const SAPTA_ANGAS = {
+      dhruva: 'IOII', matya: 'IOI', sapta_rupaka: 'OI', jhampa: 'IUO',
+      triputa: 'IOO', ata: 'IIOO', eka: 'I'
+    };
+    const JATI_OK = { 3: 1, 4: 1, 5: 1, 7: 1, 9: 1 };
+    const NADAI_OK = { 3: 1, 4: 1, 5: 1, 7: 1, 9: 1 };
+    const SOUND_OK = { digital: 1, claps: 1, mridangam: 1 };
+    const LAGHU_FINGERS = ['little', 'ring', 'middle', 'index', 'thumb', 'little', 'ring', 'middle'];
+    const FINGER_LABEL = { little: 'LITTLE', ring: 'RING', middle: 'MIDDLE', index: 'INDEX', thumb: 'THUMB' };
     let tambSrc = null;
     let tambFade = null;
     let tambVol = null;
@@ -28400,6 +28420,15 @@
     const shrutiBtn = $('maestro-mrid-shruti');
     const beatLabel = $('maestro-mrid-beat-label');
     const beatDots = $('maestro-mrid-dots');
+    const talaSel = $('maestro-mrid-tala-sel');
+    const jatiEl = $('maestro-mrid-jati');
+    const nadaiEl = $('maestro-mrid-nadai');
+    const soundHost = $('maestro-mrid-sound');
+    const talaGo = $('maestro-mrid-tala-go');
+    const circleEl = $('maestro-mrid-circle');
+    const circleText = $('maestro-mrid-circle-text');
+    const talaBeatEl = $('maestro-mrid-tala-beat');
+    const talaDots = $('maestro-mrid-tala-dots');
     function pitchIndex(p) {
       const i = MRID_PITCHES.indexOf(p);
       return i < 0 ? MRID_PITCHES.indexOf(MRID_BASE_PITCH) : i;
@@ -28418,7 +28447,8 @@
     function saveMridPrefs() {
       try {
         localStorage.setItem(MRID_LS, JSON.stringify({
-          pitch: pitch, bpm: bpm, volMrid: volMrid, volMetro: volMetro, volTamb: volTamb
+          pitch: pitch, bpm: bpm, volMrid: volMrid, volMetro: volMetro, volTamb: volTamb,
+          tala: talaId, jati: jati, nadai: nadai, sound: metroSound
         }));
       } catch (_) {}
     }
@@ -28435,6 +28465,12 @@
         if (Number.isFinite(ve)) volMetro = Math.max(0, Math.min(1, ve));
         const vt = parseFloat(s.volTamb);
         if (Number.isFinite(vt)) volTamb = Math.max(0, Math.min(1, vt));
+        if (s.tala && TALA_IDS[s.tala]) talaId = s.tala;
+        const jn = parseInt(s.jati, 10);
+        if (JATI_OK[jn]) jati = jn;
+        const nn = parseInt(s.nadai, 10);
+        if (NADAI_OK[nn]) nadai = nn;
+        if (s.sound && SOUND_OK[s.sound]) metroSound = s.sound;
       } catch (_) {}
     }
     function pct(v) { return String(Math.round(v * 100)); }
@@ -28455,16 +28491,116 @@
         shrutiBtn.classList.toggle('is-on', shrutiOn);
         shrutiBtn.setAttribute('aria-pressed', shrutiOn ? 'true' : 'false');
       }
+      if (talaGo) {
+        talaGo.textContent = taalOn ? 'Stop' : 'Start';
+        talaGo.classList.toggle('is-on', taalOn);
+      }
+      if (talaSel) talaSel.value = talaId;
+      if (jatiEl) {
+        jatiEl.value = String(jati);
+        jatiEl.disabled = !SAPTA_ANGAS[talaId];
+      }
+      if (nadaiEl) nadaiEl.value = String(nadai);
+      if (soundHost) {
+        const btns = soundHost.querySelectorAll('[data-mrid-sound]');
+        for (let i = 0; i < btns.length; i++) {
+          btns[i].classList.toggle('is-on', btns[i].getAttribute('data-mrid-sound') === metroSound);
+        }
+      }
     }
-    function setBeatUi(beat) {
-      if (beatLabel) beatLabel.textContent = 'Beat ' + beat + ' of 8';
-      if (!beatDots) return;
-      const dots = beatDots.querySelectorAll('.maestro-mrid-dot');
+    function laghuBeats(len, anga) {
+      const out = [{ kind: 'clap', g: 'clap', anga: anga }];
+      for (let i = 1; i < len; i++) out.push({ kind: 'finger', g: LAGHU_FINGERS[i - 1], anga: anga });
+      return out;
+    }
+    function drutamBeats(anga) {
+      return [{ kind: 'clap', g: 'clap', anga: anga }, { kind: 'wave', g: 'wave', anga: anga }];
+    }
+    function anudrutamBeats(anga) {
+      return [{ kind: 'clap', g: 'clap', anga: anga }];
+    }
+    function chapuCycle(n, clapAt, groups) {
+      const out = [];
+      let anga = 0, seen = 0, g = 0;
+      for (let i = 0; i < n; i++) {
+        if (g < groups.length && seen >= groups[g]) { anga++; seen = 0; g++; }
+        const clap = !!clapAt[i];
+        out.push({ kind: clap ? 'clap' : 'wave', g: clap ? 'clap' : 'wave', anga: anga });
+        seen++;
+      }
+      return out;
+    }
+    function buildTalaCycle() {
+      if (talaId === 'adi') {
+        return laghuBeats(4, 0).concat(drutamBeats(1)).concat(drutamBeats(2));
+      }
+      if (talaId === 'rupaka') return chapuCycle(3, { 0: 1 }, [3]);
+      if (talaId === 'misra_chapu') return chapuCycle(7, { 0: 1, 3: 1, 5: 1 }, [3, 2, 2]);
+      if (talaId === 'khanda_chapu') return chapuCycle(5, { 0: 1, 2: 1 }, [2, 3]);
+      const pat = SAPTA_ANGAS[talaId];
+      if (!pat) return laghuBeats(4, 0).concat(drutamBeats(1)).concat(drutamBeats(2));
+      const out = [];
+      for (let i = 0; i < pat.length; i++) {
+        const ch = pat.charAt(i);
+        if (ch === 'I') out.push.apply(out, laghuBeats(jati, i));
+        else if (ch === 'O') out.push.apply(out, drutamBeats(i));
+        else out.push.apply(out, anudrutamBeats(i));
+      }
+      return out;
+    }
+    function fillDotHost(el) {
+      if (!el) return;
+      el.textContent = '';
+      let last = null, group = null;
+      for (let i = 0; i < talaCycle.length; i++) {
+        const b = talaCycle[i];
+        if (!group || b.anga !== last) {
+          group = document.createElement('span');
+          group.className = 'maestro-mrid-dot-group';
+          el.appendChild(group);
+          last = b.anga;
+        }
+        const d = document.createElement('span');
+        d.className = 'maestro-mrid-dot' + (i === 0 ? ' is-accent' : (b.kind === 'clap' ? ' is-clap' : ''));
+        d.dataset.beat = String(i + 1);
+        group.appendChild(d);
+      }
+    }
+    function markDots(el, beat) {
+      if (!el) return;
+      const dots = el.querySelectorAll('.maestro-mrid-dot');
       for (let i = 0; i < dots.length; i++) {
         const n = i + 1;
         dots[i].classList.toggle('is-now', n === beat);
         dots[i].classList.toggle('is-accent', n === 1);
       }
+    }
+    function setCircle(beat) {
+      if (!circleEl) return;
+      const b = talaCycle[beat - 1] || talaCycle[0] || { kind: 'clap', g: 'clap' };
+      circleEl.classList.remove('is-clap', 'is-wave', 'is-finger');
+      circleEl.classList.add(b.kind === 'clap' ? 'is-clap' : (b.kind === 'wave' ? 'is-wave' : 'is-finger'));
+      if (circleText) {
+        circleText.textContent = b.kind === 'clap' ? 'CLAP' : (b.kind === 'wave' ? 'WAVE' : (FINGER_LABEL[b.g] || b.g.toUpperCase()));
+      }
+      const fingers = circleEl.querySelectorAll('.maestro-mrid-finger');
+      for (let i = 0; i < fingers.length; i++) {
+        fingers[i].classList.toggle('is-on', b.kind === 'finger' && fingers[i].getAttribute('data-finger') === b.g);
+      }
+    }
+    function rebuildTalaUi() {
+      talaCycle = buildTalaCycle();
+      fillDotHost(beatDots);
+      fillDotHost(talaDots);
+    }
+    function setBeatUi(beat) {
+      const n = talaCycle.length || 1;
+      const t = 'Beat ' + beat + ' of ' + n;
+      if (beatLabel) beatLabel.textContent = t;
+      if (talaBeatEl) talaBeatEl.textContent = t;
+      markDots(beatDots, beat);
+      markDots(talaDots, beat);
+      setCircle(beat);
     }
     function clearBeatUiTimers() {
       for (let i = 0; i < beatUiTimers.length; i++) clearTimeout(beatUiTimers[i]);
@@ -28601,40 +28737,118 @@
       if (taalTimer) { clearInterval(taalTimer); taalTimer = 0; }
       clearBeatUiTimers();
       nextBeatIdx = 0;
+      nextSubIdx = 0;
       setBeatUi(1);
       syncStrip();
     }
-    function scheduleTaalBeat(ctx, when, beat) {
-      const accent = beat === 1;
-      const soft = beat !== 1 && beat !== 5 && beat !== 7;
-      scheduleClick(ctx, when, accent, soft, volMetro);
-      const delay = Math.max(0, (when - ctx.currentTime) * 1000);
-      const id = setTimeout(function () { setBeatUi(beat); }, delay);
-      beatUiTimers.push(id);
+    function scheduleClapBurst(ctx, when, level) {
+      const peak = Math.max(0.0002, 0.22 * (level || 0));
+      if (peak <= 0.0002 && !(level > 0)) return;
+      const buf = drumNoiseBuffer(ctx);
+      const src = ctx.createBufferSource();
+      src.buffer = buf;
+      const bp = ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.setValueAtTime(1800, when);
+      bp.Q.setValueAtTime(0.85, when);
+      const hp = ctx.createBiquadFilter();
+      hp.type = 'highpass';
+      hp.frequency.setValueAtTime(900, when);
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.0001, when);
+      g.gain.exponentialRampToValueAtTime(peak, when + 0.002);
+      g.gain.exponentialRampToValueAtTime(0.0001, when + 0.055);
+      src.connect(hp);
+      hp.connect(bp);
+      bp.connect(g);
+      g.connect(trackBus(ctx, 'click'));
+      src.start(when);
+      src.stop(when + 0.07);
+    }
+    function scheduleMridPiece(ctx, piece, when, vel) {
+      const bank = DRUMKIT_BANKS.mridangam;
+      const kit = mridKit();
+      const token = bank.src[piece];
+      if (!token) return;
+      ensureDrumPiece(kit, piece);
+      const take = dkRrPick(bank.file(piece, 0), bank.rr[token] || 1);
+      const file = bank.file(token, take);
+      const entry = sgBuffers[file];
+      if (!entry || entry.state !== 'ready' || !entry.buf) return;
+      const pg = DRUM_PIECE_GAIN[piece] != null ? DRUM_PIECE_GAIN[piece] : 1;
+      const v = Math.max(0, vel) * (kit.level || 1) * pg;
+      if (v <= 0) return;
+      const src = ctx.createBufferSource();
+      src.buffer = entry.buf;
+      src.playbackRate.value = mridRate();
+      const gain = ctx.createGain();
+      gain.gain.setValueAtTime(0.0001, when);
+      gain.gain.exponentialRampToValueAtTime(Math.max(0.0002, v), when + 0.0015);
+      src.connect(gain);
+      gain.connect(trackBus(ctx, 'drums'));
+      src.start(when);
+    }
+    function pulseLevel(beatIdx, kind, isSub) {
+      if (isSub) return volMetro * 0.18;
+      if (beatIdx === 0) return volMetro;
+      if (kind === 'clap') return volMetro * 0.72;
+      return volMetro * 0.38;
+    }
+    function scheduleTaalPulse(ctx, when, beatIdx, isSub) {
+      const b = talaCycle[beatIdx] || { kind: 'clap' };
+      const accent = !isSub && beatIdx === 0;
+      const soft = isSub || b.kind !== 'clap';
+      const lvl = pulseLevel(beatIdx, b.kind, isSub);
+      if (metroSound === 'digital') {
+        scheduleClick(ctx, when, accent, soft, isSub ? volMetro * 0.35 : volMetro);
+      } else if (metroSound === 'claps') {
+        scheduleClapBurst(ctx, when, lvl);
+      } else {
+        const piece = (!isSub && beatIdx === 0) ? 'thom' : (!isSub && b.kind === 'clap' ? 'na' : 'ki');
+        scheduleMridPiece(ctx, piece, when, lvl);
+      }
+      if (!isSub) {
+        const delay = Math.max(0, (when - ctx.currentTime) * 1000);
+        const beat = beatIdx + 1;
+        const id = setTimeout(function () { setBeatUi(beat); }, delay);
+        beatUiTimers.push(id);
+      }
     }
     function taalTick() {
       if (!taalOn) return;
       const ctx = ensureAudioCtx();
       const horizon = ctx.currentTime + 0.12;
-      const step = 60 / bpm;
+      const nBeats = talaCycle.length || 1;
+      const nNadai = nadai || 4;
+      const pulseStep = (60 / bpm) / nNadai;
       while (nextBeatWhen < horizon) {
-        const beat = nextBeatIdx + 1;
-        scheduleTaalBeat(ctx, nextBeatWhen, beat);
-        nextBeatIdx = (nextBeatIdx + 1) % 8;
-        nextBeatWhen += step;
+        scheduleTaalPulse(ctx, nextBeatWhen, nextBeatIdx, nextSubIdx > 0);
+        nextSubIdx++;
+        if (nextSubIdx >= nNadai) {
+          nextSubIdx = 0;
+          nextBeatIdx = (nextBeatIdx + 1) % nBeats;
+        }
+        nextBeatWhen += pulseStep;
       }
     }
     function startTaal() {
       const ctx = ensureAudioCtx();
       if (ctx.state === 'suspended') ctx.resume().catch(function () {});
       ensureAudioBus(ctx);
+      if (metroSound === 'mridangam') preloadMridStrokes();
+      clearBeatUiTimers();
       taalOn = true;
       nextBeatIdx = 0;
+      nextSubIdx = 0;
       nextBeatWhen = ctx.currentTime + 0.04;
+      setBeatUi(1);
       if (taalTimer) clearInterval(taalTimer);
       taalTimer = setInterval(taalTick, 25);
       syncStrip();
       taalTick();
+    }
+    function toggleTaal() {
+      if (taalOn) stopTaal(); else startTaal();
     }
     function stopMridLive() {
       stopTaal();
@@ -28657,13 +28871,24 @@
     function showHome() {
       home.hidden = false;
       pads.hidden = true;
+      talaScr.hidden = true;
     }
     function showPads() {
       home.hidden = true;
       pads.hidden = false;
+      talaScr.hidden = true;
+    }
+    function showTala() {
+      home.hidden = true;
+      pads.hidden = true;
+      talaScr.hidden = false;
+      rebuildTalaUi();
+      setBeatUi(taalOn ? (nextBeatIdx + 1) : 1);
+      syncStrip();
     }
     loadMridPrefs();
     syncStrip();
+    rebuildTalaUi();
     setBeatUi(1);
     if (!grid.dataset.mridBuilt) {
       const src = DRUMKIT_BANKS.mridangam.src;
@@ -28681,7 +28906,8 @@
     host.addEventListener('click', function (e) {
       const tool = e.target.closest('[data-mrid-tool]');
       if (tool && tool.getAttribute('data-mrid-tool') === 'pads') { showPads(); return; }
-      if (e.target.closest('#maestro-mrid-back')) { showHome(); return; }
+      if (tool && tool.getAttribute('data-mrid-tool') === 'tala') { showTala(); return; }
+      if (e.target.closest('#maestro-mrid-back') || e.target.closest('#maestro-mrid-tala-back')) { showHome(); return; }
       const pad = e.target.closest('[data-mrid-piece]');
       if (pad) playStroke(pad.getAttribute('data-mrid-piece'));
     });
@@ -28725,7 +28951,45 @@
     bindVol(volMetroEl, volMetroN, function (v) { volMetro = v; });
     bindVol(volTambEl, volTambN, function (v) { volTamb = v; applyTambVolNow(); });
     if (taalBtn) taalBtn.addEventListener('click', function () {
-      if (taalOn) stopTaal(); else startTaal();
+      toggleTaal();
+    });
+    if (talaGo) talaGo.addEventListener('click', function () {
+      toggleTaal();
+    });
+    if (talaSel) talaSel.addEventListener('change', function () {
+      const v = talaSel.value;
+      if (!TALA_IDS[v]) return;
+      talaId = v;
+      rebuildTalaUi();
+      saveMridPrefs();
+      syncStrip();
+      if (taalOn) startTaal();
+      else setBeatUi(1);
+    });
+    if (jatiEl) jatiEl.addEventListener('change', function () {
+      const n = parseInt(jatiEl.value, 10);
+      if (!JATI_OK[n]) return;
+      jati = n;
+      rebuildTalaUi();
+      saveMridPrefs();
+      if (taalOn) startTaal();
+      else setBeatUi(1);
+    });
+    if (nadaiEl) nadaiEl.addEventListener('change', function () {
+      const n = parseInt(nadaiEl.value, 10);
+      if (!NADAI_OK[n]) return;
+      nadai = n;
+      saveMridPrefs();
+    });
+    if (soundHost) soundHost.addEventListener('click', function (e) {
+      const btn = e.target.closest('[data-mrid-sound]');
+      if (!btn) return;
+      const v = btn.getAttribute('data-mrid-sound');
+      if (!SOUND_OK[v]) return;
+      metroSound = v;
+      saveMridPrefs();
+      syncStrip();
+      if (metroSound === 'mridangam') preloadMridStrokes();
     });
     if (shrutiBtn) shrutiBtn.addEventListener('click', function () {
       if (shrutiOn) stopMridTambura(); else startMridTambura();
@@ -28747,7 +29011,7 @@
       }, { threshold: 0 }).observe(host);
     }
     setInterval(function () {
-      if (!mridOnScreen()) stopMridLive();
+      if (!mridOnScreen() && (taalOn || shrutiOn)) stopMridLive();
     }, 400);
     onJamClass();
   })();

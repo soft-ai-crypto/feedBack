@@ -2247,17 +2247,24 @@
     font-weight: 800;
     font-size: 12px;
     color: #fde68a;
-    white-space: nowrap;
+    flex: 1 1 auto;
+    min-width: 0;
+    justify-content: flex-end;
+    flex-wrap: wrap;
   }
-  .maestro-mrid-dots { display: flex; gap: 5px; }
+  .maestro-mrid-dots { display: flex; flex-wrap: wrap; gap: 4px 6px; justify-content: flex-end; max-width: min(52vw, 560px); }
+  .maestro-mrid-dot-group { display: flex; flex-wrap: wrap; gap: 3px; padding-right: 7px; border-right: 1px solid rgba(255,255,255,0.28); }
+  .maestro-mrid-dot-group:last-child { padding-right: 0; border-right: 0; }
   .maestro-mrid-dot {
-    width: 9px;
-    height: 9px;
+    width: 7px;
+    height: 7px;
     border-radius: 50%;
     background: rgba(255,255,255,0.28);
+    flex: 0 0 auto;
   }
   .maestro-mrid-dot.is-now { background: #fbbf24; box-shadow: 0 0 8px #fbbf24; }
   .maestro-mrid-dot.is-accent { background: #fb7185; }
+  .maestro-mrid-dot.is-clap { background: #fda4af; }
   .maestro-mrid-volpanel {
     display: none;
     position: absolute;
@@ -2282,13 +2289,13 @@
     margin: 4px 0;
   }
   .maestro-mrid-volrow input { width: 100%; accent-color: #a5b4fc; cursor: pointer; }
-  .maestro-mrid-home, .maestro-mrid-pads {
+  .maestro-mrid-home, .maestro-mrid-pads, .maestro-mrid-tala {
     flex: 1;
     min-height: 0;
     display: flex;
     flex-direction: column;
   }
-  .maestro-mrid-home[hidden], .maestro-mrid-pads[hidden] { display: none; }
+  .maestro-mrid-home[hidden], .maestro-mrid-pads[hidden], .maestro-mrid-tala[hidden] { display: none; }
   .maestro-mrid-title {
     margin: 0 0 6px;
     font-size: 20px;
@@ -2394,6 +2401,103 @@
     line-height: 1.15;
   }
   .maestro-mrid-pad:active { filter: brightness(1.18); }
+  .maestro-mrid-tala-body {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    gap: 14px;
+  }
+  .maestro-mrid-tala-left {
+    flex: 0 0 270px;
+    width: 270px;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .maestro-mrid-tala-field {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    font-size: 12px;
+    font-weight: 800;
+    color: #fde68a;
+  }
+  .maestro-mrid-tala-field select {
+    font: inherit;
+    font-weight: 800;
+    color: #ffffff;
+    background: #312e81;
+    border: 0;
+    border-radius: 10px;
+    padding: 7px 8px;
+    cursor: pointer;
+  }
+  .maestro-mrid-tala-field select:disabled { opacity: 0.45; cursor: default; }
+  .maestro-mrid-sound {
+    display: flex;
+    gap: 6px;
+  }
+  .maestro-mrid-sound button {
+    flex: 1;
+    border: 0;
+    border-radius: 10px;
+    padding: 8px 4px;
+    font-weight: 800;
+    font-size: 12px;
+    color: #ffffff;
+    background: #4338ca;
+    cursor: pointer;
+  }
+  .maestro-mrid-sound button.is-on { box-shadow: 0 0 0 2px #ffffff; filter: brightness(1.12); }
+  .maestro-mrid-tala-go {
+    margin-top: auto;
+    border: 0;
+    border-radius: 16px;
+    min-height: 58px;
+    font-weight: 800;
+    font-size: 22px;
+    color: #ffffff;
+    background: #059669;
+    cursor: pointer;
+  }
+  .maestro-mrid-tala-go.is-on { background: #e11d48; }
+  .maestro-mrid-tala-right {
+    flex: 1;
+    min-width: 0;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+  }
+  .maestro-mrid-circle {
+    width: min(38vh, 250px);
+    height: min(38vh, 250px);
+    border-radius: 50%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    color: #ffffff;
+    font-weight: 800;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.28);
+    background: #db2777;
+  }
+  .maestro-mrid-circle.is-clap { background: radial-gradient(circle at 30% 28%, #fb7185, #e11d48); }
+  .maestro-mrid-circle.is-wave { background: radial-gradient(circle at 30% 28%, #67e8f9, #0284c7); }
+  .maestro-mrid-circle.is-finger { background: radial-gradient(circle at 30% 28%, #fcd34d, #d97706); }
+  .maestro-mrid-circle-text { font-size: 28px; letter-spacing: 0.04em; }
+  .maestro-mrid-hand { width: 72px; height: 78px; display: none; }
+  .maestro-mrid-circle.is-finger .maestro-mrid-hand { display: block; }
+  .maestro-mrid-hand .maestro-mrid-finger { fill: rgba(255,255,255,0.35); }
+  .maestro-mrid-hand .maestro-mrid-finger.is-on { fill: #ffffff; }
+  .maestro-mrid-tala-count { font-size: 16px; font-weight: 800; color: #fde68a; }
+  .maestro-mrid-tala-dots { display: flex; flex-wrap: wrap; gap: 6px 8px; justify-content: center; max-width: 100%; }
+  .maestro-mrid-tala-dots .maestro-mrid-dot { width: 10px; height: 10px; }
+  .maestro-mrid-tala-dots .maestro-mrid-dot-group { gap: 4px; padding-right: 8px; }
 </style>
 
 <div id="maestro-root" class="maestro-root">
@@ -4163,10 +4267,9 @@
             Live Pad
             <span class="maestro-mrid-soon">Coming next</span>
           </button>
-          <button type="button" class="maestro-mrid-card is-soon" style="background:#d97706">
+          <button type="button" class="maestro-mrid-card" data-mrid-tool="tala" style="background:#d97706">
             <svg viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v5l3 2"/></svg>
             Tala Metronome
-            <span class="maestro-mrid-soon">Coming next</span>
           </button>
           <button type="button" class="maestro-mrid-card is-soon" style="background:#7c3aed">
             <svg viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" aria-hidden="true"><path d="M4 8h16M4 12h16M4 16h16M8 4v16"/></svg>
@@ -4206,6 +4309,73 @@
           <button type="button" class="maestro-mrid-back" id="maestro-mrid-back">Back</button>
         </div>
         <div class="maestro-mrid-grid" id="maestro-mrid-grid"></div>
+      </div>
+      <div class="maestro-mrid-tala" id="maestro-mrid-tala" hidden>
+        <div class="maestro-mrid-padbar">
+          <button type="button" class="maestro-mrid-back" id="maestro-mrid-tala-back">Back</button>
+        </div>
+        <div class="maestro-mrid-tala-body">
+          <div class="maestro-mrid-tala-left">
+            <label class="maestro-mrid-tala-field">Tala
+              <select id="maestro-mrid-tala-sel" aria-label="Tala">
+                <optgroup label="Common">
+                  <option value="adi" selected>Adi</option>
+                  <option value="rupaka">Rupaka</option>
+                  <option value="misra_chapu">Misra Chapu</option>
+                  <option value="khanda_chapu">Khanda Chapu</option>
+                </optgroup>
+                <optgroup label="Sapta Talas">
+                  <option value="dhruva">Dhruva</option>
+                  <option value="matya">Matya</option>
+                  <option value="sapta_rupaka">Rupaka</option>
+                  <option value="jhampa">Jhampa</option>
+                  <option value="triputa">Triputa</option>
+                  <option value="ata">Ata</option>
+                  <option value="eka">Eka</option>
+                </optgroup>
+              </select>
+            </label>
+            <label class="maestro-mrid-tala-field">Jati
+              <select id="maestro-mrid-jati" aria-label="Jati" disabled>
+                <option value="3">Tisra 3</option>
+                <option value="4" selected>Chatusra 4</option>
+                <option value="5">Khanda 5</option>
+                <option value="7">Misra 7</option>
+                <option value="9">Sankeerna 9</option>
+              </select>
+            </label>
+            <label class="maestro-mrid-tala-field">Nadai
+              <select id="maestro-mrid-nadai" aria-label="Nadai">
+                <option value="3">3</option>
+                <option value="4" selected>4</option>
+                <option value="5">5</option>
+                <option value="7">7</option>
+                <option value="9">9</option>
+              </select>
+            </label>
+            <div class="maestro-mrid-sound" id="maestro-mrid-sound" role="group" aria-label="Metronome sound">
+              <button type="button" data-mrid-sound="digital" class="is-on">Digital</button>
+              <button type="button" data-mrid-sound="claps">Claps</button>
+              <button type="button" data-mrid-sound="mridangam">Mridangam</button>
+            </div>
+            <button type="button" class="maestro-mrid-tala-go" id="maestro-mrid-tala-go">Start</button>
+          </div>
+          <div class="maestro-mrid-tala-right">
+            <div class="maestro-mrid-circle is-clap" id="maestro-mrid-circle">
+              <span class="maestro-mrid-circle-text" id="maestro-mrid-circle-text">CLAP</span>
+              <svg class="maestro-mrid-hand" viewBox="0 0 80 92" aria-hidden="true">
+                <rect x="20" y="46" width="40" height="38" rx="14" fill="rgba(255,255,255,0.28)"/>
+                <rect class="maestro-mrid-finger" data-finger="little" x="20" y="14" width="8" height="36" rx="4"/>
+                <rect class="maestro-mrid-finger" data-finger="ring" x="31" y="8" width="8" height="42" rx="4"/>
+                <rect class="maestro-mrid-finger" data-finger="middle" x="42" y="4" width="8" height="46" rx="4"/>
+                <rect class="maestro-mrid-finger" data-finger="index" x="53" y="10" width="8" height="40" rx="4"/>
+                <rect class="maestro-mrid-finger" data-finger="thumb" x="60" y="50" width="16" height="9" rx="4"/>
+              </svg>
+            </div>
+            <div class="maestro-mrid-tala-count" id="maestro-mrid-tala-beat">Beat 1 of 8</div>
+            <div class="maestro-mrid-tala-dots" id="maestro-mrid-tala-dots" aria-hidden="true"></div>
+          </div>
+        </div>
       </div>
     </div>
   </section>
