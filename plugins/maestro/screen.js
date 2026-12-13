@@ -28357,13 +28357,119 @@
     const pads = $('maestro-mrid-pads');
     const grid = $('maestro-mrid-grid');
     if (!root || !host || !home || !pads || !grid) return;
+    const MRID_BASE_PITCH = 'C#';
+    const MRID_PITCHES = ['A', 'A#', 'B', 'C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#'];
+    const MRID_LS = 'maestro.mrid';
+    const MRID_TAMB_FILE = 'tanpura_Cs.wav';
     const PAIR_COLOR = {
       ac: '#059669', c: '#0284c7', dhi: '#7c3aed', dhin: '#d97706',
       dhum: '#dc2626', gi: '#0d9488', gumki: '#ea580c', ka: '#ca8a04',
       ki: '#4f46e5', na: '#db2777', nam: '#16a34a', ta: '#0891b2',
       tha: '#9333ea', thom: '#e11d48'
     };
-    let mridVol = 1;
+    let pitch = MRID_BASE_PITCH;
+    let bpm = 80;
+    let volMrid = 1;
+    let volMetro = 0.6;
+    let volTamb = 0.2;
+    let taalOn = false;
+    let shrutiOn = false;
+    let tapTimes = [];
+    let taalTimer = 0;
+    let nextBeatWhen = 0;
+    let nextBeatIdx = 0;
+    let beatUiTimers = [];
+    let tambSrc = null;
+    let tambFade = null;
+    let tambVol = null;
+    let tambTok = 0;
+    const pitchEl = $('maestro-mrid-pitch');
+    const bpmValEl = $('maestro-mrid-bpm-val');
+    const bpmMinus = $('maestro-mrid-bpm-minus');
+    const bpmPlus = $('maestro-mrid-bpm-plus');
+    const tapEl = $('maestro-mrid-tap');
+    const volChip = $('maestro-mrid-volchip');
+    const volBtn = $('maestro-mrid-vol-btn');
+    const volMridEl = $('maestro-mrid-vol-mrid');
+    const volMetroEl = $('maestro-mrid-vol-metro');
+    const volTambEl = $('maestro-mrid-vol-tamb');
+    const volMridN = $('maestro-mrid-vol-mrid-n');
+    const volMetroN = $('maestro-mrid-vol-metro-n');
+    const volTambN = $('maestro-mrid-vol-tamb-n');
+    const taalBtn = $('maestro-mrid-taal');
+    const shrutiBtn = $('maestro-mrid-shruti');
+    const beatLabel = $('maestro-mrid-beat-label');
+    const beatDots = $('maestro-mrid-dots');
+    function pitchIndex(p) {
+      const i = MRID_PITCHES.indexOf(p);
+      return i < 0 ? MRID_PITCHES.indexOf(MRID_BASE_PITCH) : i;
+    }
+    function wrapSemi(d) {
+      d = ((d % 12) + 12) % 12;
+      if (d > 5) d -= 12;
+      return d;
+    }
+    function mridSemis() {
+      return wrapSemi(pitchIndex(pitch) - pitchIndex(MRID_BASE_PITCH));
+    }
+    function mridRate() {
+      return Math.pow(2, mridSemis() / 12);
+    }
+    function saveMridPrefs() {
+      try {
+        localStorage.setItem(MRID_LS, JSON.stringify({
+          pitch: pitch, bpm: bpm, volMrid: volMrid, volMetro: volMetro, volTamb: volTamb
+        }));
+      } catch (_) {}
+    }
+    function loadMridPrefs() {
+      try {
+        const s = JSON.parse(localStorage.getItem(MRID_LS) || 'null');
+        if (!s) return;
+        if (s.pitch && MRID_PITCHES.indexOf(s.pitch) >= 0) pitch = s.pitch;
+        const b = parseInt(s.bpm, 10);
+        if (Number.isFinite(b)) bpm = Math.max(40, Math.min(220, b));
+        const vm = parseFloat(s.volMrid);
+        if (Number.isFinite(vm)) volMrid = Math.max(0, Math.min(1, vm));
+        const ve = parseFloat(s.volMetro);
+        if (Number.isFinite(ve)) volMetro = Math.max(0, Math.min(1, ve));
+        const vt = parseFloat(s.volTamb);
+        if (Number.isFinite(vt)) volTamb = Math.max(0, Math.min(1, vt));
+      } catch (_) {}
+    }
+    function pct(v) { return String(Math.round(v * 100)); }
+    function syncStrip() {
+      if (pitchEl) pitchEl.value = pitch;
+      if (bpmValEl) bpmValEl.textContent = String(bpm);
+      if (volMridEl) volMridEl.value = pct(volMrid);
+      if (volMetroEl) volMetroEl.value = pct(volMetro);
+      if (volTambEl) volTambEl.value = pct(volTamb);
+      if (volMridN) volMridN.textContent = pct(volMrid);
+      if (volMetroN) volMetroN.textContent = pct(volMetro);
+      if (volTambN) volTambN.textContent = pct(volTamb);
+      if (taalBtn) {
+        taalBtn.classList.toggle('is-on', taalOn);
+        taalBtn.setAttribute('aria-pressed', taalOn ? 'true' : 'false');
+      }
+      if (shrutiBtn) {
+        shrutiBtn.classList.toggle('is-on', shrutiOn);
+        shrutiBtn.setAttribute('aria-pressed', shrutiOn ? 'true' : 'false');
+      }
+    }
+    function setBeatUi(beat) {
+      if (beatLabel) beatLabel.textContent = 'Beat ' + beat + ' of 8';
+      if (!beatDots) return;
+      const dots = beatDots.querySelectorAll('.maestro-mrid-dot');
+      for (let i = 0; i < dots.length; i++) {
+        const n = i + 1;
+        dots[i].classList.toggle('is-now', n === beat);
+        dots[i].classList.toggle('is-accent', n === 1);
+      }
+    }
+    function clearBeatUiTimers() {
+      for (let i = 0; i < beatUiTimers.length; i++) clearTimeout(beatUiTimers[i]);
+      beatUiTimers = [];
+    }
     function mridKit() {
       return Object.assign({ id: 'kit_mridangam' }, KIT_REGISTRY.kit_mridangam);
     }
@@ -28396,12 +28502,27 @@
     function fireStroke(piece) {
       const bank = DRUMKIT_BANKS.mridangam;
       const kit = mridKit();
+      const token = bank.src[piece];
+      if (!token) return;
+      const take = dkRrPick(bank.file(piece, 0), bank.rr[token] || 1);
+      const file = bank.file(token, take);
+      const entry = sgBuffers[file];
+      if (!entry || entry.state !== 'ready' || !entry.buf) return;
       const ctx = ensureAudioCtx();
       ensureAudioBus(ctx);
+      const pg = DRUM_PIECE_GAIN[piece] != null ? DRUM_PIECE_GAIN[piece] : 1;
+      const v = Math.max(0, volMrid) * (kit.level || 1) * pg;
+      if (v <= 0) return;
       const when = ctx.currentTime;
-      if (!scheduleDkHit(ctx, bank, piece, when, mridVol, 0, kit.level || 1)) {
-        scheduleDrumHit(ctx, kit, piece, when, mridVol, 0);
-      }
+      const src = ctx.createBufferSource();
+      src.buffer = entry.buf;
+      src.playbackRate.value = mridRate();
+      const gain = ctx.createGain();
+      gain.gain.setValueAtTime(0.0001, when);
+      gain.gain.exponentialRampToValueAtTime(Math.max(0.0002, v), when + 0.0015);
+      src.connect(gain);
+      gain.connect(trackBus(ctx, 'drums'));
+      src.start(when);
     }
     function playStroke(piece) {
       const kit = mridKit();
@@ -28411,6 +28532,128 @@
       if (pieceReady(piece)) { fireStroke(piece); return; }
       if (p && typeof p.then === 'function') p.then(function () { fireStroke(piece); });
     }
+    function applyTambRate() {
+      if (!tambSrc) return;
+      try { tambSrc.playbackRate.value = mridRate(); } catch (_) {}
+    }
+    function applyTambVolNow() {
+      if (!tambVol) return;
+      try {
+        const ctx = tambVol.context;
+        const t = ctx.currentTime;
+        tambVol.gain.cancelScheduledValues(t);
+        tambVol.gain.setValueAtTime(Math.max(0.0001, volTamb), t);
+      } catch (_) {}
+    }
+    function stopMridTambura() {
+      tambTok++;
+      shrutiOn = false;
+      const src = tambSrc, fade = tambFade, voln = tambVol;
+      tambSrc = null; tambFade = null; tambVol = null;
+      if (!src) { syncStrip(); return; }
+      try {
+        const t = src.context.currentTime;
+        fade.gain.cancelScheduledValues(t);
+        fade.gain.setValueAtTime(fade.gain.value, t);
+        fade.gain.linearRampToValueAtTime(0.0001, t + 0.12);
+        src.stop(t + 0.16);
+      } catch (_) {}
+      setTimeout(function () {
+        try { src.disconnect(); fade.disconnect(); voln.disconnect(); } catch (_) {}
+      }, 400);
+      syncStrip();
+    }
+    function startMridTambura() {
+      stopMridTambura();
+      shrutiOn = true;
+      syncStrip();
+      const token = ++tambTok;
+      const ctx = ensureAudioCtx();
+      if (ctx.state === 'suspended') ctx.resume().catch(function () {});
+      ensureAudioBus(ctx);
+      const p = ensureSgBuffer(MRID_TAMB_FILE);
+      Promise.resolve(p).then(function () {
+        if (token !== tambTok || !shrutiOn) return;
+        const entry = sgBuffers[MRID_TAMB_FILE];
+        if (!entry || entry.state !== 'ready' || !entry.buf) return;
+        const out = trackBus(ctx, 'tanpura');
+        const src = ctx.createBufferSource();
+        src.buffer = entry.buf;
+        src.loop = true;
+        src.playbackRate.value = mridRate();
+        const fade = ctx.createGain();
+        const voln = ctx.createGain();
+        const t = ctx.currentTime;
+        fade.gain.setValueAtTime(0.0001, t);
+        fade.gain.linearRampToValueAtTime(1, t + 0.12);
+        voln.gain.setValueAtTime(Math.max(0.0001, volTamb), t);
+        src.connect(fade);
+        fade.connect(voln);
+        voln.connect(out);
+        src.start(t);
+        tambSrc = src;
+        tambFade = fade;
+        tambVol = voln;
+      });
+    }
+    function stopTaal() {
+      taalOn = false;
+      if (taalTimer) { clearInterval(taalTimer); taalTimer = 0; }
+      clearBeatUiTimers();
+      nextBeatIdx = 0;
+      setBeatUi(1);
+      syncStrip();
+    }
+    function scheduleTaalBeat(ctx, when, beat) {
+      const accent = beat === 1;
+      const soft = beat !== 1 && beat !== 5 && beat !== 7;
+      scheduleClick(ctx, when, accent, soft, volMetro);
+      const delay = Math.max(0, (when - ctx.currentTime) * 1000);
+      const id = setTimeout(function () { setBeatUi(beat); }, delay);
+      beatUiTimers.push(id);
+    }
+    function taalTick() {
+      if (!taalOn) return;
+      const ctx = ensureAudioCtx();
+      const horizon = ctx.currentTime + 0.12;
+      const step = 60 / bpm;
+      while (nextBeatWhen < horizon) {
+        const beat = nextBeatIdx + 1;
+        scheduleTaalBeat(ctx, nextBeatWhen, beat);
+        nextBeatIdx = (nextBeatIdx + 1) % 8;
+        nextBeatWhen += step;
+      }
+    }
+    function startTaal() {
+      const ctx = ensureAudioCtx();
+      if (ctx.state === 'suspended') ctx.resume().catch(function () {});
+      ensureAudioBus(ctx);
+      taalOn = true;
+      nextBeatIdx = 0;
+      nextBeatWhen = ctx.currentTime + 0.04;
+      if (taalTimer) clearInterval(taalTimer);
+      taalTimer = setInterval(taalTick, 25);
+      syncStrip();
+      taalTick();
+    }
+    function stopMridLive() {
+      stopTaal();
+      stopMridTambura();
+    }
+    function mridOnScreen() {
+      return !!(host.offsetParent) && root.classList.contains('maestro-jam-mode');
+    }
+    function setBpm(n) {
+      bpm = Math.max(40, Math.min(220, n | 0));
+      if (bpmValEl) bpmValEl.textContent = String(bpm);
+      saveMridPrefs();
+    }
+    function setPitch(p) {
+      if (MRID_PITCHES.indexOf(p) < 0) return;
+      pitch = p;
+      applyTambRate();
+      saveMridPrefs();
+    }
     function showHome() {
       home.hidden = false;
       pads.hidden = true;
@@ -28419,6 +28662,9 @@
       home.hidden = true;
       pads.hidden = false;
     }
+    loadMridPrefs();
+    syncStrip();
+    setBeatUi(1);
     if (!grid.dataset.mridBuilt) {
       const src = DRUMKIT_BANKS.mridangam.src;
       Object.keys(src).forEach(function (id) {
@@ -28439,19 +28685,70 @@
       const pad = e.target.closest('[data-mrid-piece]');
       if (pad) playStroke(pad.getAttribute('data-mrid-piece'));
     });
-    const volEl = $('maestro-mrid-vol');
-    if (volEl) volEl.addEventListener('input', function () {
-      const n = parseFloat(volEl.value);
-      mridVol = Number.isFinite(n) ? Math.max(0, Math.min(1, n)) : 1;
+    if (pitchEl) pitchEl.addEventListener('change', function () { setPitch(pitchEl.value); });
+    if (bpmMinus) bpmMinus.addEventListener('click', function () { setBpm(bpm - 1); });
+    if (bpmPlus) bpmPlus.addEventListener('click', function () { setBpm(bpm + 1); });
+    if (tapEl) tapEl.addEventListener('click', function () {
+      const now = performance.now();
+      if (tapTimes.length && now - tapTimes[tapTimes.length - 1] > 2000) tapTimes = [];
+      tapTimes.push(now);
+      if (tapTimes.length > 8) tapTimes.shift();
+      if (tapTimes.length >= 2) {
+        let sum = 0;
+        for (let i = 1; i < tapTimes.length; i++) sum += tapTimes[i] - tapTimes[i - 1];
+        setBpm(Math.round(60000 / (sum / (tapTimes.length - 1))));
+      }
+    });
+    if (volBtn && volChip) volBtn.addEventListener('click', function (e) {
+      e.stopPropagation();
+      const open = !volChip.classList.contains('is-open');
+      volChip.classList.toggle('is-open', open);
+      volBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    });
+    document.addEventListener('click', function (e) {
+      if (!volChip || !volChip.classList.contains('is-open')) return;
+      if (volChip.contains(e.target)) return;
+      volChip.classList.remove('is-open');
+      if (volBtn) volBtn.setAttribute('aria-expanded', 'false');
+    });
+    function bindVol(el, nEl, apply) {
+      if (!el) return;
+      el.addEventListener('input', function () {
+        const n = parseFloat(el.value);
+        const v = Number.isFinite(n) ? Math.max(0, Math.min(100, n)) / 100 : 0;
+        apply(v);
+        if (nEl) nEl.textContent = pct(v);
+        saveMridPrefs();
+      });
+    }
+    bindVol(volMridEl, volMridN, function (v) { volMrid = v; });
+    bindVol(volMetroEl, volMetroN, function (v) { volMetro = v; });
+    bindVol(volTambEl, volTambN, function (v) { volTamb = v; applyTambVolNow(); });
+    if (taalBtn) taalBtn.addEventListener('click', function () {
+      if (taalOn) stopTaal(); else startTaal();
+    });
+    if (shrutiBtn) shrutiBtn.addEventListener('click', function () {
+      if (shrutiOn) stopMridTambura(); else startMridTambura();
     });
     function onJamClass() {
       if (root.classList.contains('maestro-jam-mode')) {
         preloadMridStrokes();
+        ensureSgBuffer(MRID_TAMB_FILE);
       } else {
+        stopMridLive();
         showHome();
       }
     }
     new MutationObserver(onJamClass).observe(root, { attributes: true, attributeFilter: ['class'] });
+    if (typeof IntersectionObserver === 'function') {
+      new IntersectionObserver(function (entries) {
+        const e = entries[0];
+        if (e && !e.isIntersecting) stopMridLive();
+      }, { threshold: 0 }).observe(host);
+    }
+    setInterval(function () {
+      if (!mridOnScreen()) stopMridLive();
+    }, 400);
     onJamClass();
   })();
 
