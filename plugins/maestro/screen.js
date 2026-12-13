@@ -28358,7 +28358,8 @@
     const grid = $('maestro-mrid-grid');
     const talaScr = $('maestro-mrid-tala');
     const patScr = $('maestro-mrid-pat');
-    if (!root || !host || !home || !pads || !grid || !talaScr || !patScr) return;
+    const liveScr = $('maestro-mrid-live');
+    if (!root || !host || !home || !pads || !grid || !talaScr || !patScr || !liveScr) return;
     const MRID_BASE_PITCH = 'C#';
     const MRID_PITCHES = ['A', 'A#', 'B', 'C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#'];
     const MRID_LS = 'maestro.mrid';
@@ -28910,6 +28911,7 @@
       }
     }
     function startTaal() {
+      stopLivePad();
       stopPatPlay();
       const ctx = ensureAudioCtx();
       if (ctx.state === 'suspended') ctx.resume().catch(function () {});
@@ -28949,6 +28951,7 @@
       }
     }
     function stopMridLive() {
+      stopLivePad();
       stopPatPlay();
       stopTaal();
       stopMridTambura();
@@ -28969,34 +28972,42 @@
     }
     function showHome() {
       stopPatPlay();
+      stopLivePad();
       home.hidden = false;
       pads.hidden = true;
       talaScr.hidden = true;
       patScr.hidden = true;
+      liveScr.hidden = true;
       renderPatLib();
     }
     function showPads() {
       stopPatPlay();
+      stopLivePad();
       home.hidden = true;
       pads.hidden = false;
       talaScr.hidden = true;
       patScr.hidden = true;
+      liveScr.hidden = true;
     }
     function showTala() {
       stopPatPlay();
+      stopLivePad();
       home.hidden = true;
       pads.hidden = true;
       talaScr.hidden = false;
       patScr.hidden = true;
+      liveScr.hidden = true;
       rebuildTalaUi();
       setBeatUi(taalOn ? (nextBeatIdx + 1) : 1);
       syncStrip();
     }
     function showPat() {
+      stopLivePad();
       home.hidden = true;
       pads.hidden = true;
       talaScr.hidden = true;
       patScr.hidden = false;
+      liveScr.hidden = true;
       if (!patCells.length) fillPatCells(32);
       paintPat();
       paintPatList();
@@ -29177,6 +29188,7 @@
     }
     function startPatPlay() {
       if (!patCells.length) return;
+      stopLivePad();
       stopTaal();
       const ctx = ensureAudioCtx();
       if (ctx.state === 'suspended') ctx.resume().catch(function () {});
@@ -29400,6 +29412,490 @@
         paintPat();
       }
     }
+    const MRID_LIVE_LS = 'maestro.mrid.livepad';
+    const LIVE_PAGES = ['adi', 'rupaka', 'misra_chapu', 'khanda_chapu'];
+    const LIVE_BEATS = { adi: 8, rupaka: 3, misra_chapu: 7, khanda_chapu: 5 };
+    const LIVE_TYPE_OK = { looper: 1, filler: 1, muktaya: 1 };
+    const LIVE_SPD_OK = { 0.25: '1/4x', 0.5: '1/2x', 1: '1x', 2: '2x', 4: '4x' };
+    const LIVE_TYPE_COLOR = { looper: '#059669', filler: '#0284c7', muktaya: '#e11d48' };
+    const livePageEl = $('maestro-mrid-live-page');
+    const liveNadaiEl = $('maestro-mrid-live-nadai');
+    const liveEditBtn = $('maestro-mrid-live-edit-btn');
+    const liveSwapBtn = $('maestro-mrid-live-swap-btn');
+    const liveBeatEl = $('maestro-mrid-live-beat');
+    const liveNowEl = $('maestro-mrid-live-now');
+    const liveNextEl = $('maestro-mrid-live-next');
+    const liveGrid = $('maestro-mrid-live-grid');
+    const liveEditEl = $('maestro-mrid-live-edit');
+    const liveEditH = $('maestro-mrid-live-edit-h');
+    const liveTypeEl = $('maestro-mrid-live-type');
+    const livePatEl = $('maestro-mrid-live-pat');
+    const liveSpdEl = $('maestro-mrid-live-spd');
+    const liveEduppuRow = $('maestro-mrid-live-eduppu-row');
+    const liveEduppuEl = $('maestro-mrid-live-eduppu');
+    const liveThomRow = $('maestro-mrid-live-thom-row');
+    const liveThomEl = $('maestro-mrid-live-thom');
+    let liveStore = null;
+    let livePage = 'adi';
+    let liveNadai = 4;
+    let liveEdit = false;
+    let liveSwap = false;
+    let liveSwapFrom = null;
+    let liveEditIdx = -1;
+    let liveOn = false;
+    let liveTimer = 0;
+    let nextLiveWhen = 0;
+    let livePulse = 0;
+    let liveLooper = null;
+    let liveLooperStart = 0;
+    let liveQueued = null;
+    let liveOverlay = null;
+    let liveHeardPulse = 0;
+    let liveUiTimers = [];
+    let livePadBtns = [];
+    function liveBeats() { return LIVE_BEATS[livePage] || 8; }
+    function liveCycleLen() { return liveBeats() * (liveNadai || 4); }
+    function liveStep() { return (60 / bpm) / (liveNadai || 4); }
+    function emptyLivePads() {
+      const pads15 = [];
+      for (let i = 0; i < 15; i++) pads15.push(null);
+      return pads15;
+    }
+    function emptyLiveStore() {
+      const out = {};
+      for (let i = 0; i < LIVE_PAGES.length; i++) {
+        out[LIVE_PAGES[i]] = { nadai: 4, pads: emptyLivePads() };
+      }
+      return out;
+    }
+    function clampLiveSpd(v) {
+      const n = parseFloat(v);
+      return LIVE_SPD_OK[n] ? n : 1;
+    }
+    function sanitizeLivePad(raw) {
+      if (!raw || typeof raw !== 'object') return null;
+      const type = raw.type;
+      if (!LIVE_TYPE_OK[type]) return null;
+      const patternId = raw.patternId ? String(raw.patternId) : '';
+      if (!patternId) return null;
+      const ed = parseInt(raw.eduppu, 10);
+      return {
+        type: type,
+        patternId: patternId,
+        speed: clampLiveSpd(raw.speed),
+        eduppu: Number.isFinite(ed) && ed >= 0 ? ed : 0,
+        samamThom: raw.samamThom !== false
+      };
+    }
+    function loadLiveStore() {
+      const base = emptyLiveStore();
+      try {
+        const raw = JSON.parse(localStorage.getItem(MRID_LIVE_LS) || 'null');
+        if (!raw || typeof raw !== 'object') return base;
+        for (let i = 0; i < LIVE_PAGES.length; i++) {
+          const id = LIVE_PAGES[i];
+          const src = raw[id];
+          if (!src || typeof src !== 'object') continue;
+          const nn = parseInt(src.nadai, 10);
+          if (NADAI_OK[nn]) base[id].nadai = nn;
+          const padsIn = Array.isArray(src.pads) ? src.pads : [];
+          for (let p = 0; p < 15; p++) base[id].pads[p] = sanitizeLivePad(padsIn[p]);
+        }
+      } catch (_) {}
+      return base;
+    }
+    function saveLiveStore() {
+      try { localStorage.setItem(MRID_LIVE_LS, JSON.stringify(liveStore)); } catch (_) {}
+    }
+    function livePageRec() {
+      return liveStore[livePage] || liveStore.adi;
+    }
+    function findPatRec(id) {
+      if (!id) return null;
+      const list = loadPatStore();
+      for (let i = 0; i < list.length; i++) if (list[i].id === id) return list[i];
+      return null;
+    }
+    function resolveLivePad(i) {
+      const slot = livePageRec().pads[i];
+      if (!slot) return null;
+      const rec = findPatRec(slot.patternId);
+      if (!rec || !Array.isArray(rec.cells) || !rec.cells.length) return null;
+      return {
+        idx: i,
+        type: slot.type,
+        speed: clampLiveSpd(slot.speed),
+        eduppu: slot.eduppu || 0,
+        samamThom: slot.samamThom !== false,
+        rec: rec,
+        cells: rec.cells,
+        name: rec.name || 'Untitled'
+      };
+    }
+    function liveJobLabel(job) {
+      if (!job) return '--';
+      return (job.idx + 1) + ' ' + job.name;
+    }
+    function soundingLive() {
+      const p = liveHeardPulse;
+      if (liveOverlay && p >= liveOverlay.start && p < liveOverlay.end) return liveOverlay.job;
+      if (liveLooper) return liveLooper;
+      return null;
+    }
+    function queuedLive() {
+      const p = liveHeardPulse;
+      if (liveOverlay && p < liveOverlay.start) return liveOverlay.job;
+      if (liveQueued) return liveQueued;
+      return null;
+    }
+    function paintLiveBanner(beat, cycle) {
+      const y = liveBeats();
+      if (liveBeatEl) liveBeatEl.textContent = 'Beat ' + beat + ' / ' + y + ' - Cycle ' + cycle;
+      if (liveNowEl) liveNowEl.textContent = liveJobLabel(soundingLive());
+      if (liveNextEl) liveNextEl.textContent = liveJobLabel(queuedLive());
+    }
+    function paintLiveClasses() {
+      const nowJob = soundingLive();
+      const qJob = queuedLive();
+      for (let i = 0; i < livePadBtns.length; i++) {
+        const btn = livePadBtns[i];
+        btn.classList.toggle('is-now', !!(nowJob && nowJob.idx === i));
+        btn.classList.toggle('is-queue', !!(qJob && qJob.idx === i && (!nowJob || nowJob.idx !== i)));
+        btn.classList.toggle('is-swap', liveSwap && liveSwapFrom === i);
+        btn.classList.toggle('is-edit', liveEdit && liveEditIdx === i);
+      }
+    }
+    function fillLivePatSelect() {
+      if (!livePatEl) return;
+      const list = loadPatStore();
+      const keep = livePatEl.value;
+      livePatEl.textContent = '';
+      const none = document.createElement('option');
+      none.value = '';
+      none.textContent = 'None';
+      livePatEl.appendChild(none);
+      for (let i = 0; i < list.length; i++) {
+        const o = document.createElement('option');
+        o.value = list[i].id;
+        o.textContent = list[i].name || 'Untitled';
+        livePatEl.appendChild(o);
+      }
+      livePatEl.value = keep;
+    }
+    function syncLiveEditFields() {
+      const t = liveTypeEl ? liveTypeEl.value : 'looper';
+      if (liveEduppuRow) liveEduppuRow.hidden = t !== 'filler';
+      if (liveThomRow) liveThomRow.hidden = t !== 'muktaya';
+    }
+    function openLiveEdit(i) {
+      liveEditIdx = i;
+      if (liveEditEl) liveEditEl.hidden = false;
+      if (liveEditH) liveEditH.textContent = 'Pad ' + (i + 1);
+      fillLivePatSelect();
+      const slot = livePageRec().pads[i];
+      if (liveTypeEl) liveTypeEl.value = (slot && LIVE_TYPE_OK[slot.type]) ? slot.type : 'looper';
+      if (livePatEl) livePatEl.value = slot && slot.patternId && findPatRec(slot.patternId) ? slot.patternId : '';
+      if (liveSpdEl) liveSpdEl.value = String(slot ? clampLiveSpd(slot.speed) : 1);
+      if (liveEduppuEl) liveEduppuEl.value = String(slot && slot.eduppu != null ? slot.eduppu : 0);
+      if (liveThomEl) liveThomEl.checked = !slot || slot.samamThom !== false;
+      syncLiveEditFields();
+      paintLiveClasses();
+    }
+    function closeLiveEdit() {
+      liveEditIdx = -1;
+      if (liveEditEl) liveEditEl.hidden = true;
+    }
+    function commitLiveEdit() {
+      if (liveEditIdx < 0) return;
+      const pid = livePatEl ? livePatEl.value : '';
+      if (!pid || !findPatRec(pid)) {
+        livePageRec().pads[liveEditIdx] = null;
+      } else {
+        const ed = parseInt(liveEduppuEl && liveEduppuEl.value, 10);
+        livePageRec().pads[liveEditIdx] = {
+          type: (liveTypeEl && LIVE_TYPE_OK[liveTypeEl.value]) ? liveTypeEl.value : 'looper',
+          patternId: pid,
+          speed: clampLiveSpd(liveSpdEl && liveSpdEl.value),
+          eduppu: Number.isFinite(ed) && ed >= 0 ? ed : 0,
+          samamThom: !liveThomEl || liveThomEl.checked
+        };
+      }
+      saveLiveStore();
+      paintLiveGrid();
+    }
+    function paintLiveGrid() {
+      if (!liveGrid) return;
+      liveGrid.textContent = '';
+      livePadBtns = [];
+      for (let i = 0; i < 15; i++) {
+        const job = resolveLivePad(i);
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'maestro-mrid-lpad';
+        btn.dataset.mridLpad = String(i);
+        btn.style.background = job ? (LIVE_TYPE_COLOR[job.type] || '#64748b') : '#64748b';
+        const k = document.createElement('span');
+        k.className = 'maestro-mrid-lpad-k';
+        k.textContent = job ? job.type : 'empty';
+        const n = document.createElement('span');
+        n.className = 'maestro-mrid-lpad-n';
+        n.textContent = job ? job.name : 'Empty';
+        const s = document.createElement('span');
+        s.className = 'maestro-mrid-lpad-s';
+        s.textContent = job ? (LIVE_SPD_OK[job.speed] || '1x') : '';
+        btn.appendChild(k);
+        btn.appendChild(n);
+        btn.appendChild(s);
+        liveGrid.appendChild(btn);
+        livePadBtns.push(btn);
+      }
+      paintLiveClasses();
+    }
+    function syncLiveChrome() {
+      if (livePageEl) livePageEl.value = livePage;
+      if (liveNadaiEl) liveNadaiEl.value = String(liveNadai);
+      if (liveEditBtn) {
+        liveEditBtn.classList.toggle('is-on', liveEdit);
+        liveEditBtn.setAttribute('aria-pressed', liveEdit ? 'true' : 'false');
+      }
+      if (liveSwapBtn) {
+        liveSwapBtn.classList.toggle('is-on', liveSwap);
+        liveSwapBtn.setAttribute('aria-pressed', liveSwap ? 'true' : 'false');
+      }
+      if (!liveEdit) closeLiveEdit();
+    }
+    function applyLivePage(id) {
+      if (!LIVE_BEATS[id]) return;
+      livePageRec().nadai = liveNadai;
+      livePage = id;
+      liveNadai = NADAI_OK[livePageRec().nadai] ? livePageRec().nadai : 4;
+      saveLiveStore();
+      stopLivePad();
+      closeLiveEdit();
+      liveSwapFrom = null;
+      syncLiveChrome();
+      paintLiveGrid();
+      paintLiveBanner(1, 1);
+    }
+    function applyLiveNadai(n) {
+      if (!NADAI_OK[n]) return;
+      liveNadai = n;
+      livePageRec().nadai = n;
+      saveLiveStore();
+      syncLiveChrome();
+    }
+    function setLiveEdit(on) {
+      liveEdit = !!on;
+      if (liveEdit) {
+        liveSwap = false;
+        liveSwapFrom = null;
+      } else closeLiveEdit();
+      syncLiveChrome();
+      paintLiveClasses();
+    }
+    function setLiveSwap(on) {
+      liveSwap = !!on;
+      liveSwapFrom = null;
+      if (liveSwap) {
+        liveEdit = false;
+        closeLiveEdit();
+      }
+      syncLiveChrome();
+      paintLiveClasses();
+    }
+    function swapLivePads(a, b) {
+      const rec = livePageRec();
+      const t = rec.pads[a];
+      rec.pads[a] = rec.pads[b];
+      rec.pads[b] = t;
+      saveLiveStore();
+      liveSwapFrom = null;
+      paintLiveGrid();
+    }
+    function clearLiveUiTimers() {
+      for (let i = 0; i < liveUiTimers.length; i++) clearTimeout(liveUiTimers[i]);
+      liveUiTimers = [];
+    }
+    function stopLivePad() {
+      liveOn = false;
+      if (liveTimer) { clearInterval(liveTimer); liveTimer = 0; }
+      clearLiveUiTimers();
+      livePulse = 0;
+      liveLooper = null;
+      liveLooperStart = 0;
+      liveQueued = null;
+      liveOverlay = null;
+      liveHeardPulse = 0;
+      paintLiveBanner(1, 1);
+      paintLiveClasses();
+    }
+    function scheduleLiveHits(ctx, when, cell) {
+      const hits = (cell && cell.hits) || [];
+      const kit = mridKit();
+      for (let i = 0; i < hits.length; i++) {
+        const h = hits[i];
+        if (!h || !h.id || h.id === '-') continue;
+        ensureDrumPiece(kit, h.id);
+        playMridStroke(ctx, h.id, when, volMrid * (h.lv || 1));
+      }
+    }
+    function scheduleLiveSlice(ctx, when, startPulse, pulse, cells, speed, loop) {
+      if (!cells || !cells.length) return;
+      const sp = speed > 0 ? speed : 1;
+      const n = cells.length;
+      const a = (pulse - startPulse) * sp;
+      const b = a + sp;
+      const step = liveStep();
+      const k0 = Math.ceil(a - 1e-9);
+      for (let k = k0; k < b - 1e-9; k++) {
+        if (k < 0) continue;
+        if (!loop && k >= n) continue;
+        const t = startPulse + k / sp;
+        const off = t - pulse;
+        scheduleLiveHits(ctx, when + off * step, cells[k % n]);
+      }
+    }
+    function nextAlignedEnd(fromPulse, duration, offset, cycleLen) {
+      const C = cycleLen || 1;
+      let off = offset % C;
+      if (off < 0) off += C;
+      let k = Math.ceil((fromPulse + duration - off) / C - 1e-9);
+      if (k < 0) k = 0;
+      let end = k * C + off;
+      if (end < fromPulse + duration - 1e-9) end += C;
+      return end;
+    }
+    function scheduleLiveUi(when, beat, cycle, pulse) {
+      const delay = Math.max(0, (when - ensureAudioCtx().currentTime) * 1000);
+      const id = setTimeout(function () {
+        liveHeardPulse = pulse;
+        paintLiveBanner(beat, cycle);
+        paintLiveClasses();
+      }, delay);
+      liveUiTimers.push(id);
+    }
+    function liveTick() {
+      if (!liveOn) return;
+      const ctx = ensureAudioCtx();
+      const horizon = ctx.currentTime + 0.12;
+      const C = liveCycleLen();
+      const nNadai = liveNadai || 4;
+      while (nextLiveWhen < horizon) {
+        const p = livePulse;
+        const beat = Math.floor((p % C) / nNadai) + 1;
+        const cycle = Math.floor(p / C) + 1;
+        scheduleLiveUi(nextLiveWhen, beat, cycle, p);
+        if (p > 0 && p % C === 0 && liveQueued) {
+          liveLooper = liveQueued;
+          liveLooperStart = p;
+          liveQueued = null;
+        }
+        const ov = liveOverlay;
+        let cover = false;
+        if (ov) {
+          if (p < ov.end && (p + 1) > ov.start) {
+            cover = true;
+            scheduleLiveSlice(ctx, nextLiveWhen, ov.start, p, ov.job.cells, ov.job.speed, false);
+          }
+          if (ov.type === 'muktaya' && ov.thom && ov.end >= p && ov.end < p + 1) {
+            const thomWhen = nextLiveWhen + (ov.end - p) * liveStep();
+            ensureDrumPiece(mridKit(), 'thom');
+            playMridStroke(ctx, 'thom', thomWhen, volMrid);
+          }
+          if (!ov.finishing && ov.end <= p + 1 && ov.end > p - 1e-9) {
+            ov.finishing = true;
+            const delay = Math.max(0, (ov.end - p) * liveStep() * 1000 + 20);
+            const kind = ov.type;
+            const hadLoop = !!liveLooper;
+            liveUiTimers.push(setTimeout(function () {
+              liveOverlay = null;
+              if (kind === 'muktaya' || !hadLoop) stopLivePad();
+              else paintLiveClasses();
+            }, delay));
+          }
+        }
+        if (liveLooper && !cover) {
+          scheduleLiveSlice(ctx, nextLiveWhen, liveLooperStart, p, liveLooper.cells, liveLooper.speed, true);
+        }
+        livePulse++;
+        nextLiveWhen += liveStep();
+      }
+    }
+    function ensureLiveClock() {
+      if (liveOn) return;
+      stopPatPlay();
+      stopTaal();
+      const ctx = ensureAudioCtx();
+      if (ctx.state === 'suspended') ctx.resume().catch(function () {});
+      ensureAudioBus(ctx);
+      preloadMridStrokes();
+      clearLiveUiTimers();
+      liveOn = true;
+      livePulse = 0;
+      nextLiveWhen = ctx.currentTime + 0.04;
+      if (liveTimer) clearInterval(liveTimer);
+      liveTimer = setInterval(liveTick, 25);
+    }
+    function startLiveOverlay(job, type) {
+      const C = liveCycleLen();
+      const n = job.cells.length;
+      const sp = job.speed > 0 ? job.speed : 1;
+      const dur = n / sp;
+      const from = liveOn ? livePulse : 0;
+      let offset = 0;
+      if (type === 'filler') {
+        offset = (job.eduppu || 0) * ((liveNadai || 4) / 2);
+      }
+      const end = nextAlignedEnd(from, dur, offset, C);
+      const start = end - dur;
+      liveOverlay = { type: type, job: job, start: start, end: end, thom: type === 'muktaya' && job.samamThom, finishing: false };
+      ensureLiveClock();
+      liveTick();
+      paintLiveClasses();
+    }
+    function tapLivePad(i) {
+      if (liveEdit) { openLiveEdit(i); return; }
+      if (liveSwap) {
+        if (liveSwapFrom == null) { liveSwapFrom = i; paintLiveClasses(); return; }
+        if (liveSwapFrom !== i) swapLivePads(liveSwapFrom, i);
+        else { liveSwapFrom = null; paintLiveClasses(); }
+        return;
+      }
+      const job = resolveLivePad(i);
+      if (!job) return;
+      if (job.type === 'looper') {
+        if (!liveOn || (!liveLooper && !liveOverlay)) {
+          liveLooper = job;
+          liveLooperStart = liveOn ? livePulse : 0;
+          ensureLiveClock();
+          liveTick();
+          paintLiveClasses();
+          return;
+        }
+        if (liveLooper && liveLooper.idx === i && !liveQueued) return;
+        liveQueued = job;
+        paintLiveClasses();
+        return;
+      }
+      if (liveOverlay && !liveOverlay.finishing) return;
+      startLiveOverlay(job, job.type);
+    }
+    function showLive() {
+      stopPatPlay();
+      stopTaal();
+      home.hidden = true;
+      pads.hidden = true;
+      talaScr.hidden = true;
+      patScr.hidden = true;
+      liveScr.hidden = false;
+      fillLivePatSelect();
+      syncLiveChrome();
+      paintLiveGrid();
+      paintLiveBanner(1, 1);
+    }
+    liveStore = loadLiveStore();
+    livePage = 'adi';
+    liveNadai = livePageRec().nadai;
     loadMridPrefs();
     syncStrip();
     rebuildTalaUi();
@@ -29423,9 +29919,17 @@
     host.addEventListener('click', function (e) {
       const tool = e.target.closest('[data-mrid-tool]');
       if (tool && tool.getAttribute('data-mrid-tool') === 'pads') { showPads(); return; }
+      if (tool && tool.getAttribute('data-mrid-tool') === 'live') { showLive(); return; }
       if (tool && tool.getAttribute('data-mrid-tool') === 'tala') { showTala(); return; }
       if (tool && tool.getAttribute('data-mrid-tool') === 'pat') { showPat(); return; }
-      if (e.target.closest('#maestro-mrid-back') || e.target.closest('#maestro-mrid-tala-back') || e.target.closest('#maestro-mrid-pat-back')) { showHome(); return; }
+      if (e.target.closest('#maestro-mrid-back') || e.target.closest('#maestro-mrid-tala-back') || e.target.closest('#maestro-mrid-pat-back') || e.target.closest('#maestro-mrid-live-back')) { showHome(); return; }
+      if (e.target.closest('#maestro-mrid-live-stop')) { stopLivePad(); return; }
+      const lpad = e.target.closest('[data-mrid-lpad]');
+      if (lpad) {
+        const n = parseInt(lpad.getAttribute('data-mrid-lpad'), 10);
+        if (Number.isFinite(n)) tapLivePad(n);
+        return;
+      }
       const openPat = e.target.closest('[data-mrid-open-pat]');
       if (openPat) { loadPatById(openPat.getAttribute('data-mrid-open-pat')); showPat(); return; }
       const pcell = e.target.closest('[data-mrid-pcell]');
@@ -29462,6 +29966,25 @@
     if (patLoopEl) patLoopEl.addEventListener('click', function () { patLoop = !patLoop; syncPatChrome(); });
     if ($('maestro-mrid-pat-save')) $('maestro-mrid-pat-save').addEventListener('click', function () { savePat(); });
     if ($('maestro-mrid-pat-new')) $('maestro-mrid-pat-new').addEventListener('click', function () { newPat(); });
+    if (livePageEl) livePageEl.addEventListener('change', function () { applyLivePage(livePageEl.value); });
+    if (liveNadaiEl) liveNadaiEl.addEventListener('change', function () {
+      applyLiveNadai(parseInt(liveNadaiEl.value, 10));
+    });
+    if (liveEditBtn) liveEditBtn.addEventListener('click', function () { setLiveEdit(!liveEdit); });
+    if (liveSwapBtn) liveSwapBtn.addEventListener('click', function () { setLiveSwap(!liveSwap); });
+    if (liveTypeEl) liveTypeEl.addEventListener('change', function () { syncLiveEditFields(); commitLiveEdit(); });
+    if (livePatEl) livePatEl.addEventListener('change', function () { commitLiveEdit(); });
+    if (liveSpdEl) liveSpdEl.addEventListener('change', function () { commitLiveEdit(); });
+    if (liveEduppuEl) liveEduppuEl.addEventListener('change', function () { commitLiveEdit(); });
+    if (liveThomEl) liveThomEl.addEventListener('change', function () { commitLiveEdit(); });
+    if ($('maestro-mrid-live-clear')) $('maestro-mrid-live-clear').addEventListener('click', function () {
+      if (liveEditIdx < 0) return;
+      livePageRec().pads[liveEditIdx] = null;
+      saveLiveStore();
+      if (livePatEl) livePatEl.value = '';
+      paintLiveGrid();
+      openLiveEdit(liveEditIdx);
+    });
     if (pitchEl) pitchEl.addEventListener('change', function () { setPitch(pitchEl.value); });
     if (bpmMinus) bpmMinus.addEventListener('click', function () { setBpm(bpm - 1); });
     if (bpmPlus) bpmPlus.addEventListener('click', function () { setBpm(bpm + 1); });
@@ -29562,7 +30085,7 @@
       }, { threshold: 0 }).observe(host);
     }
     setInterval(function () {
-      if (!mridOnScreen() && (taalOn || shrutiOn || patOn)) stopMridLive();
+      if (!mridOnScreen() && (taalOn || shrutiOn || patOn || liveOn)) stopMridLive();
     }, 400);
     onJamClass();
   })();

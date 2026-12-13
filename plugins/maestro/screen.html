@@ -2289,13 +2289,13 @@
     margin: 4px 0;
   }
   .maestro-mrid-volrow input { width: 100%; accent-color: #a5b4fc; cursor: pointer; }
-  .maestro-mrid-home, .maestro-mrid-pads, .maestro-mrid-tala, .maestro-mrid-pat {
+  .maestro-mrid-home, .maestro-mrid-pads, .maestro-mrid-tala, .maestro-mrid-pat, .maestro-mrid-live {
     flex: 1;
     min-height: 0;
     display: flex;
     flex-direction: column;
   }
-  .maestro-mrid-home[hidden], .maestro-mrid-pads[hidden], .maestro-mrid-tala[hidden], .maestro-mrid-pat[hidden] { display: none; }
+  .maestro-mrid-home[hidden], .maestro-mrid-pads[hidden], .maestro-mrid-tala[hidden], .maestro-mrid-pat[hidden], .maestro-mrid-live[hidden] { display: none; }
   .maestro-mrid-title {
     margin: 0 0 6px;
     font-size: 20px;
@@ -2679,6 +2679,181 @@
     line-height: 1.1;
   }
   .maestro-mrid-pkey:active { filter: brightness(1.18); }
+  .maestro-mrid-live .maestro-mrid-padbar {
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 6px;
+  }
+  .maestro-mrid-live-field {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    font-weight: 800;
+    background: #6d28d9;
+    border-radius: 12px;
+    padding: 6px 10px;
+    color: #ffffff;
+  }
+  .maestro-mrid-live-field select {
+    font: inherit;
+    font-weight: 800;
+    color: #ffffff;
+    background: rgba(0,0,0,0.22);
+    border: 0;
+    border-radius: 8px;
+    padding: 4px 6px;
+    cursor: pointer;
+  }
+  .maestro-mrid-live-tog {
+    border: 0;
+    border-radius: 12px;
+    background: #4338ca;
+    color: #ffffff;
+    font-weight: 800;
+    font-size: 13px;
+    padding: 7px 12px;
+    cursor: pointer;
+  }
+  .maestro-mrid-live-tog.is-on {
+    box-shadow: 0 0 0 2px #ffffff;
+    filter: brightness(1.12);
+  }
+  .maestro-mrid-live-tog.is-swap { background: #d97706; }
+  .maestro-mrid-live-banner {
+    display: flex;
+    gap: 8px;
+    flex: 0 0 auto;
+    margin: 0 0 6px;
+    min-height: 52px;
+  }
+  .maestro-mrid-live-beat {
+    flex: 1.5;
+    display: flex;
+    align-items: center;
+    border-radius: 14px;
+    padding: 8px 14px;
+    font-size: 22px;
+    font-weight: 800;
+    letter-spacing: 0.02em;
+    background: linear-gradient(90deg, #db2777, #7c3aed);
+    box-shadow: 0 2px 0 rgba(0,0,0,0.18);
+  }
+  .maestro-mrid-live-stat {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 2px;
+    border-radius: 14px;
+    padding: 6px 10px;
+    background: #312e81;
+    font-size: 11px;
+    font-weight: 800;
+    min-width: 0;
+  }
+  .maestro-mrid-live-stat.is-play { background: #065f46; }
+  .maestro-mrid-live-stat.is-queue { background: #1e3a8a; }
+  .maestro-mrid-live-stat b {
+    font-size: 15px;
+    color: #fde68a;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .maestro-mrid-live-main {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    gap: 8px;
+    position: relative;
+  }
+  .maestro-mrid-live-grid {
+    flex: 1;
+    min-width: 0;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    grid-template-rows: repeat(3, 1fr);
+    gap: 6px;
+  }
+  .maestro-mrid-lpad {
+    border: 0;
+    border-radius: 14px;
+    color: #ffffff;
+    font-weight: 800;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    min-height: 0;
+    padding: 4px;
+    box-shadow: 0 2px 0 rgba(0,0,0,0.18);
+  }
+  .maestro-mrid-lpad.is-now { box-shadow: 0 0 0 3px #fbbf24, 0 0 14px #fbbf24; }
+  .maestro-mrid-lpad.is-queue { box-shadow: 0 0 0 3px #67e8f9; }
+  .maestro-mrid-lpad.is-swap { box-shadow: 0 0 0 3px #fdba74; }
+  .maestro-mrid-lpad.is-edit { box-shadow: 0 0 0 3px #c4b5fd; }
+  .maestro-mrid-lpad-k { font-size: 10px; letter-spacing: 0.06em; text-transform: uppercase; opacity: 0.9; }
+  .maestro-mrid-lpad-n { font-size: 13px; line-height: 1.15; text-align: center; overflow: hidden; max-height: 2.4em; }
+  .maestro-mrid-lpad-s { font-size: 12px; color: #fde68a; }
+  .maestro-mrid-live-stop {
+    flex: 0 0 108px;
+    width: 108px;
+    border: 0;
+    border-radius: 16px;
+    background: #e11d48;
+    color: #ffffff;
+    font-weight: 800;
+    font-size: 26px;
+    letter-spacing: 0.04em;
+    cursor: pointer;
+    box-shadow: 0 3px 0 #9f1239;
+  }
+  .maestro-mrid-live-stop:active { filter: brightness(1.12); }
+  .maestro-mrid-live-edit {
+    position: absolute;
+    left: 10px;
+    top: 10px;
+    z-index: 6;
+    width: 280px;
+    max-width: calc(100% - 20px);
+    background: #1e1b4b;
+    border: 2px solid #a5b4fc;
+    border-radius: 14px;
+    padding: 10px;
+    box-shadow: 0 10px 28px rgba(0,0,0,0.4);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    font-size: 12px;
+    font-weight: 800;
+  }
+  .maestro-mrid-live-edit[hidden] { display: none; }
+  .maestro-mrid-live-edit label { display: flex; flex-direction: column; gap: 3px; color: #e0e7ff; }
+  .maestro-mrid-live-edit select, .maestro-mrid-live-edit input {
+    font: inherit;
+    font-weight: 800;
+    color: #ffffff;
+    background: #312e81;
+    border: 0;
+    border-radius: 8px;
+    padding: 5px 6px;
+  }
+  .maestro-mrid-live-edit-h { color: #fde68a; font-size: 13px; }
+  .maestro-mrid-live-edit-row { display: flex; align-items: center; gap: 8px; color: #e0e7ff; }
+  .maestro-mrid-live-clear {
+    border: 0;
+    border-radius: 10px;
+    background: #64748b;
+    color: #ffffff;
+    font-weight: 800;
+    font-size: 12px;
+    padding: 6px 8px;
+    cursor: pointer;
+  }
 </style>
 
 <div id="maestro-root" class="maestro-root">
@@ -4443,10 +4618,9 @@
             <svg viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="2"/></svg>
             Stroke Pads
           </button>
-          <button type="button" class="maestro-mrid-card is-soon" style="background:#0d9488">
+          <button type="button" class="maestro-mrid-card" data-mrid-tool="live" style="background:#0d9488">
             <svg viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="8"/><circle cx="12" cy="12" r="3" fill="#ffffff" stroke="none"/></svg>
             Live Pad
-            <span class="maestro-mrid-soon">Coming next</span>
           </button>
           <button type="button" class="maestro-mrid-card" data-mrid-tool="tala" style="background:#d97706">
             <svg viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v5l3 2"/></svg>
@@ -4493,6 +4667,69 @@
           <button type="button" class="maestro-mrid-back" id="maestro-mrid-back">Back</button>
         </div>
         <div class="maestro-mrid-grid" id="maestro-mrid-grid"></div>
+      </div>
+      <div class="maestro-mrid-live" id="maestro-mrid-live" hidden>
+        <div class="maestro-mrid-padbar">
+          <button type="button" class="maestro-mrid-back" id="maestro-mrid-live-back">Back</button>
+          <label class="maestro-mrid-live-field">Page
+            <select id="maestro-mrid-live-page" aria-label="Live pad page">
+              <option value="adi" selected>Adi (8)</option>
+              <option value="rupaka">Rupaka (3)</option>
+              <option value="misra_chapu">Misra Chapu (7)</option>
+              <option value="khanda_chapu">Khanda Chapu (5)</option>
+            </select>
+          </label>
+          <label class="maestro-mrid-live-field">Nadai
+            <select id="maestro-mrid-live-nadai" aria-label="Live pad nadai">
+              <option value="3">3</option>
+              <option value="4" selected>4</option>
+              <option value="5">5</option>
+              <option value="7">7</option>
+              <option value="9">9</option>
+            </select>
+          </label>
+          <button type="button" class="maestro-mrid-live-tog" id="maestro-mrid-live-edit-btn" aria-pressed="false">Edit</button>
+          <button type="button" class="maestro-mrid-live-tog is-swap" id="maestro-mrid-live-swap-btn" aria-pressed="false">Swap</button>
+        </div>
+        <div class="maestro-mrid-live-banner">
+          <div class="maestro-mrid-live-beat" id="maestro-mrid-live-beat">Beat 1 / 8 - Cycle 1</div>
+          <div class="maestro-mrid-live-stat is-play">Playing <b id="maestro-mrid-live-now">--</b></div>
+          <div class="maestro-mrid-live-stat is-queue">Queued <b id="maestro-mrid-live-next">--</b></div>
+        </div>
+        <div class="maestro-mrid-live-main">
+          <div class="maestro-mrid-live-grid" id="maestro-mrid-live-grid"></div>
+          <button type="button" class="maestro-mrid-live-stop" id="maestro-mrid-live-stop">Stop</button>
+          <div class="maestro-mrid-live-edit" id="maestro-mrid-live-edit" hidden>
+            <div class="maestro-mrid-live-edit-h" id="maestro-mrid-live-edit-h">Pad 1</div>
+            <label>Type
+              <select id="maestro-mrid-live-type" aria-label="Pad type">
+                <option value="looper">Looper</option>
+                <option value="filler">Filler</option>
+                <option value="muktaya">Muktaya</option>
+              </select>
+            </label>
+            <label>Pattern
+              <select id="maestro-mrid-live-pat" aria-label="Saved pattern"></select>
+            </label>
+            <label>Speed
+              <select id="maestro-mrid-live-spd" aria-label="Pad speed">
+                <option value="0.25">1/4x</option>
+                <option value="0.5">1/2x</option>
+                <option value="1" selected>1x</option>
+                <option value="2">2x</option>
+                <option value="4">4x</option>
+              </select>
+            </label>
+            <label id="maestro-mrid-live-eduppu-row">Eduppu (half beats)
+              <input type="number" id="maestro-mrid-live-eduppu" min="0" step="1" value="0" aria-label="Eduppu">
+            </label>
+            <label class="maestro-mrid-live-edit-row" id="maestro-mrid-live-thom-row">
+              <input type="checkbox" id="maestro-mrid-live-thom" checked>
+              Samam thom
+            </label>
+            <button type="button" class="maestro-mrid-live-clear" id="maestro-mrid-live-clear">Clear</button>
+          </div>
+        </div>
       </div>
       <div class="maestro-mrid-tala" id="maestro-mrid-tala" hidden>
         <div class="maestro-mrid-padbar">
