@@ -2289,13 +2289,13 @@
     margin: 4px 0;
   }
   .maestro-mrid-volrow input { width: 100%; accent-color: #a5b4fc; cursor: pointer; }
-  .maestro-mrid-home, .maestro-mrid-pads, .maestro-mrid-tala, .maestro-mrid-pat, .maestro-mrid-live {
+  .maestro-mrid-home, .maestro-mrid-pads, .maestro-mrid-tala, .maestro-mrid-pat, .maestro-mrid-live, .maestro-mrid-seq {
     flex: 1;
     min-height: 0;
     display: flex;
     flex-direction: column;
   }
-  .maestro-mrid-home[hidden], .maestro-mrid-pads[hidden], .maestro-mrid-tala[hidden], .maestro-mrid-pat[hidden], .maestro-mrid-live[hidden] { display: none; }
+  .maestro-mrid-home[hidden], .maestro-mrid-pads[hidden], .maestro-mrid-tala[hidden], .maestro-mrid-pat[hidden], .maestro-mrid-live[hidden], .maestro-mrid-seq[hidden] { display: none; }
   .maestro-mrid-title {
     margin: 0 0 6px;
     font-size: 20px;
@@ -2852,6 +2852,157 @@
     font-weight: 800;
     font-size: 12px;
     padding: 6px 8px;
+    cursor: pointer;
+  }
+  .maestro-mrid-seq { position: relative; }
+  .maestro-mrid-seq .maestro-mrid-title { margin: 0; font-size: 16px; }
+  .maestro-mrid-seq .maestro-mrid-padbar { margin-bottom: 4px; gap: 8px; }
+  .maestro-mrid-seq-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 4px;
+    flex: 0 0 auto;
+    font-size: 11px;
+    font-weight: 800;
+    color: #fde68a;
+  }
+  .maestro-mrid-seq-row label {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .maestro-mrid-seq-row select, .maestro-mrid-seq-row input[type="text"], .maestro-mrid-seq-row input[type="number"] {
+    font: inherit;
+    font-weight: 800;
+    color: #ffffff;
+    background: #312e81;
+    border: 0;
+    border-radius: 8px;
+    padding: 4px 6px;
+  }
+  .maestro-mrid-seq-row input[type="text"] { min-width: 120px; }
+  .maestro-mrid-seq-row button {
+    border: 0;
+    border-radius: 8px;
+    background: #4338ca;
+    color: #ffffff;
+    font-weight: 800;
+    font-size: 11px;
+    padding: 5px 8px;
+    cursor: pointer;
+  }
+  .maestro-mrid-seq-row button.is-on { box-shadow: 0 0 0 2px #ffffff; filter: brightness(1.12); }
+  .maestro-mrid-seq-play { background: #059669 !important; }
+  .maestro-mrid-seq-stop { background: #e11d48 !important; }
+  .maestro-mrid-seq-banner {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0 0 4px;
+    border-radius: 12px;
+    padding: 6px 10px;
+    background: linear-gradient(90deg, #7c3aed, #db2777);
+    font-size: 13px;
+    font-weight: 800;
+    min-height: 32px;
+  }
+  .maestro-mrid-seq-banner b { color: #fde68a; }
+  .maestro-mrid-seq-samam {
+    margin-left: auto;
+    background: #059669;
+    border-radius: 999px;
+    padding: 2px 10px;
+    color: #ffffff;
+  }
+  .maestro-mrid-seq-note {
+    color: #fde68a;
+    font-size: 12px;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .maestro-mrid-seq-time {
+    flex: 1 1 96px;
+    min-height: 0;
+    overflow-x: auto;
+    overflow-y: hidden;
+    display: flex;
+    align-items: stretch;
+    gap: 6px;
+    background: #312e81;
+    border-radius: 12px;
+    padding: 6px;
+  }
+  .maestro-mrid-seq-empty {
+    align-self: center;
+    font-size: 12px;
+    font-weight: 800;
+    opacity: 0.75;
+    padding: 0 8px;
+  }
+  .maestro-mrid-sblock {
+    flex: 0 0 auto;
+    width: 168px;
+    border: 0;
+    border-radius: 12px;
+    color: #ffffff;
+    font-weight: 800;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 2px;
+    padding: 8px 10px;
+    text-align: left;
+    box-shadow: 0 2px 0 rgba(0,0,0,0.18);
+  }
+  .maestro-mrid-sblock.is-sel { box-shadow: 0 0 0 2px #fbbf24; }
+  .maestro-mrid-sblock.is-now { outline: 2px solid #fbbf24; filter: brightness(1.12); }
+  .maestro-mrid-sblock.is-miss { background: #64748b; }
+  .maestro-mrid-sblock-n { font-size: 13px; line-height: 1.15; }
+  .maestro-mrid-sblock-s { font-size: 10px; opacity: 0.92; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 148px; }
+  .maestro-mrid-sblock-m { font-size: 11px; color: #fde68a; }
+  .maestro-mrid-seq-list {
+    flex: 0 0 48px;
+    min-height: 0;
+    overflow: auto;
+    background: rgba(0,0,0,0.18);
+    border-radius: 10px;
+    padding: 4px;
+    margin-top: 4px;
+  }
+  .maestro-mrid-seq-pick {
+    position: absolute;
+    left: 12px;
+    top: 46px;
+    z-index: 8;
+    width: 280px;
+    max-height: 70%;
+    overflow: auto;
+    background: #1e1b4b;
+    border: 2px solid #a5b4fc;
+    border-radius: 14px;
+    padding: 8px;
+    box-shadow: 0 10px 28px rgba(0,0,0,0.4);
+  }
+  .maestro-mrid-seq-pick[hidden] { display: none; }
+  .maestro-mrid-seq-pick-h { color: #fde68a; font-size: 12px; font-weight: 800; margin: 0 0 6px; }
+  .maestro-mrid-seq-pick button {
+    display: block;
+    width: 100%;
+    text-align: left;
+    border: 0;
+    border-radius: 8px;
+    background: #4338ca;
+    color: #ffffff;
+    font-weight: 800;
+    font-size: 11px;
+    padding: 6px 8px;
+    margin: 0 0 4px;
     cursor: pointer;
   }
 </style>
@@ -4630,10 +4781,9 @@
             <svg viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" aria-hidden="true"><path d="M4 8h16M4 12h16M4 16h16M8 4v16"/></svg>
             Pattern Editor
           </button>
-          <button type="button" class="maestro-mrid-card is-soon" style="background:#0284c7">
+          <button type="button" class="maestro-mrid-card" data-mrid-tool="seq" style="background:#0284c7">
             <svg viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" aria-hidden="true"><path d="M5 7h10M5 12h14M5 17h8"/></svg>
             Sequence Editor
-            <span class="maestro-mrid-soon">Coming next</span>
           </button>
           <button type="button" class="maestro-mrid-card is-soon" style="background:#e11d48">
             <svg viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" aria-hidden="true"><path d="M12 4l2.4 5 5.6.8-4 4 1 5.6L12 17l-5 2.4 1-5.6-4-4 5.6-.8z"/></svg>
@@ -4649,7 +4799,7 @@
           </div>
           <div class="maestro-mrid-lib-group">
             <div class="maestro-mrid-lib-h">My Sequences</div>
-            <div class="maestro-mrid-lib-empty">Nothing saved yet</div>
+            <div id="maestro-mrid-lib-seqs"><div class="maestro-mrid-lib-empty">Nothing saved yet</div></div>
           </div>
           <div class="maestro-mrid-lib-group">
             <div class="maestro-mrid-lib-h">Live Pad Sequences</div>
@@ -4854,6 +5004,109 @@
             <div class="maestro-mrid-pat-list" id="maestro-mrid-pat-list"></div>
           </div>
           <div class="maestro-mrid-pkeys" id="maestro-mrid-pkeys"></div>
+        </div>
+      </div>
+      <div class="maestro-mrid-seq" id="maestro-mrid-seq" hidden>
+        <div class="maestro-mrid-padbar">
+          <button type="button" class="maestro-mrid-back" id="maestro-mrid-seq-back">Back</button>
+          <div class="maestro-mrid-title">Sequence Editor</div>
+        </div>
+        <div class="maestro-mrid-seq-row">
+          <label>Tala
+            <select id="maestro-mrid-seq-tala" aria-label="Sequence tala">
+              <optgroup label="Common">
+                <option value="adi" selected>Adi</option>
+                <option value="rupaka">Rupaka</option>
+                <option value="misra_chapu">Misra Chapu</option>
+                <option value="khanda_chapu">Khanda Chapu</option>
+              </optgroup>
+              <optgroup label="Sapta Talas">
+                <option value="dhruva">Dhruva</option>
+                <option value="matya">Matya</option>
+                <option value="sapta_rupaka">Rupaka</option>
+                <option value="jhampa">Jhampa</option>
+                <option value="triputa">Triputa</option>
+                <option value="ata">Ata</option>
+                <option value="eka">Eka</option>
+              </optgroup>
+            </select>
+          </label>
+          <label>Jati
+            <select id="maestro-mrid-seq-jati" aria-label="Sequence jati" disabled>
+              <option value="3">Tisra 3</option>
+              <option value="4" selected>Chatusra 4</option>
+              <option value="5">Khanda 5</option>
+              <option value="7">Misra 7</option>
+              <option value="9">Sankeerna 9</option>
+            </select>
+          </label>
+          <label>Nadai
+            <select id="maestro-mrid-seq-nadai" aria-label="Sequence nadai">
+              <option value="3">3</option>
+              <option value="4" selected>4</option>
+              <option value="5">5</option>
+              <option value="7">7</option>
+              <option value="9">9</option>
+            </select>
+          </label>
+          <input type="text" id="maestro-mrid-seq-name" placeholder="Name" aria-label="Sequence name">
+          <button type="button" id="maestro-mrid-seq-save">Save</button>
+          <button type="button" id="maestro-mrid-seq-new">New</button>
+        </div>
+        <div class="maestro-mrid-seq-row">
+          <button type="button" id="maestro-mrid-seq-addpat">+ Pattern</button>
+          <button type="button" id="maestro-mrid-seq-addseq">+ Sequence</button>
+          <button type="button" class="maestro-mrid-seq-play" id="maestro-mrid-seq-play">Play from start</button>
+          <button type="button" class="maestro-mrid-seq-play" id="maestro-mrid-seq-play-sel">Play from selected</button>
+          <button type="button" class="maestro-mrid-seq-stop" id="maestro-mrid-seq-stop">Stop</button>
+          <button type="button" id="maestro-mrid-seq-loop" aria-pressed="false">Loop</button>
+          <button type="button" id="maestro-mrid-seq-click" aria-pressed="false">Tala click</button>
+        </div>
+        <div class="maestro-mrid-seq-banner" id="maestro-mrid-seq-banner">
+          <span>Beats <b id="maestro-mrid-seq-beats">0</b></span>
+          <span>Sub-beats <b id="maestro-mrid-seq-subs">0</b></span>
+          <span>Cycles <b id="maestro-mrid-seq-cyc">0</b></span>
+          <span class="maestro-mrid-seq-note" id="maestro-mrid-seq-now">Note</span>
+          <span class="maestro-mrid-seq-samam" id="maestro-mrid-seq-samam" hidden>Samam</span>
+        </div>
+        <div class="maestro-mrid-seq-time" id="maestro-mrid-seq-time"></div>
+        <div class="maestro-mrid-seq-row" id="maestro-mrid-seq-blockbar">
+          <button type="button" id="maestro-mrid-seq-left">Move left</button>
+          <button type="button" id="maestro-mrid-seq-right">Move right</button>
+          <button type="button" id="maestro-mrid-seq-replace">Replace</button>
+          <button type="button" id="maestro-mrid-seq-edit">Edit</button>
+          <button type="button" id="maestro-mrid-seq-delblk">Delete</button>
+          <button type="button" id="maestro-mrid-seq-prev">Preview</button>
+          <label>Nadai
+            <select id="maestro-mrid-seq-bnadai" aria-label="Block nadai">
+              <option value="0" selected>Same as main</option>
+              <option value="3">Tisra 3</option>
+              <option value="4">Chatusra 4</option>
+              <option value="5">Khanda 5</option>
+              <option value="6">Chatusra-Tisra 6</option>
+              <option value="7">Misra 7</option>
+              <option value="9">Sankeerna 9</option>
+            </select>
+          </label>
+          <label>Speed
+            <select id="maestro-mrid-seq-bspd" aria-label="Block speed">
+              <option value="0.25">1/4x</option>
+              <option value="0.5">1/2x</option>
+              <option value="1" selected>1x</option>
+              <option value="2">2x</option>
+              <option value="4">4x</option>
+            </select>
+          </label>
+          <label>Repeat
+            <input type="number" id="maestro-mrid-seq-brep" min="1" max="64" step="1" value="1" aria-label="Block repeat">
+          </label>
+          <label><input type="checkbox" id="maestro-mrid-seq-bend"> Ending beat</label>
+          <input type="text" id="maestro-mrid-seq-bnote" placeholder="Note" aria-label="Block note">
+        </div>
+        <div class="maestro-mrid-seq-list" id="maestro-mrid-seq-list"></div>
+        <div class="maestro-mrid-seq-pick" id="maestro-mrid-seq-pick" hidden>
+          <div class="maestro-mrid-seq-pick-h" id="maestro-mrid-seq-pick-h">Choose</div>
+          <div id="maestro-mrid-seq-pick-list"></div>
         </div>
       </div>
     </div>
