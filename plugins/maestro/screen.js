@@ -28360,7 +28360,8 @@
     const patScr = $('maestro-mrid-pat');
     const liveScr = $('maestro-mrid-live');
     const seqScr = $('maestro-mrid-seq');
-    if (!root || !host || !home || !pads || !grid || !talaScr || !patScr || !liveScr || !seqScr) return;
+    const phraseScr = $('maestro-mrid-phrase');
+    if (!root || !host || !home || !pads || !grid || !talaScr || !patScr || !liveScr || !seqScr || !phraseScr) return;
     const MRID_BASE_PITCH = 'C#';
     const MRID_PITCHES = ['A', 'A#', 'B', 'C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#'];
     const MRID_LS = 'maestro.mrid';
@@ -28438,9 +28439,12 @@
     const patListEl = $('maestro-mrid-pat-list');
     const patNameEl = $('maestro-mrid-pat-name');
     const patCatEl = $('maestro-mrid-pat-cat');
+    const patPartEl = $('maestro-mrid-pat-part');
     const konEl = $('maestro-mrid-konnakol');
     const colsValEl = $('maestro-mrid-cols-val');
     const lenValEl = $('maestro-mrid-len-val');
+    const lenNumEl = $('maestro-mrid-len-num');
+    const phraseListEl = $('maestro-mrid-phrase-list');
     const combineEl = $('maestro-mrid-combine');
     const patPlayEl = $('maestro-mrid-pat-play');
     const patLoopEl = $('maestro-mrid-pat-loop');
@@ -28477,6 +28481,17 @@
     let patUiTimers = [];
     let patPlayIdx = -1;
     let patDelArm = '';
+    let phraseTab = 'P';
+    let phraseDelArm = '';
+    let phrasePlayId = '';
+    let phraseOn = false;
+    let phraseTimer = 0;
+    let phraseUiTimers = [];
+    let phraseCells = [];
+    let phraseNadai = 4;
+    let nextPhraseWhen = 0;
+    let nextPhraseIdx = 0;
+    let phraseCollapsed = {};
     function emptyPatCell() { return { hits: [] }; }
     function fillPatCells(n) {
       const out = [];
@@ -28917,6 +28932,7 @@
     function startTaal() {
       stopLivePad();
       stopPatPlay();
+      stopPhrasePlay();
       stopSeqPlay();
       const ctx = ensureAudioCtx();
       if (ctx.state === 'suspended') ctx.resume().catch(function () {});
@@ -28958,6 +28974,7 @@
     function stopMridLive() {
       stopLivePad();
       stopPatPlay();
+      stopPhrasePlay();
       stopSeqPlay();
       stopTaal();
       stopMridTambura();
@@ -28978,6 +28995,7 @@
     }
     function showHome() {
       stopPatPlay();
+      stopPhrasePlay();
       stopLivePad();
       stopSeqPlay();
       home.hidden = false;
@@ -28986,11 +29004,13 @@
       patScr.hidden = true;
       liveScr.hidden = true;
       seqScr.hidden = true;
+      phraseScr.hidden = true;
       renderPatLib();
       renderSeqLib();
     }
     function showPads() {
       stopPatPlay();
+      stopPhrasePlay();
       stopLivePad();
       stopSeqPlay();
       home.hidden = true;
@@ -28999,9 +29019,11 @@
       patScr.hidden = true;
       liveScr.hidden = true;
       seqScr.hidden = true;
+      phraseScr.hidden = true;
     }
     function showTala() {
       stopPatPlay();
+      stopPhrasePlay();
       stopLivePad();
       stopSeqPlay();
       home.hidden = true;
@@ -29010,11 +29032,13 @@
       patScr.hidden = true;
       liveScr.hidden = true;
       seqScr.hidden = true;
+      phraseScr.hidden = true;
       rebuildTalaUi();
       setBeatUi(taalOn ? (nextBeatIdx + 1) : 1);
       syncStrip();
     }
     function showPat() {
+      stopPhrasePlay();
       stopLivePad();
       stopSeqPlay();
       home.hidden = true;
@@ -29023,6 +29047,7 @@
       patScr.hidden = false;
       liveScr.hidden = true;
       seqScr.hidden = true;
+      phraseScr.hidden = true;
       if (!patCells.length) fillPatCells(32);
       paintPat();
       paintPatList();
@@ -29058,9 +29083,17 @@
       if (!hits.length || hits[0].id === '-') return '#1e1b4b';
       return PAIR_COLOR[pairBase(hits[0].id)] || '#4338ca';
     }
+    function patPartValue() {
+      const v = patPartEl ? patPartEl.value : '';
+      return (v === 'P' || v === 'U') ? v : '';
+    }
+    function setPatPartUi(v) {
+      if (patPartEl) patPartEl.value = (v === 'P' || v === 'U') ? v : '';
+    }
     function syncPatChrome() {
       if (colsValEl) colsValEl.textContent = String(patCols);
       if (lenValEl) lenValEl.textContent = String(patCells.length);
+      if (lenNumEl && String(lenNumEl.value) !== String(patCells.length)) lenNumEl.value = String(patCells.length);
       if (combineEl) {
         combineEl.classList.toggle('is-on', patCombine);
         combineEl.setAttribute('aria-pressed', patCombine ? 'true' : 'false');
@@ -29205,6 +29238,7 @@
       if (!patCells.length) return;
       stopLivePad();
       stopSeqPlay();
+      stopPhrasePlay();
       stopTaal();
       const ctx = ensureAudioCtx();
       if (ctx.state === 'suspended') ctx.resume().catch(function () {});
@@ -29237,6 +29271,7 @@
       fillPatCells(32);
       if (patNameEl) patNameEl.value = '';
       if (patCatEl) patCatEl.value = '';
+      setPatPartUi('');
       if (konEl) konEl.value = '';
       paintPat();
     }
@@ -29245,6 +29280,7 @@
         id: patId || ('p' + Date.now()),
         name: ((patNameEl && patNameEl.value) || '').trim() || 'Untitled',
         category: ((patCatEl && patCatEl.value) || '').trim(),
+        part: patPartValue(),
         konnakol: (konEl && konEl.value) || '',
         cols: patCols,
         nadai: patNadai,
@@ -29268,6 +29304,7 @@
       patMarkB = null;
       if (patNameEl) patNameEl.value = rec.name || '';
       if (patCatEl) patCatEl.value = rec.category || '';
+      setPatPartUi(rec.part);
       if (konEl) konEl.value = rec.konnakol || '';
       paintPat();
     }
@@ -29294,9 +29331,12 @@
     function deletePat(id) {
       savePatStore(loadPatStore().filter(function (p) { return p.id !== id; }));
       if (patId === id) patId = '';
+      if (phrasePlayId === id) stopPhrasePlay();
       patDelArm = '';
+      phraseDelArm = '';
       paintPatList();
       renderPatLib();
+      if (!phraseScr.hidden) paintPhraseLib();
       paintSeqTimeline();
       paintSeqLen();
     }
@@ -29354,6 +29394,192 @@
         btn.dataset.mridOpenPat = rec.id;
         btn.textContent = rec.name + (rec.category ? ' · ' + rec.category : '');
         libPats.appendChild(btn);
+      }
+    }
+    function phraseStrokeText(rec) {
+      const cells = (rec && rec.cells) || [];
+      const parts = [];
+      for (let i = 0; i < cells.length; i++) {
+        const hits = (cells[i] && cells[i].hits) || [];
+        const names = [];
+        for (let j = 0; j < hits.length; j++) {
+          const id = hits[j] && hits[j].id;
+          if (!id || id === '-') continue;
+          names.push(patLabel(id));
+        }
+        parts.push(names.length ? names.join('+') : '-');
+      }
+      return parts.join(' ');
+    }
+    function clearPhraseUiTimers() {
+      for (let i = 0; i < phraseUiTimers.length; i++) clearTimeout(phraseUiTimers[i]);
+      phraseUiTimers = [];
+    }
+    function stopPhrasePlay() {
+      phraseOn = false;
+      phrasePlayId = '';
+      if (phraseTimer) { clearInterval(phraseTimer); phraseTimer = 0; }
+      clearPhraseUiTimers();
+      nextPhraseIdx = 0;
+      phraseCells = [];
+      if (phraseListEl) {
+        const btns = phraseListEl.querySelectorAll('[data-mrid-phrase-play]');
+        for (let i = 0; i < btns.length; i++) {
+          btns[i].textContent = 'Play';
+          btns[i].classList.remove('is-on');
+        }
+      }
+    }
+    function schedulePhraseCell(ctx, when, idx) {
+      const hits = (phraseCells[idx] && phraseCells[idx].hits) || [];
+      const kit = mridKit();
+      for (let i = 0; i < hits.length; i++) {
+        const h = hits[i];
+        if (!h || !h.id || h.id === '-') continue;
+        ensureDrumPiece(kit, h.id);
+        playMridStroke(ctx, h.id, when, volMrid * (h.lv || 1));
+      }
+    }
+    function phraseTick() {
+      if (!phraseOn) return;
+      const ctx = ensureAudioCtx();
+      const horizon = ctx.currentTime + 0.12;
+      const step = (60 / bpm) / (phraseNadai || 4);
+      while (nextPhraseWhen < horizon) {
+        schedulePhraseCell(ctx, nextPhraseWhen, nextPhraseIdx);
+        nextPhraseIdx++;
+        if (nextPhraseIdx >= phraseCells.length) {
+          const endWhen = nextPhraseWhen;
+          nextPhraseWhen += step;
+          const id = setTimeout(function () { stopPhrasePlay(); }, Math.max(0, (endWhen - ctx.currentTime) * 1000 + 20));
+          phraseUiTimers.push(id);
+          break;
+        }
+        nextPhraseWhen += step;
+      }
+    }
+    function startPhrasePlay(rec) {
+      if (!rec || !Array.isArray(rec.cells) || !rec.cells.length) return;
+      if (phraseOn && phrasePlayId === rec.id) { stopPhrasePlay(); return; }
+      stopPatPlay();
+      stopLivePad();
+      stopSeqPlay();
+      stopTaal();
+      stopPhrasePlay();
+      phraseCells = rec.cells.map(function (c) { return { hits: cloneHits(c && c.hits) }; });
+      const nn = parseInt(rec.nadai, 10);
+      phraseNadai = (nn >= 3 && nn <= 9) ? nn : 4;
+      phrasePlayId = rec.id || '';
+      const ctx = ensureAudioCtx();
+      if (ctx.state === 'suspended') ctx.resume().catch(function () {});
+      ensureAudioBus(ctx);
+      preloadMridStrokes();
+      clearPhraseUiTimers();
+      phraseOn = true;
+      nextPhraseIdx = 0;
+      nextPhraseWhen = ctx.currentTime + 0.04;
+      if (phraseTimer) clearInterval(phraseTimer);
+      phraseTimer = setInterval(phraseTick, 25);
+      if (phraseListEl && phrasePlayId) {
+        const btns = phraseListEl.querySelectorAll('[data-mrid-phrase-play]');
+        for (let i = 0; i < btns.length; i++) {
+          const on = btns[i].getAttribute('data-mrid-phrase-play') === phrasePlayId;
+          btns[i].textContent = on ? 'Stop' : 'Play';
+          btns[i].classList.toggle('is-on', on);
+        }
+      }
+      phraseTick();
+    }
+    function showPhraseLib() {
+      stopPatPlay();
+      stopLivePad();
+      stopSeqPlay();
+      home.hidden = true;
+      pads.hidden = true;
+      talaScr.hidden = true;
+      patScr.hidden = true;
+      liveScr.hidden = true;
+      seqScr.hidden = true;
+      phraseScr.hidden = false;
+      paintPhraseLib();
+    }
+    function paintPhraseLib() {
+      if (!phraseListEl) return;
+      const tabBtns = phraseScr.querySelectorAll('[data-mrid-phrase-tab]');
+      for (let i = 0; i < tabBtns.length; i++) {
+        tabBtns[i].classList.toggle('is-on', tabBtns[i].getAttribute('data-mrid-phrase-tab') === phraseTab);
+      }
+      const list = loadPatStore().filter(function (p) { return p.part === phraseTab; });
+      phraseListEl.textContent = '';
+      if (!list.length) {
+        const empty = document.createElement('div');
+        empty.className = 'maestro-mrid-lib-empty';
+        empty.textContent = 'Save a pattern as Purvangam or Uttarangam to see it here.';
+        phraseListEl.appendChild(empty);
+        return;
+      }
+      const groups = {};
+      const counts = [];
+      for (let i = 0; i < list.length; i++) {
+        const rec = list[i];
+        const n = Array.isArray(rec.cells) ? rec.cells.length : 0;
+        if (!groups[n]) { groups[n] = []; counts.push(n); }
+        groups[n].push(rec);
+      }
+      counts.sort(function (a, b) { return a - b; });
+      for (let g = 0; g < counts.length; g++) {
+        const n = counts[g];
+        const items = groups[n];
+        const box = document.createElement('div');
+        box.className = 'maestro-mrid-phrase-g' + (phraseCollapsed[n] ? ' is-shut' : '');
+        const gh = document.createElement('button');
+        gh.type = 'button';
+        gh.className = 'maestro-mrid-phrase-gh';
+        gh.dataset.mridPhraseG = String(n);
+        gh.textContent = n + ' strokes · ' + items.length + (items.length === 1 ? ' phrase' : ' phrases');
+        const rows = document.createElement('div');
+        rows.className = 'maestro-mrid-phrase-rows';
+        for (let i = 0; i < items.length; i++) {
+          const rec = items[i];
+          const row = document.createElement('div');
+          row.className = 'maestro-mrid-phrase-row';
+          const name = document.createElement('span');
+          name.className = 'maestro-mrid-phrase-name';
+          name.textContent = rec.name || 'Untitled';
+          const kon = document.createElement('span');
+          kon.className = 'maestro-mrid-phrase-kon';
+          kon.textContent = rec.konnakol || '';
+          const stk = document.createElement('span');
+          stk.className = 'maestro-mrid-phrase-stk';
+          stk.textContent = phraseStrokeText(rec);
+          const acts = document.createElement('div');
+          acts.className = 'maestro-mrid-phrase-acts';
+          const playBtn = document.createElement('button');
+          playBtn.type = 'button';
+          playBtn.className = 'is-play' + (phraseOn && phrasePlayId === rec.id ? ' is-on' : '');
+          playBtn.dataset.mridPhrasePlay = rec.id;
+          playBtn.textContent = (phraseOn && phrasePlayId === rec.id) ? 'Stop' : 'Play';
+          const editBtn = document.createElement('button');
+          editBtn.type = 'button';
+          editBtn.dataset.mridPhraseEdit = rec.id;
+          editBtn.textContent = 'Edit';
+          const delBtn = document.createElement('button');
+          delBtn.type = 'button';
+          delBtn.dataset.mridPhraseDel = rec.id;
+          delBtn.textContent = phraseDelArm === rec.id ? 'Confirm' : 'Delete';
+          if (phraseDelArm === rec.id) delBtn.classList.add('is-warn');
+          acts.appendChild(playBtn);
+          acts.appendChild(editBtn);
+          acts.appendChild(delBtn);
+          row.appendChild(name);
+          row.appendChild(kon);
+          row.appendChild(stk);
+          row.appendChild(acts);
+          rows.appendChild(row);
+        }
+        box.appendChild(gh);
+        box.appendChild(rows);
+        phraseListEl.appendChild(box);
       }
     }
     function buildPatKeys() {
@@ -29902,6 +30128,7 @@
     }
     function showLive() {
       stopPatPlay();
+      stopPhrasePlay();
       stopSeqPlay();
       stopTaal();
       home.hidden = true;
@@ -29910,6 +30137,7 @@
       patScr.hidden = true;
       liveScr.hidden = false;
       seqScr.hidden = true;
+      phraseScr.hidden = true;
       fillLivePatSelect();
       syncLiveChrome();
       paintLiveGrid();
@@ -30582,6 +30810,7 @@
     }
     function showSeq() {
       stopPatPlay();
+      stopPhrasePlay();
       stopLivePad();
       stopTaal();
       home.hidden = true;
@@ -30590,6 +30819,7 @@
       patScr.hidden = true;
       liveScr.hidden = true;
       seqScr.hidden = false;
+      phraseScr.hidden = true;
       hideSeqPick();
       rebuildSeqTala();
       paintSeqTimeline();
@@ -30628,6 +30858,46 @@
       if (tool && tool.getAttribute('data-mrid-tool') === 'tala') { showTala(); return; }
       if (tool && tool.getAttribute('data-mrid-tool') === 'pat') { showPat(); return; }
       if (tool && tool.getAttribute('data-mrid-tool') === 'seq') { showSeq(); return; }
+      if (e.target.closest('#maestro-mrid-phrase-back')) { stopPhrasePlay(); showPat(); return; }
+      if (e.target.closest('#maestro-mrid-phrase-lib')) { showPhraseLib(); return; }
+      const ptab = e.target.closest('[data-mrid-phrase-tab]');
+      if (ptab) {
+        const tab = ptab.getAttribute('data-mrid-phrase-tab');
+        if (tab === 'P' || tab === 'U') {
+          stopPhrasePlay();
+          phraseTab = tab;
+          phraseDelArm = '';
+          paintPhraseLib();
+        }
+        return;
+      }
+      const pgh = e.target.closest('[data-mrid-phrase-g]');
+      if (pgh) {
+        const gn = parseInt(pgh.getAttribute('data-mrid-phrase-g'), 10);
+        if (Number.isFinite(gn)) {
+          phraseCollapsed[gn] = !phraseCollapsed[gn];
+          paintPhraseLib();
+        }
+        return;
+      }
+      const pplay = e.target.closest('[data-mrid-phrase-play]');
+      if (pplay) {
+        const id = pplay.getAttribute('data-mrid-phrase-play');
+        const list = loadPatStore();
+        for (let i = 0; i < list.length; i++) {
+          if (list[i].id === id) { startPhrasePlay(list[i]); break; }
+        }
+        return;
+      }
+      const pedit = e.target.closest('[data-mrid-phrase-edit]');
+      if (pedit) { loadPatById(pedit.getAttribute('data-mrid-phrase-edit')); showPat(); return; }
+      const pdel = e.target.closest('[data-mrid-phrase-del]');
+      if (pdel) {
+        const id = pdel.getAttribute('data-mrid-phrase-del');
+        if (phraseDelArm === id) deletePat(id);
+        else { phraseDelArm = id; paintPhraseLib(); }
+        return;
+      }
       if (e.target.closest('#maestro-mrid-back') || e.target.closest('#maestro-mrid-tala-back') || e.target.closest('#maestro-mrid-pat-back') || e.target.closest('#maestro-mrid-live-back') || e.target.closest('#maestro-mrid-seq-back')) { showHome(); return; }
       if (e.target.closest('#maestro-mrid-live-stop')) { stopLivePad(); return; }
       const lpad = e.target.closest('[data-mrid-lpad]');
@@ -30677,6 +30947,10 @@
     if ($('maestro-mrid-cols-plus')) $('maestro-mrid-cols-plus').addEventListener('click', function () { setPatCols(patCols + 1); });
     if ($('maestro-mrid-len-minus')) $('maestro-mrid-len-minus').addEventListener('click', function () { setPatLen(patCells.length - 1); });
     if ($('maestro-mrid-len-plus')) $('maestro-mrid-len-plus').addEventListener('click', function () { setPatLen(patCells.length + 1); });
+    if (lenNumEl) lenNumEl.addEventListener('change', function () {
+      const n = parseInt(lenNumEl.value, 10);
+      setPatLen(Number.isFinite(n) ? n : patCells.length);
+    });
     if (combineEl) combineEl.addEventListener('click', function () { patCombine = !patCombine; syncPatChrome(); });
     if (patPlayEl) patPlayEl.addEventListener('click', function () { togglePatPlay(); });
     if (patLoopEl) patLoopEl.addEventListener('click', function () { patLoop = !patLoop; syncPatChrome(); });
@@ -30855,7 +31129,7 @@
       }, { threshold: 0 }).observe(host);
     }
     setInterval(function () {
-      if (!mridOnScreen() && (taalOn || shrutiOn || patOn || liveOn || seqOn)) stopMridLive();
+      if (!mridOnScreen() && (taalOn || shrutiOn || patOn || phraseOn || liveOn || seqOn)) stopMridLive();
     }, 400);
     onJamClass();
   })();

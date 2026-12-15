@@ -2289,13 +2289,13 @@
     margin: 4px 0;
   }
   .maestro-mrid-volrow input { width: 100%; accent-color: #a5b4fc; cursor: pointer; }
-  .maestro-mrid-home, .maestro-mrid-pads, .maestro-mrid-tala, .maestro-mrid-pat, .maestro-mrid-live, .maestro-mrid-seq {
+  .maestro-mrid-home, .maestro-mrid-pads, .maestro-mrid-tala, .maestro-mrid-pat, .maestro-mrid-live, .maestro-mrid-seq, .maestro-mrid-phrase {
     flex: 1;
     min-height: 0;
     display: flex;
     flex-direction: column;
   }
-  .maestro-mrid-home[hidden], .maestro-mrid-pads[hidden], .maestro-mrid-tala[hidden], .maestro-mrid-pat[hidden], .maestro-mrid-live[hidden], .maestro-mrid-seq[hidden] { display: none; }
+  .maestro-mrid-home[hidden], .maestro-mrid-pads[hidden], .maestro-mrid-tala[hidden], .maestro-mrid-pat[hidden], .maestro-mrid-live[hidden], .maestro-mrid-seq[hidden], .maestro-mrid-phrase[hidden] { display: none; }
   .maestro-mrid-title {
     margin: 0 0 6px;
     font-size: 20px;
@@ -2537,7 +2537,29 @@
     cursor: pointer;
   }
   .maestro-mrid-pat-ctrl button.is-on { box-shadow: 0 0 0 2px #ffffff; filter: brightness(1.12); }
+  .maestro-mrid-pat-ctrl input[type="number"] {
+    width: 52px;
+    font: inherit;
+    font-weight: 800;
+    color: #ffffff;
+    background: #312e81;
+    border: 0;
+    border-radius: 8px;
+    padding: 4px 6px;
+    text-align: center;
+  }
   .maestro-mrid-pat-play { background: #059669 !important; min-width: 56px; }
+  .maestro-mrid-phrase-open {
+    margin-left: auto;
+    border: 0;
+    border-radius: 8px;
+    background: #db2777;
+    color: #ffffff;
+    font-weight: 800;
+    font-size: 11px;
+    padding: 5px 10px;
+    cursor: pointer;
+  }
   .maestro-mrid-pat-play.is-on { background: #e11d48 !important; }
   .maestro-mrid-pat-body {
     flex: 1;
@@ -2603,7 +2625,7 @@
     font-weight: 800;
     color: #fde68a;
   }
-  .maestro-mrid-konnakol input, .maestro-mrid-pat-save input {
+  .maestro-mrid-konnakol input, .maestro-mrid-pat-save input, .maestro-mrid-pat-save select {
     flex: 1;
     min-width: 0;
     font: inherit;
@@ -2616,9 +2638,21 @@
   }
   .maestro-mrid-pat-save {
     display: flex;
+    align-items: center;
+    flex-wrap: wrap;
     gap: 4px;
     flex: 0 0 auto;
   }
+  .maestro-mrid-pat-save label {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 11px;
+    font-weight: 800;
+    color: #fde68a;
+    flex: 0 0 auto;
+  }
+  .maestro-mrid-pat-save label select { flex: 0 0 auto; min-width: 110px; }
   .maestro-mrid-pat-save button {
     border: 0;
     border-radius: 8px;
@@ -2655,6 +2689,99 @@
     cursor: pointer;
   }
   .maestro-mrid-pat-row button.is-warn { background: #e11d48; }
+  .maestro-mrid-phrase .maestro-mrid-title { margin: 0; font-size: 16px; }
+  .maestro-mrid-phrase .maestro-mrid-padbar { margin-bottom: 4px; gap: 10px; }
+  .maestro-mrid-phrase-tabs {
+    display: flex;
+    gap: 6px;
+    flex: 0 0 auto;
+    margin-bottom: 6px;
+  }
+  .maestro-mrid-phrase-tabs button {
+    border: 0;
+    border-radius: 10px;
+    background: #4338ca;
+    color: #ffffff;
+    font-weight: 800;
+    font-size: 12px;
+    padding: 6px 14px;
+    cursor: pointer;
+  }
+  .maestro-mrid-phrase-tabs button.is-on { background: #db2777; box-shadow: 0 0 0 2px #ffffff; }
+  .maestro-mrid-phrase-list {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+    background: #312e81;
+    border-radius: 12px;
+    padding: 6px;
+  }
+  .maestro-mrid-phrase-g { margin: 0 0 6px; }
+  .maestro-mrid-phrase-gh {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border: 0;
+    border-radius: 10px;
+    background: #7c3aed;
+    color: #ffffff;
+    font-weight: 800;
+    font-size: 12px;
+    padding: 7px 10px;
+    cursor: pointer;
+    text-align: left;
+  }
+  .maestro-mrid-phrase-g:nth-child(2n) .maestro-mrid-phrase-gh { background: #0284c7; }
+  .maestro-mrid-phrase-g:nth-child(3n) .maestro-mrid-phrase-gh { background: #0d9488; }
+  .maestro-mrid-phrase-g:nth-child(4n) .maestro-mrid-phrase-gh { background: #d97706; }
+  .maestro-mrid-phrase-g.is-shut .maestro-mrid-phrase-rows { display: none; }
+  .maestro-mrid-phrase-rows { padding: 4px 0 2px; }
+  .maestro-mrid-phrase-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px 8px;
+    background: rgba(0,0,0,0.22);
+    border-radius: 10px;
+    padding: 6px 8px;
+    margin: 0 0 4px;
+  }
+  .maestro-mrid-phrase-name {
+    font-size: 12px;
+    font-weight: 800;
+    color: #fde68a;
+    min-width: 88px;
+  }
+  .maestro-mrid-phrase-kon {
+    font-size: 11px;
+    font-weight: 700;
+    color: #a5b4fc;
+    min-width: 80px;
+    flex: 1 1 120px;
+  }
+  .maestro-mrid-phrase-stk {
+    font-size: 11px;
+    font-weight: 800;
+    color: #ffffff;
+    flex: 2 1 180px;
+    min-width: 0;
+    word-break: break-word;
+  }
+  .maestro-mrid-phrase-acts { display: flex; gap: 4px; flex: 0 0 auto; margin-left: auto; }
+  .maestro-mrid-phrase-acts button {
+    border: 0;
+    border-radius: 8px;
+    background: #4338ca;
+    color: #ffffff;
+    font-weight: 800;
+    font-size: 10px;
+    padding: 4px 8px;
+    cursor: pointer;
+  }
+  .maestro-mrid-phrase-acts button.is-play { background: #059669; }
+  .maestro-mrid-phrase-acts button.is-play.is-on { background: #e11d48; }
+  .maestro-mrid-phrase-acts button.is-warn { background: #e11d48; }
   .maestro-mrid-pkeys {
     flex: 0 0 300px;
     width: 300px;
@@ -4952,6 +5079,7 @@
         <div class="maestro-mrid-padbar">
           <button type="button" class="maestro-mrid-back" id="maestro-mrid-pat-back">Back</button>
           <div class="maestro-mrid-title">Pattern Editor</div>
+          <button type="button" class="maestro-mrid-phrase-open" id="maestro-mrid-phrase-lib">Phrase Library</button>
         </div>
         <div class="maestro-mrid-pat-ctrl">
           <span>Cols</span>
@@ -4962,6 +5090,7 @@
           <button type="button" id="maestro-mrid-len-minus">-</button>
           <span id="maestro-mrid-len-val">32</span>
           <button type="button" id="maestro-mrid-len-plus">+</button>
+          <input type="number" id="maestro-mrid-len-num" min="1" max="256" step="1" value="32" aria-label="Pattern length">
           <button type="button" id="maestro-mrid-combine" aria-pressed="false">Combine</button>
           <span>Level</span>
           <button type="button" data-mrid-vel="1.2">Hard</button>
@@ -4998,6 +5127,13 @@
             <div class="maestro-mrid-pat-save">
               <input type="text" id="maestro-mrid-pat-name" placeholder="Name" aria-label="Pattern name">
               <input type="text" id="maestro-mrid-pat-cat" placeholder="Category" aria-label="Category">
+              <label>Phrase
+                <select id="maestro-mrid-pat-part" aria-label="Phrase">
+                  <option value="" selected>None</option>
+                  <option value="P">Purvangam</option>
+                  <option value="U">Uttarangam</option>
+                </select>
+              </label>
               <button type="button" id="maestro-mrid-pat-save">Save</button>
               <button type="button" id="maestro-mrid-pat-new">New</button>
             </div>
@@ -5005,6 +5141,17 @@
           </div>
           <div class="maestro-mrid-pkeys" id="maestro-mrid-pkeys"></div>
         </div>
+      </div>
+      <div class="maestro-mrid-phrase" id="maestro-mrid-phrase" hidden>
+        <div class="maestro-mrid-padbar">
+          <button type="button" class="maestro-mrid-back" id="maestro-mrid-phrase-back">Back</button>
+          <div class="maestro-mrid-title">Phrase Library</div>
+        </div>
+        <div class="maestro-mrid-phrase-tabs" role="tablist">
+          <button type="button" class="is-on" data-mrid-phrase-tab="P">Purvangam</button>
+          <button type="button" data-mrid-phrase-tab="U">Uttarangam</button>
+        </div>
+        <div class="maestro-mrid-phrase-list" id="maestro-mrid-phrase-list"></div>
       </div>
       <div class="maestro-mrid-seq" id="maestro-mrid-seq" hidden>
         <div class="maestro-mrid-padbar">
