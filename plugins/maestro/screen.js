@@ -31499,6 +31499,14 @@
       rebuildKorTala();
       syncKorChrome();
     }
+    function invalidateKorResults() {
+      stopKorvaiPlay();
+      korCombos = [];
+      korSaved = null;
+      korPick = {};
+      korDelArm = '';
+      paintKorList('Settings changed. Press Generate.');
+    }
     function bindKorSettings() {
       if (korTalaEl) korTalaEl.addEventListener('change', function () {
         const v = korTalaEl.value;
@@ -31506,6 +31514,7 @@
         korTalaId = v;
         rebuildKorTala();
         syncKorChrome();
+        invalidateKorResults();
       });
       if (korJatiEl) korJatiEl.addEventListener('change', function () {
         const n = parseInt(korJatiEl.value, 10);
@@ -31513,6 +31522,7 @@
         korJati = n;
         rebuildKorTala();
         syncKorChrome();
+        invalidateKorResults();
       });
       if (korNadaiEl) korNadaiEl.addEventListener('change', function () {
         const n = parseInt(korNadaiEl.value, 10);
@@ -31520,20 +31530,24 @@
         korNadai = n;
         rebuildKorTala();
         syncKorChrome();
+        invalidateKorResults();
       });
       if (korCycEl) korCycEl.addEventListener('change', function () {
         const n = parseInt(korCycEl.value, 10);
         if (n >= 1 && n <= 8) korCycles = n;
         syncKorChrome();
+        invalidateKorResults();
       });
       if (korEdEl) korEdEl.addEventListener('change', function () {
         const n = parseInt(korEdEl.value, 10);
         const maxEd = Math.max(0, korCycleLen() - 1);
         korEduppu = Number.isFinite(n) ? Math.max(0, Math.min(maxEd, n)) : 0;
         syncKorChrome();
+        invalidateKorResults();
       });
       if (korTypeEl) korTypeEl.addEventListener('change', function () {
         korType = korTypeEl.value === 'muktaya' ? 'muktaya' : 'standard';
+        invalidateKorResults();
       });
       if (korThomEl) korThomEl.addEventListener('click', function () {
         korThomOn = !korThomOn;
