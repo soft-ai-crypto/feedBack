@@ -2289,6 +2289,42 @@
     margin: 4px 0;
   }
   .maestro-mrid-volrow input { width: 100%; accent-color: #a5b4fc; cursor: pointer; }
+  .maestro-mrid-bpmpanel {
+    display: none;
+    position: absolute;
+    top: calc(100% + 6px);
+    left: 0;
+    z-index: 5;
+    width: 250px;
+    padding: 10px;
+    border-radius: 12px;
+    background: #312e81;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.35);
+    color: #ffffff;
+  }
+  .maestro-mrid-chip-bpm.is-open .maestro-mrid-bpmpanel { display: block; }
+  .maestro-mrid-bpmpanel-title { font-size: 11px; font-weight: 700; opacity: 0.85; margin: 0 0 4px; }
+  .maestro-mrid-bpmpanel-readout {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    margin: 0 0 8px;
+    font-size: 14px;
+    font-weight: 800;
+  }
+  #maestro-mrid-bpm-big { font-size: 34px; font-weight: 800; color: #fde68a; line-height: 1; }
+  .maestro-mrid-bpmpanel-row { display: flex; align-items: center; gap: 8px; }
+  .maestro-mrid-bpmpanel-row input { flex: 1 1 auto; min-width: 0; width: auto; accent-color: #fbbf24; cursor: pointer; }
+  .maestro-mrid-bpmp-btn {
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    border-radius: 50%;
+    flex: 0 0 auto;
+    background: rgba(0,0,0,0.22);
+    cursor: pointer;
+  }
+  #maestro-mrid-bpm-btn, #maestro-mrid-bpm-val { cursor: pointer; }
   .maestro-mrid-home, .maestro-mrid-pads, .maestro-mrid-tala, .maestro-mrid-pat, .maestro-mrid-live, .maestro-mrid-seq, .maestro-mrid-phrase, .maestro-mrid-korvai {
     flex: 1;
     min-height: 0;
@@ -2491,6 +2527,8 @@
     width: min(38vh, 250px);
     height: min(38vh, 250px);
     border-radius: 50%;
+    overflow: hidden;
+    position: relative;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -2499,12 +2537,27 @@
     color: #ffffff;
     font-weight: 800;
     box-shadow: 0 8px 24px rgba(0,0,0,0.28);
-    background: #db2777;
+    background: #000000;
   }
-  .maestro-mrid-circle.is-clap { background: radial-gradient(circle at 30% 28%, #fb7185, #e11d48); }
-  .maestro-mrid-circle.is-wave { background: radial-gradient(circle at 30% 28%, #67e8f9, #0284c7); }
-  .maestro-mrid-circle.is-finger { background: radial-gradient(circle at 30% 28%, #fcd34d, #d97706); }
+  .maestro-mrid-circle.is-clap { background: #000000; }
+  .maestro-mrid-circle.is-wave { background: #000000; }
+  .maestro-mrid-circle.is-finger { background: #000000; }
   .maestro-mrid-circle-text { font-size: 28px; letter-spacing: 0.04em; }
+  .maestro-mrid-handimg {
+    display: none;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    pointer-events: none;
+  }
+  .maestro-mrid-circle.has-handimg .maestro-mrid-handimg { display: block; }
+  .maestro-mrid-circle.has-handimg .maestro-mrid-circle-text {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+  }
   .maestro-mrid-hand { width: 72px; height: 78px; display: none; }
   .maestro-mrid-circle.is-finger .maestro-mrid-hand { display: block; }
   .maestro-mrid-hand .maestro-mrid-finger { fill: rgba(255,255,255,0.35); }
@@ -4964,13 +5017,24 @@
             <option value="G#">G#</option>
           </select>
         </label>
-        <div class="maestro-mrid-chip maestro-mrid-chip-bpm">
-          <svg viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" aria-hidden="true"><path d="M12 4v4M8 9l8 10H6l8-10"/><circle cx="12" cy="19" r="1" fill="#ffffff" stroke="none"/></svg>
-          BPM
+        <div class="maestro-mrid-chip maestro-mrid-chip-bpm" id="maestro-mrid-bpmchip">
+          <button type="button" class="maestro-mrid-iconbtn" id="maestro-mrid-bpm-btn" aria-label="Set tempo" aria-expanded="false">
+            <svg viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" aria-hidden="true"><path d="M12 4v4M8 9l8 10H6l8-10"/><circle cx="12" cy="19" r="1" fill="#ffffff" stroke="none"/></svg>
+            BPM
+          </button>
           <button type="button" class="maestro-mrid-bpm-btn" id="maestro-mrid-bpm-minus" aria-label="Slower">-</button>
           <span class="maestro-mrid-bpm-val" id="maestro-mrid-bpm-val">80</span>
           <button type="button" class="maestro-mrid-bpm-btn" id="maestro-mrid-bpm-plus" aria-label="Faster">+</button>
           <button type="button" class="maestro-mrid-tap" id="maestro-mrid-tap">Tap</button>
+          <div class="maestro-mrid-bpmpanel" id="maestro-mrid-bpmpanel">
+            <div class="maestro-mrid-bpmpanel-title">Set tempo</div>
+            <div class="maestro-mrid-bpmpanel-readout"><span id="maestro-mrid-bpm-big">80</span> BPM</div>
+            <div class="maestro-mrid-bpmpanel-row">
+              <button type="button" class="maestro-mrid-bpmp-btn" id="maestro-mrid-bpmp-minus" aria-label="Slower">-</button>
+              <input type="range" id="maestro-mrid-bpmp-slider" min="40" max="220" step="1" value="80">
+              <button type="button" class="maestro-mrid-bpmp-btn" id="maestro-mrid-bpmp-plus" aria-label="Faster">+</button>
+            </div>
+          </div>
         </div>
         <div class="maestro-mrid-chip maestro-mrid-chip-vol" id="maestro-mrid-volchip">
           <button type="button" class="maestro-mrid-iconbtn" id="maestro-mrid-vol-btn" aria-label="Volumes" aria-expanded="false">
@@ -5177,14 +5241,7 @@
           <div class="maestro-mrid-tala-right">
             <div class="maestro-mrid-circle is-clap" id="maestro-mrid-circle">
               <span class="maestro-mrid-circle-text" id="maestro-mrid-circle-text">CLAP</span>
-              <svg class="maestro-mrid-hand" viewBox="0 0 80 92" aria-hidden="true">
-                <rect x="20" y="46" width="40" height="38" rx="14" fill="rgba(255,255,255,0.28)"/>
-                <rect class="maestro-mrid-finger" data-finger="little" x="20" y="14" width="8" height="36" rx="4"/>
-                <rect class="maestro-mrid-finger" data-finger="ring" x="31" y="8" width="8" height="42" rx="4"/>
-                <rect class="maestro-mrid-finger" data-finger="middle" x="42" y="4" width="8" height="46" rx="4"/>
-                <rect class="maestro-mrid-finger" data-finger="index" x="53" y="10" width="8" height="40" rx="4"/>
-                <rect class="maestro-mrid-finger" data-finger="thumb" x="60" y="50" width="16" height="9" rx="4"/>
-              </svg>
+              <img class="maestro-mrid-handimg" id="maestro-mrid-handimg" alt="" draggable="false">
             </div>
             <div class="maestro-mrid-tala-count" id="maestro-mrid-tala-beat">Beat 1 of 8</div>
             <div class="maestro-mrid-tala-dots" id="maestro-mrid-tala-dots" aria-hidden="true"></div>

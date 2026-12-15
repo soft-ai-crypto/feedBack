@@ -28378,6 +28378,8 @@
     let volMrid = 1;
     let volMetro = 0.6;
     let volTamb = 0.2;
+    // Tanpura recording is quiet, so this fixed boost sits inside the Tambura path and the Tambura slider still sets 0 to 100 percent on top of it.
+    const TAMB_BOOST = 3;
     let taalOn = false;
     let shrutiOn = false;
     let talaId = 'adi';
@@ -28402,8 +28404,11 @@
     const JATI_OK = { 3: 1, 4: 1, 5: 1, 7: 1, 9: 1 };
     const NADAI_OK = { 3: 1, 4: 1, 5: 1, 7: 1, 9: 1 };
     const SOUND_OK = { digital: 1, claps: 1, mridangam: 1 };
-    const LAGHU_FINGERS = ['little', 'ring', 'middle', 'index', 'thumb', 'little', 'ring', 'middle'];
+    const LAGHU_FINGERS = ['little', 'ring', 'middle', 'index', 'little', 'ring', 'middle', 'index'];
     const FINGER_LABEL = { little: 'LITTLE', ring: 'RING', middle: 'MIDDLE', index: 'INDEX', thumb: 'THUMB' };
+    const HAND_IMG_DIR = '/api/plugins/maestro/assets/hands/';
+    const HAND_IMG_FILES = ['clap.png', 'wave.png', 'little finger.png', 'ring finger.png', 'middle finger.png', 'index finger.png'];
+    const FINGER_IMG = { little: 'little finger.png', ring: 'ring finger.png', middle: 'middle finger.png', index: 'index finger.png' };
     let tambSrc = null;
     let tambFade = null;
     let tambVol = null;
@@ -28412,6 +28417,12 @@
     const bpmValEl = $('maestro-mrid-bpm-val');
     const bpmMinus = $('maestro-mrid-bpm-minus');
     const bpmPlus = $('maestro-mrid-bpm-plus');
+    const bpmChip = $('maestro-mrid-bpmchip');
+    const bpmBtn = $('maestro-mrid-bpm-btn');
+    const bpmBig = $('maestro-mrid-bpm-big');
+    const bpmSlider = $('maestro-mrid-bpmp-slider');
+    const bpmPMinus = $('maestro-mrid-bpmp-minus');
+    const bpmPPlus = $('maestro-mrid-bpmp-plus');
     const tapEl = $('maestro-mrid-tap');
     const volChip = $('maestro-mrid-volchip');
     const volBtn = $('maestro-mrid-vol-btn');
@@ -28432,6 +28443,11 @@
     const talaGo = $('maestro-mrid-tala-go');
     const circleEl = $('maestro-mrid-circle');
     const circleText = $('maestro-mrid-circle-text');
+    const circleImg = $('maestro-mrid-handimg');
+    for (let hi = 0; hi < HAND_IMG_FILES.length; hi++) {
+      const preload = new Image();
+      preload.src = HAND_IMG_DIR + encodeURIComponent(HAND_IMG_FILES[hi]);
+    }
     const talaBeatEl = $('maestro-mrid-tala-beat');
     const talaDots = $('maestro-mrid-tala-dots');
     const pgrid = $('maestro-mrid-pgrid');
@@ -28557,6 +28573,8 @@
     function syncStrip() {
       if (pitchEl) pitchEl.value = pitch;
       if (bpmValEl) bpmValEl.textContent = String(bpm);
+      if (bpmBig) bpmBig.textContent = String(bpm);
+      if (bpmSlider) bpmSlider.value = String(bpm);
       if (volMridEl) volMridEl.value = pct(volMrid);
       if (volMetroEl) volMetroEl.value = pct(volMetro);
       if (volTambEl) volTambEl.value = pct(volTamb);
@@ -28666,9 +28684,18 @@
       if (circleText) {
         circleText.textContent = b.kind === 'clap' ? 'CLAP' : (b.kind === 'wave' ? 'WAVE' : (FINGER_LABEL[b.g] || b.g.toUpperCase()));
       }
-      const fingers = circleEl.querySelectorAll('.maestro-mrid-finger');
-      for (let i = 0; i < fingers.length; i++) {
-        fingers[i].classList.toggle('is-on', b.kind === 'finger' && fingers[i].getAttribute('data-finger') === b.g);
+      let fileName = '';
+      if (b.kind === 'clap') fileName = 'clap.png';
+      else if (b.kind === 'wave') fileName = 'wave.png';
+      else if (b.kind === 'finger') fileName = FINGER_IMG[b.g] || '';
+      if (circleImg && fileName) {
+        circleImg.onerror = function () {
+          circleEl.classList.remove('has-handimg');
+        };
+        circleImg.src = HAND_IMG_DIR + encodeURIComponent(fileName);
+        circleEl.classList.add('has-handimg');
+      } else {
+        circleEl.classList.remove('has-handimg');
       }
     }
     function rebuildTalaUi() {
@@ -28718,6 +28745,8 @@
       }
       return false;
     }
+    // Bass choke paused until the app is finalised; set true to turn it back on.
+    const MRID_CHOKE_ON = false;
     const MRID_BASS_CHOKE = {
       thom: 1, thom2: 1, gumki: 1, gumki2: 1, gi: 1, gi2: 1,
       dhin: 1, dhin2: 1, dhum: 1, dhum2: 1
@@ -28756,7 +28785,7 @@
       const pg = DRUM_PIECE_GAIN[piece] != null ? DRUM_PIECE_GAIN[piece] : 1;
       const v = Math.max(0, level) * (kit.level || 1) * pg;
       if (v <= 0) return;
-      if (MRID_BASS_CHOKE[piece]) chokeMridBass(when);
+      if (MRID_CHOKE_ON && MRID_BASS_CHOKE[piece]) chokeMridBass(when);
       const src = ctx.createBufferSource();
       src.buffer = entry.buf;
       src.playbackRate.value = mridRate();
@@ -28796,7 +28825,7 @@
         const ctx = tambVol.context;
         const t = ctx.currentTime;
         tambVol.gain.cancelScheduledValues(t);
-        tambVol.gain.setValueAtTime(Math.max(0.0001, volTamb), t);
+        tambVol.gain.setValueAtTime(Math.max(0.0001, volTamb * TAMB_BOOST), t);
       } catch (_) {}
     }
     function stopMridTambura() {
@@ -28840,7 +28869,7 @@
         const t = ctx.currentTime;
         fade.gain.setValueAtTime(0.0001, t);
         fade.gain.linearRampToValueAtTime(1, t + 0.12);
-        voln.gain.setValueAtTime(Math.max(0.0001, volTamb), t);
+        voln.gain.setValueAtTime(Math.max(0.0001, volTamb * TAMB_BOOST), t);
         src.connect(fade);
         fade.connect(voln);
         voln.connect(out);
@@ -28893,7 +28922,15 @@
       if (kind === 'clap') return volMetro * 0.72;
       return volMetro * 0.38;
     }
-    function scheduleTaalPulse(ctx, when, beatIdx, isSub) {
+    const MRID_NADAI_STROKES = {
+      3: [['dhin','thom'], ['ki'], ['ta']],
+      4: [['tha'], ['thom'], ['dhin'], ['nam']],
+      5: [['tha'], ['thom'], ['ki'], ['ta'], ['dhin','thom']],
+      7: [['dhin','thom'], ['ki'], ['ta'], ['tha'], ['thom'], ['dhin'], ['nam']],
+      9: [['tha'], ['thom'], ['dhin'], ['nam'], ['tha'], ['thom'], ['tha'], ['ki'], ['ta']]
+    };
+    function scheduleTaalPulse(ctx, when, beatIdx, isSub, subIdx) {
+      if (isSub && (metroSound === 'digital' || metroSound === 'claps')) return;
       const b = talaCycle[beatIdx] || { kind: 'clap' };
       const accent = !isSub && beatIdx === 0;
       const soft = isSub || b.kind !== 'clap';
@@ -28903,8 +28940,17 @@
       } else if (metroSound === 'claps') {
         scheduleClapBurst(ctx, when, lvl);
       } else {
-        const piece = (!isSub && beatIdx === 0) ? 'thom' : (!isSub && b.kind === 'clap' ? 'na' : 'ki');
-        scheduleMridPiece(ctx, piece, when, lvl);
+        const nPulse = nadai || 4;
+        const pat = MRID_NADAI_STROKES[nPulse];
+        if (!pat) {
+          const piece = (!isSub && beatIdx === 0) ? 'thom' : (!isSub && b.kind === 'clap' ? 'na' : 'ki');
+          scheduleMridPiece(ctx, piece, when, lvl);
+        } else {
+          const pieces = (beatIdx === 0 && subIdx === 0) ? ['dhin','thom'] : pat[subIdx].slice();
+          let level = (beatIdx === 0 && subIdx === 0) ? volMetro : (subIdx === 0 ? volMetro * 0.8 : volMetro * 0.6);
+          if (pieces.length === 2) level *= 0.75;
+          for (let i = 0; i < pieces.length; i++) scheduleMridPiece(ctx, pieces[i], when, level);
+        }
       }
       if (!isSub) {
         const delay = Math.max(0, (when - ctx.currentTime) * 1000);
@@ -28921,7 +28967,7 @@
       const nNadai = nadai || 4;
       const pulseStep = (60 / bpm) / nNadai;
       while (nextBeatWhen < horizon) {
-        scheduleTaalPulse(ctx, nextBeatWhen, nextBeatIdx, nextSubIdx > 0);
+        scheduleTaalPulse(ctx, nextBeatWhen, nextBeatIdx, nextSubIdx > 0, nextSubIdx);
         nextSubIdx++;
         if (nextSubIdx >= nNadai) {
           nextSubIdx = 0;
@@ -28988,6 +29034,8 @@
     function setBpm(n) {
       bpm = Math.max(40, Math.min(220, n | 0));
       if (bpmValEl) bpmValEl.textContent = String(bpm);
+      if (bpmBig) bpmBig.textContent = String(bpm);
+      if (bpmSlider) bpmSlider.value = String(bpm);
       saveMridPrefs();
     }
     function setPitch(p) {
@@ -31828,13 +31876,41 @@
       const open = !volChip.classList.contains('is-open');
       volChip.classList.toggle('is-open', open);
       volBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+      if (open && bpmChip) {
+        bpmChip.classList.remove('is-open');
+        if (bpmBtn) bpmBtn.setAttribute('aria-expanded', 'false');
+      }
     });
+    function toggleBpmPanel(e) {
+      if (!bpmChip) return;
+      e.stopPropagation();
+      const open = !bpmChip.classList.contains('is-open');
+      bpmChip.classList.toggle('is-open', open);
+      if (bpmBtn) bpmBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+      if (open && volChip) {
+        volChip.classList.remove('is-open');
+        if (volBtn) volBtn.setAttribute('aria-expanded', 'false');
+      }
+    }
+    if (bpmBtn && bpmChip) bpmBtn.addEventListener('click', toggleBpmPanel);
+    if (bpmValEl && bpmChip) bpmValEl.addEventListener('click', toggleBpmPanel);
     document.addEventListener('click', function (e) {
       if (!volChip || !volChip.classList.contains('is-open')) return;
       if (volChip.contains(e.target)) return;
       volChip.classList.remove('is-open');
       if (volBtn) volBtn.setAttribute('aria-expanded', 'false');
     });
+    document.addEventListener('click', function (e) {
+      if (!bpmChip || !bpmChip.classList.contains('is-open')) return;
+      if (bpmChip.contains(e.target)) return;
+      bpmChip.classList.remove('is-open');
+      if (bpmBtn) bpmBtn.setAttribute('aria-expanded', 'false');
+    });
+    if (bpmSlider) bpmSlider.addEventListener('input', function () {
+      setBpm(parseInt(bpmSlider.value, 10));
+    });
+    if (bpmPMinus) bpmPMinus.addEventListener('click', function () { setBpm(bpm - 1); });
+    if (bpmPPlus) bpmPPlus.addEventListener('click', function () { setBpm(bpm + 1); });
     function bindVol(el, nEl, apply) {
       if (!el) return;
       el.addEventListener('input', function () {
