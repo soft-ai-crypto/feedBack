@@ -28361,7 +28361,8 @@
     const liveScr = $('maestro-mrid-live');
     const seqScr = $('maestro-mrid-seq');
     const phraseScr = $('maestro-mrid-phrase');
-    if (!root || !host || !home || !pads || !grid || !talaScr || !patScr || !liveScr || !seqScr || !phraseScr) return;
+    const korScr = $('maestro-mrid-korvai');
+    if (!root || !host || !home || !pads || !grid || !talaScr || !patScr || !liveScr || !seqScr || !phraseScr || !korScr) return;
     const MRID_BASE_PITCH = 'C#';
     const MRID_PITCHES = ['A', 'A#', 'B', 'C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#'];
     const MRID_LS = 'maestro.mrid';
@@ -28934,6 +28935,7 @@
       stopPatPlay();
       stopPhrasePlay();
       stopSeqPlay();
+      stopKorvaiPlay();
       const ctx = ensureAudioCtx();
       if (ctx.state === 'suspended') ctx.resume().catch(function () {});
       ensureAudioBus(ctx);
@@ -28976,6 +28978,7 @@
       stopPatPlay();
       stopPhrasePlay();
       stopSeqPlay();
+      stopKorvaiPlay();
       stopTaal();
       stopMridTambura();
     }
@@ -28998,6 +29001,7 @@
       stopPhrasePlay();
       stopLivePad();
       stopSeqPlay();
+      stopKorvaiPlay();
       home.hidden = false;
       pads.hidden = true;
       talaScr.hidden = true;
@@ -29005,14 +29009,17 @@
       liveScr.hidden = true;
       seqScr.hidden = true;
       phraseScr.hidden = true;
+      korScr.hidden = true;
       renderPatLib();
       renderSeqLib();
+      renderKorLib();
     }
     function showPads() {
       stopPatPlay();
       stopPhrasePlay();
       stopLivePad();
       stopSeqPlay();
+      stopKorvaiPlay();
       home.hidden = true;
       pads.hidden = false;
       talaScr.hidden = true;
@@ -29020,12 +29027,14 @@
       liveScr.hidden = true;
       seqScr.hidden = true;
       phraseScr.hidden = true;
+      korScr.hidden = true;
     }
     function showTala() {
       stopPatPlay();
       stopPhrasePlay();
       stopLivePad();
       stopSeqPlay();
+      stopKorvaiPlay();
       home.hidden = true;
       pads.hidden = true;
       talaScr.hidden = false;
@@ -29033,6 +29042,7 @@
       liveScr.hidden = true;
       seqScr.hidden = true;
       phraseScr.hidden = true;
+      korScr.hidden = true;
       rebuildTalaUi();
       setBeatUi(taalOn ? (nextBeatIdx + 1) : 1);
       syncStrip();
@@ -29041,6 +29051,7 @@
       stopPhrasePlay();
       stopLivePad();
       stopSeqPlay();
+      stopKorvaiPlay();
       home.hidden = true;
       pads.hidden = true;
       talaScr.hidden = true;
@@ -29048,6 +29059,7 @@
       liveScr.hidden = true;
       seqScr.hidden = true;
       phraseScr.hidden = true;
+      korScr.hidden = true;
       if (!patCells.length) fillPatCells(32);
       paintPat();
       paintPatList();
@@ -29239,6 +29251,7 @@
       stopLivePad();
       stopSeqPlay();
       stopPhrasePlay();
+      stopKorvaiPlay();
       stopTaal();
       const ctx = ensureAudioCtx();
       if (ctx.state === 'suspended') ctx.resume().catch(function () {});
@@ -29464,6 +29477,7 @@
       stopPatPlay();
       stopLivePad();
       stopSeqPlay();
+      stopKorvaiPlay();
       stopTaal();
       stopPhrasePlay();
       phraseCells = rec.cells.map(function (c) { return { hits: cloneHits(c && c.hits) }; });
@@ -29494,6 +29508,7 @@
       stopPatPlay();
       stopLivePad();
       stopSeqPlay();
+      stopKorvaiPlay();
       home.hidden = true;
       pads.hidden = true;
       talaScr.hidden = true;
@@ -29501,6 +29516,7 @@
       liveScr.hidden = true;
       seqScr.hidden = true;
       phraseScr.hidden = false;
+      korScr.hidden = true;
       paintPhraseLib();
     }
     function paintPhraseLib() {
@@ -30070,6 +30086,7 @@
       if (liveOn) return;
       stopPatPlay();
       stopSeqPlay();
+      stopKorvaiPlay();
       stopTaal();
       const ctx = ensureAudioCtx();
       if (ctx.state === 'suspended') ctx.resume().catch(function () {});
@@ -30130,6 +30147,7 @@
       stopPatPlay();
       stopPhrasePlay();
       stopSeqPlay();
+      stopKorvaiPlay();
       stopTaal();
       home.hidden = true;
       pads.hidden = true;
@@ -30138,6 +30156,7 @@
       liveScr.hidden = false;
       seqScr.hidden = true;
       phraseScr.hidden = true;
+      korScr.hidden = true;
       fillLivePatSelect();
       syncLiveChrome();
       paintLiveGrid();
@@ -30753,6 +30772,7 @@
       if (!seqQueue.length) return;
       stopLivePad();
       stopPatPlay();
+      stopKorvaiPlay();
       stopTaal();
       stopSeqPlay();
       const ctx = ensureAudioCtx();
@@ -30790,6 +30810,7 @@
       if (!seqQueue.length) return;
       stopLivePad();
       stopPatPlay();
+      stopKorvaiPlay();
       stopTaal();
       stopSeqPlay();
       const ctx = ensureAudioCtx();
@@ -30812,6 +30833,7 @@
       stopPatPlay();
       stopPhrasePlay();
       stopLivePad();
+      stopKorvaiPlay();
       stopTaal();
       home.hidden = true;
       pads.hidden = true;
@@ -30820,12 +30842,735 @@
       liveScr.hidden = true;
       seqScr.hidden = false;
       phraseScr.hidden = true;
+      korScr.hidden = true;
       hideSeqPick();
       rebuildSeqTala();
       paintSeqTimeline();
       paintSeqList();
       syncSeqChrome();
     }
+    const MRID_KOR_LS = 'maestro.mrid.korvai';
+    const libKor = $('maestro-mrid-lib-korvai');
+    const korTalaEl = $('maestro-mrid-kor-tala');
+    const korJatiEl = $('maestro-mrid-kor-jati');
+    const korNadaiEl = $('maestro-mrid-kor-nadai');
+    const korCycEl = $('maestro-mrid-kor-cyc');
+    const korEdEl = $('maestro-mrid-kor-eduppu');
+    const korTypeEl = $('maestro-mrid-kor-type');
+    const korThomEl = $('maestro-mrid-kor-thom');
+    const korClickEl = $('maestro-mrid-kor-click');
+    const korMathEl = $('maestro-mrid-kor-math');
+    const korListEl = $('maestro-mrid-kor-list');
+    let korTalaId = 'adi';
+    let korJati = 4;
+    let korNadai = 4;
+    let korCycles = 1;
+    let korEduppu = 0;
+    let korType = 'standard';
+    let korThomOn = true;
+    let korClickOn = true;
+    let korTalaCycle = [];
+    let korCombos = [];
+    let korSaved = null;
+    let korPick = {};
+    let korDelArm = '';
+    let korOn = false;
+    let korPlayKey = '';
+    let korTimer = 0;
+    let korUiTimers = [];
+    let korQueue = [];
+    let korQi = 0;
+    let nextKorWhen = 0;
+    let nextKorClickWhen = 0;
+    let nextKorClickBeat = 0;
+    let nextKorClickSub = 0;
+    let korThomWhen = null;
+    function korCycleLen() {
+      const beats = (korTalaCycle.length || buildTalaCycleFor(korTalaId, korJati).length || 1);
+      return beats * (korNadai || 4);
+    }
+    function korTarget() {
+      return korCycles * korCycleLen() - korEduppu;
+    }
+    function rebuildKorTala() {
+      korTalaCycle = buildTalaCycleFor(korTalaId, korJati);
+      const maxEd = Math.max(0, korCycleLen() - 1);
+      if (korEduppu > maxEd) korEduppu = maxEd;
+      if (korEdEl) {
+        korEdEl.max = String(maxEd);
+        if (parseInt(korEdEl.value, 10) !== korEduppu) korEdEl.value = String(korEduppu);
+      }
+    }
+    function syncKorChrome() {
+      if (korTalaEl) korTalaEl.value = korTalaId;
+      if (korJatiEl) {
+        korJatiEl.value = String(korJati);
+        korJatiEl.disabled = !SAPTA_ANGAS[korTalaId];
+      }
+      if (korNadaiEl) korNadaiEl.value = String(korNadai);
+      if (korCycEl) korCycEl.value = String(korCycles);
+      if (korEdEl) korEdEl.value = String(korEduppu);
+      if (korTypeEl) korTypeEl.value = korType;
+      if (korThomEl) {
+        korThomEl.classList.toggle('is-on', korThomOn);
+        korThomEl.setAttribute('aria-pressed', korThomOn ? 'true' : 'false');
+      }
+      if (korClickEl) {
+        korClickEl.classList.toggle('is-on', korClickOn);
+        korClickEl.setAttribute('aria-pressed', korClickOn ? 'true' : 'false');
+      }
+      if (korMathEl) {
+        korMathEl.textContent = '';
+        korMathEl.appendChild(document.createTextNode('Cycle '));
+        const b1 = document.createElement('b');
+        b1.textContent = String(korCycleLen());
+        korMathEl.appendChild(b1);
+        korMathEl.appendChild(document.createTextNode(' sub-beats · target '));
+        const b2 = document.createElement('b');
+        b2.textContent = String(korTarget());
+        korMathEl.appendChild(b2);
+      }
+    }
+    function cloneKorCells(cells) {
+      const src = Array.isArray(cells) ? cells : [];
+      const out = [];
+      for (let i = 0; i < src.length; i++) out.push({ hits: cloneHits(src[i] && src[i].hits) });
+      return out;
+    }
+    function cloneKorPhrase(rec) {
+      return {
+        name: (rec && rec.name && String(rec.name).trim()) || 'Untitled',
+        konnakol: (rec && rec.konnakol) ? String(rec.konnakol) : '',
+        cells: cloneKorCells(rec && rec.cells)
+      };
+    }
+    function phrasesOfPart(part) {
+      const list = loadPatStore();
+      const out = [];
+      for (let i = 0; i < list.length; i++) {
+        const rec = list[i];
+        if (!rec || rec.part !== part || !Array.isArray(rec.cells) || !rec.cells.length) continue;
+        out.push(rec);
+      }
+      return out;
+    }
+    function phrasesOfLen(list, n) {
+      const out = [];
+      for (let i = 0; i < list.length; i++) {
+        if (list[i].cells.length === n) out.push(list[i]);
+      }
+      return out;
+    }
+    function uniqueLens(list) {
+      const seen = {};
+      const out = [];
+      for (let i = 0; i < list.length; i++) {
+        const n = list[i].cells.length;
+        if (!seen[n]) { seen[n] = 1; out.push(n); }
+      }
+      out.sort(function (a, b) { return a - b; });
+      return out;
+    }
+    function loadKorStore() {
+      try {
+        const raw = JSON.parse(localStorage.getItem(MRID_KOR_LS) || '[]');
+        if (!Array.isArray(raw)) return [];
+        const out = [];
+        for (let i = 0; i < raw.length; i++) {
+          const rec = sanitizeKor(raw[i]);
+          if (rec) out.push(rec);
+        }
+        return out;
+      } catch (_) { return []; }
+    }
+    function saveKorStore(list) {
+      try { localStorage.setItem(MRID_KOR_LS, JSON.stringify(list)); } catch (_) {}
+    }
+    function sanitizeKor(raw) {
+      if (!raw || typeof raw !== 'object') return null;
+      const id = raw.id ? String(raw.id) : '';
+      if (!id) return null;
+      const tala = raw.tala && TALA_IDS[raw.tala] ? raw.tala : 'adi';
+      const jn = parseInt(raw.jati, 10);
+      const nn = parseInt(raw.nadai, 10);
+      const cyc = parseInt(raw.cycles, 10);
+      const ed = parseInt(raw.eduppu, 10);
+      const kind = raw.kind === 'muktaya' ? 'muktaya' : 'standard';
+      return {
+        id: id,
+        name: (raw.name && String(raw.name).trim()) || 'Untitled',
+        tala: tala,
+        jati: JATI_OK[jn] ? jn : 4,
+        nadai: NADAI_OK[nn] ? nn : 4,
+        cycles: (cyc >= 1 && cyc <= 8) ? cyc : 1,
+        eduppu: Number.isFinite(ed) && ed >= 0 ? ed : 0,
+        kind: kind,
+        thom: raw.thom !== false,
+        formula: raw.formula ? String(raw.formula) : '',
+        p: kind === 'standard' ? cloneKorPhrase(raw.p) : null,
+        u: cloneKorPhrase(raw.u),
+        k: kind === 'standard' ? Math.max(0, Math.min(8, parseInt(raw.k, 10) || 0)) : 0,
+        g: kind === 'muktaya' ? Math.max(0, parseInt(raw.g, 10) || 0) : 0
+      };
+    }
+    function renderKorLib() {
+      if (!libKor) return;
+      const list = loadKorStore();
+      libKor.textContent = '';
+      if (!list.length) {
+        const empty = document.createElement('div');
+        empty.className = 'maestro-mrid-lib-empty';
+        empty.textContent = 'Nothing saved yet';
+        libKor.appendChild(empty);
+        return;
+      }
+      for (let i = 0; i < list.length; i++) {
+        const rec = list[i];
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'maestro-mrid-lib-item';
+        btn.dataset.mridOpenKor = rec.id;
+        btn.textContent = rec.name;
+        libKor.appendChild(btn);
+      }
+    }
+    function applyKorSettings(rec) {
+      korTalaId = rec.tala && TALA_IDS[rec.tala] ? rec.tala : 'adi';
+      korJati = JATI_OK[rec.jati] ? rec.jati : 4;
+      korNadai = NADAI_OK[rec.nadai] ? rec.nadai : 4;
+      korCycles = (rec.cycles >= 1 && rec.cycles <= 8) ? rec.cycles : 1;
+      korType = rec.kind === 'muktaya' ? 'muktaya' : 'standard';
+      korThomOn = rec.thom !== false;
+      rebuildKorTala();
+      const maxEd = Math.max(0, korCycleLen() - 1);
+      const ed = parseInt(rec.eduppu, 10);
+      korEduppu = Number.isFinite(ed) ? Math.max(0, Math.min(maxEd, ed)) : 0;
+      syncKorChrome();
+    }
+    function korFormula(combo) {
+      if (combo.kind === 'muktaya') {
+        return '{' + combo.g + ' gap} + (' + combo.uLen + '+' + combo.uLen + '+' + combo.uLen + ') = ' + korTarget();
+      }
+      return '(' + combo.pLen + '+' + combo.uLen + '+' + combo.k + ') + (' + combo.pLen + '+' + combo.uLen + '+' + combo.k + ') + (' + combo.pLen + '+' + combo.uLen + ') = ' + korTarget();
+    }
+    function generateKorvai() {
+      stopKorvaiPlay();
+      korSaved = null;
+      korDelArm = '';
+      korPick = {};
+      const pList = phrasesOfPart('P');
+      const uList = phrasesOfPart('U');
+      const target = korTarget();
+      const missing = [];
+      if (korType === 'standard' && !pList.length) missing.push('Purvangam (P)');
+      if (!uList.length) missing.push('Uttarangam (U)');
+      korCombos = [];
+      if (missing.length) {
+        paintKorList('The Phrase Library has no ' + missing.join(' or ') + ' phrases.');
+        return;
+      }
+      if (korType === 'muktaya') {
+        const uLens = uniqueLens(uList);
+        for (let i = 0; i < uLens.length; i++) {
+          const uLen = uLens[i];
+          if (uLen * 3 > target) continue;
+          const g = target - uLen * 3;
+          if (g < 0) continue;
+          const row = { kind: 'muktaya', uLen: uLen, g: g, pLen: 0, k: 0 };
+          row.formula = korFormula(row);
+          korCombos.push(row);
+        }
+      } else {
+        const pLens = uniqueLens(pList);
+        const uLens = uniqueLens(uList);
+        for (let pi = 0; pi < pLens.length; pi++) {
+          for (let ui = 0; ui < uLens.length; ui++) {
+            for (let k = 0; k <= 8; k++) {
+              if (3 * pLens[pi] + 3 * uLens[ui] + 2 * k === target) {
+                const row = { kind: 'standard', pLen: pLens[pi], uLen: uLens[ui], k: k, g: 0 };
+                row.formula = korFormula(row);
+                korCombos.push(row);
+              }
+            }
+          }
+        }
+      }
+      if (!korCombos.length) {
+        paintKorList('No combination of available phrase lengths fits this tala, cycles and eduppu.');
+        return;
+      }
+      paintKorList('');
+    }
+    function pickPhrase(list, id) {
+      if (id) {
+        for (let i = 0; i < list.length; i++) if (list[i].id === id) return list[i];
+      }
+      return list[0] || null;
+    }
+    function korMetaEl(rec) {
+      const wrap = document.createElement('div');
+      wrap.className = 'maestro-mrid-kor-meta';
+      if (!rec) {
+        wrap.textContent = 'Missing phrase';
+        return wrap;
+      }
+      const n = document.createElement('div');
+      const b = document.createElement('b');
+      b.textContent = rec.name;
+      n.appendChild(b);
+      const k = document.createElement('div');
+      k.textContent = rec.konnakol ? ('Konnakol: ' + rec.konnakol) : 'Konnakol: -';
+      const s = document.createElement('div');
+      s.textContent = 'Strokes: ' + phraseStrokeText(rec);
+      wrap.appendChild(n);
+      wrap.appendChild(k);
+      wrap.appendChild(s);
+      return wrap;
+    }
+    function fillPhraseSelect(sel, list, chosenId) {
+      sel.textContent = '';
+      for (let i = 0; i < list.length; i++) {
+        const opt = document.createElement('option');
+        opt.value = list[i].id;
+        opt.textContent = list[i].name || 'Untitled';
+        sel.appendChild(opt);
+      }
+      if (chosenId) sel.value = chosenId;
+    }
+    function paintKorList(msg) {
+      if (!korListEl) return;
+      korListEl.textContent = '';
+      if (msg) {
+        const empty = document.createElement('div');
+        empty.className = 'maestro-mrid-lib-empty';
+        empty.textContent = msg;
+        korListEl.appendChild(empty);
+        return;
+      }
+      if (korSaved) {
+        paintKorSavedCard(korSaved);
+        return;
+      }
+      const pAll = phrasesOfPart('P');
+      const uAll = phrasesOfPart('U');
+      const groups = [];
+      const gmap = {};
+      for (let i = 0; i < korCombos.length; i++) {
+        const uLen = korCombos[i].uLen;
+        if (gmap[uLen] == null) {
+          gmap[uLen] = groups.length;
+          groups.push({ uLen: uLen, idxs: [] });
+        }
+        groups[gmap[uLen]].idxs.push(i);
+      }
+      groups.sort(function (a, b) { return a.uLen - b.uLen; });
+      for (let g = 0; g < groups.length; g++) {
+        const box = document.createElement('div');
+        box.className = 'maestro-mrid-kor-g';
+        const gh = document.createElement('div');
+        gh.className = 'maestro-mrid-kor-gh';
+        gh.textContent = 'U length ' + groups[g].uLen;
+        box.appendChild(gh);
+        for (let n = 0; n < groups[g].idxs.length; n++) {
+          const idx = groups[g].idxs[n];
+          box.appendChild(paintKorComboCard(idx, pAll, uAll));
+        }
+        korListEl.appendChild(box);
+      }
+    }
+    function paintKorComboCard(idx, pAll, uAll) {
+      const combo = korCombos[idx];
+      const card = document.createElement('div');
+      card.className = 'maestro-mrid-kor-card';
+      card.dataset.korIdx = String(idx);
+      const form = document.createElement('div');
+      form.className = 'maestro-mrid-kor-form';
+      form.textContent = combo.formula || korFormula(combo);
+      card.appendChild(form);
+      const ph = document.createElement('div');
+      ph.className = 'maestro-mrid-kor-ph';
+      const pick = korPick[idx] || (korPick[idx] = {});
+      if (combo.kind === 'standard') {
+        const pOpts = phrasesOfLen(pAll, combo.pLen);
+        if (pOpts.length > 1) {
+          const lab = document.createElement('label');
+          lab.textContent = 'P phrase';
+          const sel = document.createElement('select');
+          sel.dataset.korP = String(idx);
+          fillPhraseSelect(sel, pOpts, pick.p);
+          pick.p = sel.value;
+          lab.appendChild(sel);
+          ph.appendChild(lab);
+        } else if (pOpts[0]) {
+          pick.p = pOpts[0].id;
+        }
+        const pRec = pickPhrase(pOpts, pick.p);
+        ph.appendChild(korMetaEl(pRec));
+      }
+      const uOpts = phrasesOfLen(uAll, combo.uLen);
+      if (uOpts.length > 1) {
+        const lab = document.createElement('label');
+        lab.textContent = 'U phrase';
+        const sel = document.createElement('select');
+        sel.dataset.korU = String(idx);
+        fillPhraseSelect(sel, uOpts, pick.u);
+        pick.u = sel.value;
+        lab.appendChild(sel);
+        ph.appendChild(lab);
+      } else if (uOpts[0]) {
+        pick.u = uOpts[0].id;
+      }
+      const uRec = pickPhrase(uOpts, pick.u);
+      ph.appendChild(korMetaEl(uRec));
+      card.appendChild(ph);
+      const acts = document.createElement('div');
+      acts.className = 'maestro-mrid-kor-acts';
+      const play = document.createElement('button');
+      play.type = 'button';
+      play.className = 'is-play' + (korOn && korPlayKey === 'g' + idx ? ' is-on' : '');
+      play.dataset.korPlay = String(idx);
+      play.textContent = (korOn && korPlayKey === 'g' + idx) ? 'Stop' : 'Play';
+      const save = document.createElement('button');
+      save.type = 'button';
+      save.dataset.korSave = String(idx);
+      save.textContent = 'Save';
+      acts.appendChild(play);
+      acts.appendChild(save);
+      card.appendChild(acts);
+      return card;
+    }
+    function paintKorSavedCard(rec) {
+      const card = document.createElement('div');
+      card.className = 'maestro-mrid-kor-card';
+      const form = document.createElement('div');
+      form.className = 'maestro-mrid-kor-form';
+      form.textContent = rec.formula || rec.name;
+      card.appendChild(form);
+      const ph = document.createElement('div');
+      ph.className = 'maestro-mrid-kor-ph';
+      if (rec.kind !== 'muktaya' && rec.p) ph.appendChild(korMetaEl(rec.p));
+      if (rec.u) ph.appendChild(korMetaEl(rec.u));
+      card.appendChild(ph);
+      const acts = document.createElement('div');
+      acts.className = 'maestro-mrid-kor-acts';
+      const play = document.createElement('button');
+      play.type = 'button';
+      play.className = 'is-play' + (korOn && korPlayKey === 's' + rec.id ? ' is-on' : '');
+      play.dataset.korPlaySaved = rec.id;
+      play.textContent = (korOn && korPlayKey === 's' + rec.id) ? 'Stop' : 'Play';
+      const del = document.createElement('button');
+      del.type = 'button';
+      del.dataset.korDel = rec.id;
+      del.textContent = korDelArm === rec.id ? 'Confirm' : 'Delete';
+      if (korDelArm === rec.id) del.classList.add('is-warn');
+      acts.appendChild(play);
+      acts.appendChild(del);
+      card.appendChild(acts);
+      korListEl.appendChild(card);
+    }
+    function resolvedCombo(idx) {
+      const combo = korCombos[idx];
+      if (!combo) return null;
+      const pick = korPick[idx] || {};
+      const pRec = combo.kind === 'standard' ? pickPhrase(phrasesOfLen(phrasesOfPart('P'), combo.pLen), pick.p) : null;
+      const uRec = pickPhrase(phrasesOfLen(phrasesOfPart('U'), combo.uLen), pick.u);
+      if (combo.kind === 'standard' && !pRec) return null;
+      if (!uRec) return null;
+      return {
+        kind: combo.kind,
+        pLen: combo.pLen,
+        uLen: combo.uLen,
+        k: combo.k,
+        g: combo.g,
+        p: pRec ? cloneKorPhrase(pRec) : null,
+        u: cloneKorPhrase(uRec)
+      };
+    }
+    function korCellsFromParts(kind, pPh, uPh, k, g) {
+      const cells = [];
+      for (let i = 0; i < korEduppu; i++) cells.push({ hits: [] });
+      function addPhrase(ph) {
+        const src = (ph && ph.cells) || [];
+        for (let i = 0; i < src.length; i++) cells.push({ hits: cloneHits(src[i] && src[i].hits) });
+      }
+      function addGap(n) {
+        for (let i = 0; i < n; i++) cells.push({ hits: [] });
+      }
+      if (kind === 'muktaya') {
+        addGap(g);
+        addPhrase(uPh);
+        addPhrase(uPh);
+        addPhrase(uPh);
+      } else {
+        addPhrase(pPh); addPhrase(uPh); addGap(k);
+        addPhrase(pPh); addPhrase(uPh); addGap(k);
+        addPhrase(pPh); addPhrase(uPh);
+      }
+      return cells;
+    }
+    function clearKorUiTimers() {
+      for (let i = 0; i < korUiTimers.length; i++) clearTimeout(korUiTimers[i]);
+      korUiTimers = [];
+    }
+    function syncKorPlayBtns() {
+      if (!korListEl) return;
+      const plays = korListEl.querySelectorAll('[data-kor-play], [data-kor-play-saved]');
+      for (let i = 0; i < plays.length; i++) {
+        const el = plays[i];
+        const key = el.getAttribute('data-kor-play-saved')
+          ? ('s' + el.getAttribute('data-kor-play-saved'))
+          : ('g' + el.getAttribute('data-kor-play'));
+        const on = korOn && korPlayKey === key;
+        el.textContent = on ? 'Stop' : 'Play';
+        el.classList.toggle('is-on', on);
+      }
+    }
+    function stopKorvaiPlay() {
+      korOn = false;
+      korPlayKey = '';
+      korThomWhen = null;
+      if (korTimer) { clearInterval(korTimer); korTimer = 0; }
+      clearKorUiTimers();
+      korQi = 0;
+      korQueue = [];
+      syncKorPlayBtns();
+    }
+    function scheduleKorClick(ctx, when, beatIdx, isSub) {
+      const b = korTalaCycle[beatIdx] || { kind: 'clap' };
+      const accent = !isSub && beatIdx === 0;
+      const soft = isSub || b.kind !== 'clap';
+      const lvl = pulseLevel(beatIdx, b.kind, isSub);
+      if (metroSound === 'digital') {
+        scheduleClick(ctx, when, accent, soft, isSub ? volMetro * 0.35 : volMetro);
+      } else if (metroSound === 'claps') {
+        scheduleClapBurst(ctx, when, lvl);
+      } else {
+        const piece = (!isSub && beatIdx === 0) ? 'thom' : (!isSub && b.kind === 'clap' ? 'na' : 'ki');
+        scheduleMridPiece(ctx, piece, when, lvl);
+      }
+    }
+    function scheduleKorCell(ctx, when, cell) {
+      const hits = (cell && cell.hits) || [];
+      const kit = mridKit();
+      for (let i = 0; i < hits.length; i++) {
+        const h = hits[i];
+        if (!h || !h.id || h.id === '-') continue;
+        ensureDrumPiece(kit, h.id);
+        playMridStroke(ctx, h.id, when, volMrid * (h.lv || 1));
+      }
+    }
+    function korTick() {
+      if (!korOn) return;
+      const ctx = ensureAudioCtx();
+      const horizon = ctx.currentTime + 0.12;
+      const nBeats = korTalaCycle.length || 1;
+      const nNadai = korNadai || 4;
+      const pulseStep = (60 / bpm) / nNadai;
+      if (korClickOn) {
+        while (nextKorClickWhen < horizon) {
+          scheduleKorClick(ctx, nextKorClickWhen, nextKorClickBeat, nextKorClickSub > 0);
+          nextKorClickSub++;
+          if (nextKorClickSub >= nNadai) {
+            nextKorClickSub = 0;
+            nextKorClickBeat = (nextKorClickBeat + 1) % nBeats;
+          }
+          nextKorClickWhen += pulseStep;
+        }
+      }
+      while (nextKorWhen < horizon) {
+        if (korQi >= korQueue.length) {
+          if (korThomOn && korThomWhen == null) {
+            korThomWhen = nextKorWhen;
+            scheduleMridPiece(ctx, 'thom', korThomWhen, volMrid);
+            const endWhen = korThomWhen;
+            const id = setTimeout(function () { stopKorvaiPlay(); }, Math.max(0, (endWhen - ctx.currentTime) * 1000 + 20));
+            korUiTimers.push(id);
+          } else if (!korThomOn) {
+            const endWhen = nextKorWhen;
+            const id = setTimeout(function () { stopKorvaiPlay(); }, Math.max(0, (endWhen - ctx.currentTime) * 1000 + 20));
+            korUiTimers.push(id);
+          }
+          break;
+        }
+        scheduleKorCell(ctx, nextKorWhen, korQueue[korQi]);
+        korQi++;
+        nextKorWhen += pulseStep;
+      }
+    }
+    function startKorPlay(key, cells) {
+      if (korOn && korPlayKey === key) { stopKorvaiPlay(); return; }
+      if (!cells || !cells.length) return;
+      stopLivePad();
+      stopPatPlay();
+      stopPhrasePlay();
+      stopSeqPlay();
+      stopTaal();
+      stopKorvaiPlay();
+      rebuildKorTala();
+      korQueue = cells;
+      const ctx = ensureAudioCtx();
+      if (ctx.state === 'suspended') ctx.resume().catch(function () {});
+      ensureAudioBus(ctx);
+      preloadMridStrokes();
+      clearKorUiTimers();
+      korOn = true;
+      korPlayKey = key;
+      korQi = 0;
+      korThomWhen = null;
+      nextKorWhen = ctx.currentTime + 0.04;
+      nextKorClickWhen = nextKorWhen;
+      nextKorClickBeat = 0;
+      nextKorClickSub = 0;
+      if (korTimer) clearInterval(korTimer);
+      korTimer = setInterval(korTick, 25);
+      syncKorPlayBtns();
+      korTick();
+    }
+    function playKorCombo(idx) {
+      const rec = resolvedCombo(idx);
+      if (!rec) return;
+      startKorPlay('g' + idx, korCellsFromParts(rec.kind, rec.p, rec.u, rec.k, rec.g));
+    }
+    function playKorSaved(rec) {
+      if (!rec) return;
+      startKorPlay('s' + rec.id, korCellsFromParts(rec.kind, rec.p, rec.u, rec.k, rec.g));
+    }
+    function saveKorCombo(idx) {
+      const rec = resolvedCombo(idx);
+      if (!rec) return;
+      const formula = (korCombos[idx] && korCombos[idx].formula) || korFormula(korCombos[idx]);
+      const item = {
+        id: 'k' + Date.now(),
+        name: formula,
+        tala: korTalaId,
+        jati: korJati,
+        nadai: korNadai,
+        cycles: korCycles,
+        eduppu: korEduppu,
+        kind: rec.kind,
+        thom: korThomOn,
+        formula: formula,
+        p: rec.p,
+        u: rec.u,
+        k: rec.k,
+        g: rec.g
+      };
+      const list = loadKorStore();
+      list.push(item);
+      saveKorStore(list);
+      renderKorLib();
+    }
+    function deleteKor(id) {
+      saveKorStore(loadKorStore().filter(function (p) { return p.id !== id; }));
+      korDelArm = '';
+      if (korSaved && korSaved.id === id) {
+        korSaved = null;
+        korCombos = [];
+        paintKorList('Deleted.');
+      }
+      renderKorLib();
+    }
+    function openKorSaved(id) {
+      const list = loadKorStore();
+      let rec = null;
+      for (let i = 0; i < list.length; i++) if (list[i].id === id) rec = list[i];
+      if (!rec) return;
+      applyKorSettings(rec);
+      korSaved = rec;
+      korCombos = [];
+      showKorvai();
+      paintKorList('');
+    }
+    function showKorvai() {
+      stopPatPlay();
+      stopPhrasePlay();
+      stopLivePad();
+      stopSeqPlay();
+      stopTaal();
+      stopKorvaiPlay();
+      home.hidden = true;
+      pads.hidden = true;
+      talaScr.hidden = true;
+      patScr.hidden = true;
+      liveScr.hidden = true;
+      seqScr.hidden = true;
+      phraseScr.hidden = true;
+      korScr.hidden = false;
+      rebuildKorTala();
+      syncKorChrome();
+    }
+    function bindKorSettings() {
+      if (korTalaEl) korTalaEl.addEventListener('change', function () {
+        const v = korTalaEl.value;
+        if (!TALA_IDS[v]) return;
+        korTalaId = v;
+        rebuildKorTala();
+        syncKorChrome();
+      });
+      if (korJatiEl) korJatiEl.addEventListener('change', function () {
+        const n = parseInt(korJatiEl.value, 10);
+        if (!JATI_OK[n]) return;
+        korJati = n;
+        rebuildKorTala();
+        syncKorChrome();
+      });
+      if (korNadaiEl) korNadaiEl.addEventListener('change', function () {
+        const n = parseInt(korNadaiEl.value, 10);
+        if (!NADAI_OK[n]) return;
+        korNadai = n;
+        rebuildKorTala();
+        syncKorChrome();
+      });
+      if (korCycEl) korCycEl.addEventListener('change', function () {
+        const n = parseInt(korCycEl.value, 10);
+        if (n >= 1 && n <= 8) korCycles = n;
+        syncKorChrome();
+      });
+      if (korEdEl) korEdEl.addEventListener('change', function () {
+        const n = parseInt(korEdEl.value, 10);
+        const maxEd = Math.max(0, korCycleLen() - 1);
+        korEduppu = Number.isFinite(n) ? Math.max(0, Math.min(maxEd, n)) : 0;
+        syncKorChrome();
+      });
+      if (korTypeEl) korTypeEl.addEventListener('change', function () {
+        korType = korTypeEl.value === 'muktaya' ? 'muktaya' : 'standard';
+      });
+      if (korThomEl) korThomEl.addEventListener('click', function () {
+        korThomOn = !korThomOn;
+        syncKorChrome();
+      });
+      if (korClickEl) korClickEl.addEventListener('click', function () {
+        korClickOn = !korClickOn;
+        if (korClickOn && korOn) {
+          const ctx = ensureAudioCtx();
+          nextKorClickWhen = ctx.currentTime;
+          nextKorClickBeat = 0;
+          nextKorClickSub = 0;
+        }
+        syncKorChrome();
+      });
+      if ($('maestro-mrid-kor-go')) $('maestro-mrid-kor-go').addEventListener('click', function () { generateKorvai(); });
+      if ($('maestro-mrid-kor-stop')) $('maestro-mrid-kor-stop').addEventListener('click', function () { stopKorvaiPlay(); });
+      if (korListEl) {
+        korListEl.addEventListener('change', function (e) {
+          const psel = e.target.closest('[data-kor-p]');
+          const usel = e.target.closest('[data-kor-u]');
+          if (psel) {
+            const idx = parseInt(psel.getAttribute('data-kor-p'), 10);
+            if (!korPick[idx]) korPick[idx] = {};
+            korPick[idx].p = psel.value;
+            paintKorList('');
+          }
+          if (usel) {
+            const idx = parseInt(usel.getAttribute('data-kor-u'), 10);
+            if (!korPick[idx]) korPick[idx] = {};
+            korPick[idx].u = usel.value;
+            paintKorList('');
+          }
+        });
+      }
+    }
+    bindKorSettings();
     liveStore = loadLiveStore();
     livePage = 'adi';
     liveNadai = livePageRec().nadai;
@@ -30850,6 +31595,7 @@
     fillPatCells(32);
     renderPatLib();
     renderSeqLib();
+    renderKorLib();
     rebuildSeqTala();
     host.addEventListener('click', function (e) {
       const tool = e.target.closest('[data-mrid-tool]');
@@ -30858,6 +31604,7 @@
       if (tool && tool.getAttribute('data-mrid-tool') === 'tala') { showTala(); return; }
       if (tool && tool.getAttribute('data-mrid-tool') === 'pat') { showPat(); return; }
       if (tool && tool.getAttribute('data-mrid-tool') === 'seq') { showSeq(); return; }
+      if (tool && tool.getAttribute('data-mrid-tool') === 'korvai') { showKorvai(); return; }
       if (e.target.closest('#maestro-mrid-phrase-back')) { stopPhrasePlay(); showPat(); return; }
       if (e.target.closest('#maestro-mrid-phrase-lib')) { showPhraseLib(); return; }
       const ptab = e.target.closest('[data-mrid-phrase-tab]');
@@ -30898,7 +31645,26 @@
         else { phraseDelArm = id; paintPhraseLib(); }
         return;
       }
-      if (e.target.closest('#maestro-mrid-back') || e.target.closest('#maestro-mrid-tala-back') || e.target.closest('#maestro-mrid-pat-back') || e.target.closest('#maestro-mrid-live-back') || e.target.closest('#maestro-mrid-seq-back')) { showHome(); return; }
+      if (e.target.closest('#maestro-mrid-back') || e.target.closest('#maestro-mrid-tala-back') || e.target.closest('#maestro-mrid-pat-back') || e.target.closest('#maestro-mrid-live-back') || e.target.closest('#maestro-mrid-seq-back') || e.target.closest('#maestro-mrid-kor-back')) { showHome(); return; }
+      const korPlayBtn = e.target.closest('[data-kor-play]');
+      if (korPlayBtn) { playKorCombo(parseInt(korPlayBtn.getAttribute('data-kor-play'), 10)); return; }
+      const korPlaySaved = e.target.closest('[data-kor-play-saved]');
+      if (korPlaySaved) {
+        const kid = korPlaySaved.getAttribute('data-kor-play-saved');
+        if (korSaved && korSaved.id === kid) playKorSaved(korSaved);
+        return;
+      }
+      const korSaveBtn = e.target.closest('[data-kor-save]');
+      if (korSaveBtn) { saveKorCombo(parseInt(korSaveBtn.getAttribute('data-kor-save'), 10)); return; }
+      const korDelBtn = e.target.closest('[data-kor-del]');
+      if (korDelBtn) {
+        const kid = korDelBtn.getAttribute('data-kor-del');
+        if (korDelArm === kid) deleteKor(kid);
+        else { korDelArm = kid; paintKorList(''); }
+        return;
+      }
+      const openKor = e.target.closest('[data-mrid-open-kor]');
+      if (openKor) { openKorSaved(openKor.getAttribute('data-mrid-open-kor')); return; }
       if (e.target.closest('#maestro-mrid-live-stop')) { stopLivePad(); return; }
       const lpad = e.target.closest('[data-mrid-lpad]');
       if (lpad) {
@@ -31129,7 +31895,7 @@
       }, { threshold: 0 }).observe(host);
     }
     setInterval(function () {
-      if (!mridOnScreen() && (taalOn || shrutiOn || patOn || phraseOn || liveOn || seqOn)) stopMridLive();
+      if (!mridOnScreen() && (taalOn || shrutiOn || patOn || phraseOn || liveOn || seqOn || korOn)) stopMridLive();
     }, 400);
     onJamClass();
   })();

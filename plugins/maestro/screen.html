@@ -2289,13 +2289,13 @@
     margin: 4px 0;
   }
   .maestro-mrid-volrow input { width: 100%; accent-color: #a5b4fc; cursor: pointer; }
-  .maestro-mrid-home, .maestro-mrid-pads, .maestro-mrid-tala, .maestro-mrid-pat, .maestro-mrid-live, .maestro-mrid-seq, .maestro-mrid-phrase {
+  .maestro-mrid-home, .maestro-mrid-pads, .maestro-mrid-tala, .maestro-mrid-pat, .maestro-mrid-live, .maestro-mrid-seq, .maestro-mrid-phrase, .maestro-mrid-korvai {
     flex: 1;
     min-height: 0;
     display: flex;
     flex-direction: column;
   }
-  .maestro-mrid-home[hidden], .maestro-mrid-pads[hidden], .maestro-mrid-tala[hidden], .maestro-mrid-pat[hidden], .maestro-mrid-live[hidden], .maestro-mrid-seq[hidden], .maestro-mrid-phrase[hidden] { display: none; }
+  .maestro-mrid-home[hidden], .maestro-mrid-pads[hidden], .maestro-mrid-tala[hidden], .maestro-mrid-pat[hidden], .maestro-mrid-live[hidden], .maestro-mrid-seq[hidden], .maestro-mrid-phrase[hidden], .maestro-mrid-korvai[hidden] { display: none; }
   .maestro-mrid-title {
     margin: 0 0 6px;
     font-size: 20px;
@@ -3132,6 +3132,123 @@
     margin: 0 0 4px;
     cursor: pointer;
   }
+  .maestro-mrid-korvai .maestro-mrid-title { margin: 0; font-size: 16px; }
+  .maestro-mrid-korvai .maestro-mrid-padbar { margin-bottom: 4px; gap: 8px; }
+  .maestro-mrid-kor-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 8px;
+    flex: 0 0 auto;
+    margin: 0 0 6px;
+  }
+  .maestro-mrid-kor-row label {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 11px;
+    font-weight: 800;
+    color: #e0e7ff;
+  }
+  .maestro-mrid-kor-row select, .maestro-mrid-kor-row input[type="number"] {
+    border: 0;
+    border-radius: 8px;
+    background: #312e81;
+    color: #ffffff;
+    font-weight: 800;
+    font-size: 12px;
+    padding: 5px 6px;
+  }
+  .maestro-mrid-kor-row button {
+    border: 0;
+    border-radius: 8px;
+    background: #4338ca;
+    color: #ffffff;
+    font-weight: 800;
+    font-size: 12px;
+    padding: 6px 10px;
+    cursor: pointer;
+  }
+  .maestro-mrid-kor-row button.is-on { box-shadow: 0 0 0 2px #ffffff; filter: brightness(1.12); }
+  .maestro-mrid-kor-go { background: #059669 !important; }
+  .maestro-mrid-kor-stop { background: #e11d48 !important; }
+  .maestro-mrid-kor-math {
+    flex: 0 0 auto;
+    font-size: 12px;
+    font-weight: 800;
+    color: #fde68a;
+    margin: 0 0 4px;
+  }
+  .maestro-mrid-kor-math b { color: #ffffff; }
+  .maestro-mrid-kor-list {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+  }
+  .maestro-mrid-kor-g { margin: 0 0 8px; }
+  .maestro-mrid-kor-gh {
+    background: #db2777;
+    border-radius: 8px;
+    padding: 4px 8px;
+    font-size: 12px;
+    font-weight: 800;
+  }
+  .maestro-mrid-kor-g:nth-child(2n) .maestro-mrid-kor-gh { background: #0284c7; }
+  .maestro-mrid-kor-g:nth-child(3n) .maestro-mrid-kor-gh { background: #0d9488; }
+  .maestro-mrid-kor-g:nth-child(4n) .maestro-mrid-kor-gh { background: #d97706; }
+  .maestro-mrid-kor-card {
+    background: rgba(0,0,0,0.22);
+    border-radius: 10px;
+    padding: 8px;
+    margin: 6px 0 0;
+  }
+  .maestro-mrid-kor-form {
+    font-size: 13px;
+    font-weight: 800;
+    color: #fde68a;
+    margin: 0 0 6px;
+  }
+  .maestro-mrid-kor-ph {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 12px;
+    margin: 0 0 6px;
+  }
+  .maestro-mrid-kor-ph label {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    font-size: 10px;
+    font-weight: 800;
+    color: #c7d2fe;
+    min-width: 160px;
+    flex: 1;
+  }
+  .maestro-mrid-kor-ph select {
+    border: 0;
+    border-radius: 8px;
+    background: #312e81;
+    color: #ffffff;
+    font-weight: 800;
+    font-size: 11px;
+    padding: 4px 6px;
+  }
+  .maestro-mrid-kor-meta { font-size: 11px; font-weight: 700; color: #e0e7ff; line-height: 1.35; }
+  .maestro-mrid-kor-meta b { color: #fde68a; }
+  .maestro-mrid-kor-acts { display: flex; gap: 4px; margin-top: 6px; }
+  .maestro-mrid-kor-acts button {
+    border: 0;
+    border-radius: 8px;
+    background: #4338ca;
+    color: #ffffff;
+    font-weight: 800;
+    font-size: 12px;
+    padding: 6px 10px;
+    cursor: pointer;
+  }
+  .maestro-mrid-kor-acts button.is-play { background: #059669; }
+  .maestro-mrid-kor-acts button.is-play.is-on { background: #e11d48; }
+  .maestro-mrid-kor-acts button.is-warn { background: #e11d48; }
 </style>
 
 <div id="maestro-root" class="maestro-root">
@@ -4912,10 +5029,9 @@
             <svg viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" aria-hidden="true"><path d="M5 7h10M5 12h14M5 17h8"/></svg>
             Sequence Editor
           </button>
-          <button type="button" class="maestro-mrid-card is-soon" style="background:#e11d48">
+          <button type="button" class="maestro-mrid-card" data-mrid-tool="korvai" style="background:#e11d48">
             <svg viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" aria-hidden="true"><path d="M12 4l2.4 5 5.6.8-4 4 1 5.6L12 17l-5 2.4 1-5.6-4-4 5.6-.8z"/></svg>
             Korvai Generator
-            <span class="maestro-mrid-soon">Coming next</span>
           </button>
         </div>
         <aside class="maestro-mrid-lib" id="maestro-mrid-lib">
@@ -4934,7 +5050,7 @@
           </div>
           <div class="maestro-mrid-lib-group">
             <div class="maestro-mrid-lib-h">Generated Korvai</div>
-            <div class="maestro-mrid-lib-empty">Nothing saved yet</div>
+            <div id="maestro-mrid-lib-korvai"><div class="maestro-mrid-lib-empty">Nothing saved yet</div></div>
           </div>
         </aside>
         </div>
@@ -5255,6 +5371,78 @@
           <div class="maestro-mrid-seq-pick-h" id="maestro-mrid-seq-pick-h">Choose</div>
           <div id="maestro-mrid-seq-pick-list"></div>
         </div>
+      </div>
+      <div class="maestro-mrid-korvai" id="maestro-mrid-korvai" hidden>
+        <div class="maestro-mrid-padbar">
+          <button type="button" class="maestro-mrid-back" id="maestro-mrid-kor-back">Back</button>
+          <div class="maestro-mrid-title">Korvai Generator</div>
+        </div>
+        <div class="maestro-mrid-kor-row">
+          <label>Tala
+            <select id="maestro-mrid-kor-tala" aria-label="Korvai tala">
+              <optgroup label="Common">
+                <option value="adi" selected>Adi</option>
+                <option value="rupaka">Rupaka</option>
+                <option value="misra_chapu">Misra Chapu</option>
+                <option value="khanda_chapu">Khanda Chapu</option>
+              </optgroup>
+              <optgroup label="Sapta Talas">
+                <option value="dhruva">Dhruva</option>
+                <option value="matya">Matya</option>
+                <option value="sapta_rupaka">Rupaka</option>
+                <option value="jhampa">Jhampa</option>
+                <option value="triputa">Triputa</option>
+                <option value="ata">Ata</option>
+                <option value="eka">Eka</option>
+              </optgroup>
+            </select>
+          </label>
+          <label>Jati
+            <select id="maestro-mrid-kor-jati" aria-label="Korvai jati" disabled>
+              <option value="3">Tisra 3</option>
+              <option value="4" selected>Chatusra 4</option>
+              <option value="5">Khanda 5</option>
+              <option value="7">Misra 7</option>
+              <option value="9">Sankeerna 9</option>
+            </select>
+          </label>
+          <label>Nadai
+            <select id="maestro-mrid-kor-nadai" aria-label="Korvai nadai">
+              <option value="3">3</option>
+              <option value="4" selected>4</option>
+              <option value="5">5</option>
+              <option value="7">7</option>
+              <option value="9">9</option>
+            </select>
+          </label>
+          <label>Cycles
+            <select id="maestro-mrid-kor-cyc" aria-label="Korvai cycles">
+              <option value="1" selected>1</option>
+              <option value="2">2</option>
+              <option value="3">3</option>
+              <option value="4">4</option>
+              <option value="5">5</option>
+              <option value="6">6</option>
+              <option value="7">7</option>
+              <option value="8">8</option>
+            </select>
+          </label>
+          <label>Eduppu
+            <input type="number" id="maestro-mrid-kor-eduppu" min="0" step="1" value="0" aria-label="Eduppu">
+          </label>
+          <label>Type
+            <select id="maestro-mrid-kor-type" aria-label="Korvai type">
+              <option value="standard" selected>Standard</option>
+              <option value="muktaya">Simple Muktaya</option>
+            </select>
+          </label>
+          <button type="button" class="is-on" id="maestro-mrid-kor-thom" aria-pressed="true">Thom on samam</button>
+          <button type="button" class="is-on" id="maestro-mrid-kor-click" aria-pressed="true">Tala click</button>
+          <button type="button" class="maestro-mrid-kor-go" id="maestro-mrid-kor-go">Generate</button>
+          <button type="button" class="maestro-mrid-kor-stop" id="maestro-mrid-kor-stop">Stop</button>
+        </div>
+        <div class="maestro-mrid-kor-math" id="maestro-mrid-kor-math">Cycle <b>32</b> sub-beats · target <b>32</b></div>
+        <div class="maestro-mrid-kor-list" id="maestro-mrid-kor-list"></div>
       </div>
     </div>
   </section>
