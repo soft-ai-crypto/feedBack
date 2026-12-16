@@ -2432,6 +2432,8 @@
     padding: 8px 16px;
     cursor: pointer;
   }
+  .maestro-mrid-beat .maestro-mrid-back { flex: 0 0 auto; padding: 6px 14px; font-size: 13px; }
+  .maestro-mrid-beat .maestro-mrid-back[hidden] { display: none; }
   .maestro-mrid-grid {
     flex: 1;
     min-height: 0;
@@ -2566,18 +2568,20 @@
   .maestro-mrid-tala-dots { display: flex; flex-wrap: wrap; gap: 6px 8px; justify-content: center; max-width: 100%; }
   .maestro-mrid-tala-dots .maestro-mrid-dot { width: 10px; height: 10px; }
   .maestro-mrid-tala-dots .maestro-mrid-dot-group { gap: 4px; padding-right: 8px; }
+  .maestro-mrid-pat { overflow: hidden; min-height: 0; }
   .maestro-mrid-pat .maestro-mrid-title { margin: 0; font-size: 16px; }
-  .maestro-mrid-pat .maestro-mrid-padbar { margin-bottom: 4px; gap: 10px; }
+  .maestro-mrid-pat .maestro-mrid-padbar { margin-bottom: 4px; gap: 10px; flex: 0 0 auto; }
   .maestro-mrid-pat-ctrl {
     display: flex;
     align-items: center;
     flex-wrap: wrap;
     gap: 6px;
-    margin-bottom: 4px;
+    margin-bottom: 0;
     flex: 0 0 auto;
     font-size: 11px;
     font-weight: 800;
     color: #fde68a;
+    position: relative;
   }
   .maestro-mrid-pat-ctrl button {
     border: 0;
@@ -2590,18 +2594,8 @@
     cursor: pointer;
   }
   .maestro-mrid-pat-ctrl button.is-on { box-shadow: 0 0 0 2px #ffffff; filter: brightness(1.12); }
-  .maestro-mrid-pat-ctrl input[type="number"] {
-    width: 52px;
-    font: inherit;
-    font-weight: 800;
-    color: #ffffff;
-    background: #312e81;
-    border: 0;
-    border-radius: 8px;
-    padding: 4px 6px;
-    text-align: center;
-  }
   .maestro-mrid-pat-play { background: #059669 !important; min-width: 56px; }
+  .maestro-mrid-pat-stop { background: #e11d48 !important; min-width: 56px; }
   .maestro-mrid-phrase-open {
     margin-left: auto;
     border: 0;
@@ -2613,22 +2607,96 @@
     padding: 5px 10px;
     cursor: pointer;
   }
-  .maestro-mrid-pat-play.is-on { background: #e11d48 !important; }
+  .maestro-mrid-pat .maestro-mrid-phrase-open { margin-left: 0; width: 100%; }
+  .maestro-mrid-pat-play.is-on { box-shadow: 0 0 0 2px #ffffff; filter: brightness(1.12); }
   .maestro-mrid-pat-body {
-    flex: 1;
+    flex: 1 1 auto;
     min-height: 0;
     display: flex;
+    flex-wrap: wrap;
     gap: 8px;
+    align-items: stretch;
+    align-content: stretch;
   }
-  .maestro-mrid-pat-left {
-    flex: 1;
-    min-width: 0;
+  .maestro-mrid-pat-left, .maestro-mrid-pat-right {
+    flex: 1 1 calc(50% - 4px);
+    min-width: min(100%, 280px);
+    max-width: 100%;
     min-height: 0;
     display: flex;
     flex-direction: column;
-    gap: 4px;
+    gap: 6px;
+    position: relative;
   }
-  .maestro-mrid-pat-tools { display: flex; flex-wrap: wrap; gap: 4px; flex: 0 0 auto; }
+  .maestro-mrid-pat-setup {
+    margin-left: 0;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    text-align: left;
+    line-height: 1.15;
+    padding: 4px 8px !important;
+  }
+  .maestro-mrid-pat-setup-copy { display: flex; flex-direction: column; gap: 1px; }
+  .maestro-mrid-pat-setup-panel {
+    position: absolute;
+    top: 36px;
+    right: 0;
+    z-index: 6;
+    background: #312e81;
+    border-radius: 12px;
+    padding: 10px;
+    min-width: 210px;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    font-size: 11px;
+    font-weight: 800;
+    color: #fde68a;
+  }
+  .maestro-mrid-pat-setup-panel[hidden] { display: none; }
+  .maestro-mrid-pat-setup-h { font-size: 12px; color: #ffffff; }
+  .maestro-mrid-pat-setup-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .maestro-mrid-pat-setup-row span { flex: 1; min-width: 0; }
+  .maestro-mrid-pat-setup-row em {
+    font-style: normal;
+    min-width: 28px;
+    text-align: center;
+    color: #ffffff;
+  }
+  .maestro-mrid-pat-level {
+    flex: 0 0 auto;
+    width: auto;
+    max-width: 88px;
+    font: inherit;
+    font-weight: 800;
+    font-size: 11px;
+    color: #ffffff;
+    background: #312e81;
+    border: 0;
+    border-radius: 8px;
+    padding: 4px 6px;
+  }
+  .maestro-mrid-pat-ctrl .maestro-mrid-pat-combine {
+    border: 0;
+    border-radius: 8px;
+    background: #4338ca;
+    color: #ffffff;
+    font-weight: 800;
+    font-size: 11px;
+    padding: 4px 8px;
+    cursor: pointer;
+    width: auto;
+    margin-left: auto;
+  }
+  .maestro-mrid-pat-ctrl .maestro-mrid-pat-combine.is-on { background: #16a34a; }
+  .maestro-mrid-pat-tools { display: flex; flex-wrap: wrap; gap: 4px; flex: 0 0 auto; justify-content: space-between; }
+  .maestro-mrid-pat-tools-l, .maestro-mrid-pat-tools-r { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
   .maestro-mrid-pat-tools button {
     border: 0;
     border-radius: 8px;
@@ -2639,14 +2707,17 @@
     padding: 4px 8px;
     cursor: pointer;
   }
+  .maestro-mrid-pat-tools button.is-on { box-shadow: 0 0 0 2px #ffffff; filter: brightness(1.12); }
+  .maestro-mrid-pat-transport { display: flex; justify-content: center; flex-wrap: wrap; }
   .maestro-mrid-pgrid {
-    flex: 1;
+    flex: 1 1 auto;
     min-height: 0;
     overflow: auto;
     display: grid;
-    grid-template-columns: repeat(8, 1fr);
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+    grid-auto-rows: minmax(28px, 1fr);
     gap: 4px;
-    align-content: start;
+    align-content: stretch;
     background: #312e81;
     border-radius: 12px;
     padding: 6px;
@@ -2654,7 +2725,7 @@
   .maestro-mrid-pcell {
     border: 0;
     border-radius: 8px;
-    min-height: 34px;
+    min-height: 24px;
     padding: 3px 4px;
     font-weight: 800;
     font-size: 10px;
@@ -2835,14 +2906,45 @@
   .maestro-mrid-phrase-acts button.is-play { background: #059669; }
   .maestro-mrid-phrase-acts button.is-play.is-on { background: #e11d48; }
   .maestro-mrid-phrase-acts button.is-warn { background: #e11d48; }
+  .maestro-mrid-pat-ktabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    flex: 0 0 auto;
+  }
+  .maestro-mrid-pat-ktabs button {
+    border: 0;
+    border-radius: 8px;
+    background: #4338ca;
+    color: #ffffff;
+    font-weight: 800;
+    font-size: 11px;
+    padding: 5px 8px;
+    cursor: pointer;
+  }
+  .maestro-mrid-pat-ktabs button.is-on {
+    background: #fbbf24;
+    color: #1e1b4b;
+  }
   .maestro-mrid-pkeys {
-    flex: 0 0 300px;
-    width: 300px;
+    flex: 1 1 auto;
+    width: 100%;
     min-height: 0;
     overflow: auto;
-    display: flex;
-    flex-direction: column;
-    gap: 5px;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-auto-rows: minmax(28px, 1fr);
+    align-content: stretch;
+    gap: 8px;
+  }
+  .maestro-mrid-pkeys .maestro-mrid-pad {
+    width: 100%;
+    height: 100%;
+    min-width: 0;
+    min-height: 28px;
+    border-radius: 16px;
+    font-size: 13px;
+    padding: 4px;
   }
   .maestro-mrid-kg { background: rgba(0,0,0,0.18); border-radius: 10px; padding: 5px; }
   .maestro-mrid-kg-h { font-size: 10px; font-weight: 800; color: #fde68a; margin: 0 0 4px; }
@@ -5056,6 +5158,7 @@
           Shruthi
         </button>
         <div class="maestro-mrid-beat">
+          <button type="button" class="maestro-mrid-back" id="maestro-mrid-topback" hidden>Back</button>
           <span id="maestro-mrid-beat-label">Beat 1 of 8</span>
           <div class="maestro-mrid-dots" id="maestro-mrid-dots" aria-hidden="true">
             <span class="maestro-mrid-dot is-accent" data-beat="1"></span>
@@ -5120,14 +5223,10 @@
         </div>
       </div>
       <div class="maestro-mrid-pads" id="maestro-mrid-pads" hidden>
-        <div class="maestro-mrid-padbar">
-          <button type="button" class="maestro-mrid-back" id="maestro-mrid-back">Back</button>
-        </div>
         <div class="maestro-mrid-grid" id="maestro-mrid-grid"></div>
       </div>
       <div class="maestro-mrid-live" id="maestro-mrid-live" hidden>
         <div class="maestro-mrid-padbar">
-          <button type="button" class="maestro-mrid-back" id="maestro-mrid-live-back">Back</button>
           <label class="maestro-mrid-live-field">Page
             <select id="maestro-mrid-live-page" aria-label="Live pad page">
               <option value="adi" selected>Adi (8)</option>
@@ -5189,9 +5288,6 @@
         </div>
       </div>
       <div class="maestro-mrid-tala" id="maestro-mrid-tala" hidden>
-        <div class="maestro-mrid-padbar">
-          <button type="button" class="maestro-mrid-back" id="maestro-mrid-tala-back">Back</button>
-        </div>
         <div class="maestro-mrid-tala-body">
           <div class="maestro-mrid-tala-left">
             <label class="maestro-mrid-tala-field">Tala
@@ -5250,50 +5346,84 @@
       </div>
       <div class="maestro-mrid-pat" id="maestro-mrid-pat" hidden>
         <div class="maestro-mrid-padbar">
-          <button type="button" class="maestro-mrid-back" id="maestro-mrid-pat-back">Back</button>
           <div class="maestro-mrid-title">Pattern Editor</div>
-          <button type="button" class="maestro-mrid-phrase-open" id="maestro-mrid-phrase-lib">Phrase Library</button>
-        </div>
-        <div class="maestro-mrid-pat-ctrl">
-          <span>Cols</span>
-          <button type="button" id="maestro-mrid-cols-minus">-</button>
-          <span id="maestro-mrid-cols-val">8</span>
-          <button type="button" id="maestro-mrid-cols-plus">+</button>
-          <span>Length</span>
-          <button type="button" id="maestro-mrid-len-minus">-</button>
-          <span id="maestro-mrid-len-val">32</span>
-          <button type="button" id="maestro-mrid-len-plus">+</button>
-          <input type="number" id="maestro-mrid-len-num" min="1" max="256" step="1" value="32" aria-label="Pattern length">
-          <button type="button" id="maestro-mrid-combine" aria-pressed="false">Combine</button>
-          <span>Level</span>
-          <button type="button" data-mrid-vel="1.2">Hard</button>
-          <button type="button" data-mrid-vel="1" class="is-on">Normal</button>
-          <button type="button" data-mrid-vel="0.65">Soft</button>
-          <button type="button" data-mrid-vel="0.4">Softer</button>
-        </div>
-        <div class="maestro-mrid-pat-ctrl">
-          <span>Nadai</span>
-          <button type="button" data-mrid-pat-nadai="3">3</button>
-          <button type="button" data-mrid-pat-nadai="4" class="is-on">4</button>
-          <button type="button" data-mrid-pat-nadai="5">5</button>
-          <button type="button" data-mrid-pat-nadai="6">6</button>
-          <button type="button" data-mrid-pat-nadai="7">7</button>
-          <button type="button" data-mrid-pat-nadai="8">8</button>
-          <button type="button" data-mrid-pat-nadai="9">9</button>
-          <button type="button" class="maestro-mrid-pat-play" id="maestro-mrid-pat-play">Play</button>
-          <button type="button" id="maestro-mrid-pat-loop" aria-pressed="false">Loop</button>
         </div>
         <div class="maestro-mrid-pat-body">
           <div class="maestro-mrid-pat-left">
+            <div class="maestro-mrid-pat-ctrl">
+              <span>Nadai</span>
+              <button type="button" data-mrid-pat-nadai="3">3</button>
+              <button type="button" data-mrid-pat-nadai="4" class="is-on">4</button>
+              <button type="button" data-mrid-pat-nadai="5">5</button>
+              <button type="button" data-mrid-pat-nadai="6">6</button>
+              <button type="button" data-mrid-pat-nadai="7">7</button>
+              <button type="button" data-mrid-pat-nadai="8">8</button>
+              <button type="button" data-mrid-pat-nadai="9">9</button>
+              <button type="button" class="maestro-mrid-pat-combine" id="maestro-mrid-combine" aria-pressed="false">Combine: Off</button>
+              <button type="button" class="maestro-mrid-pat-setup" id="maestro-mrid-pat-setup" aria-expanded="false">
+                <span class="maestro-mrid-pat-setup-copy">
+                  <span id="maestro-mrid-pat-setup-rc">4 Rows &#183; 8 Cols</span>
+                  <span id="maestro-mrid-pat-setup-n">32 Strokes</span>
+                </span>
+                <span aria-hidden="true">&#9881;</span>
+              </button>
+            </div>
+            <div class="maestro-mrid-pat-setup-panel" id="maestro-mrid-pat-setup-panel" hidden>
+              <div class="maestro-mrid-pat-setup-h">Pattern Setup</div>
+              <div class="maestro-mrid-pat-setup-row">
+                <span>Rows</span>
+                <button type="button" id="maestro-mrid-rows-minus">-</button>
+                <em id="maestro-mrid-rows-val">4</em>
+                <button type="button" id="maestro-mrid-rows-plus">+</button>
+              </div>
+              <div class="maestro-mrid-pat-setup-row">
+                <span>Columns</span>
+                <button type="button" id="maestro-mrid-cols-minus">-</button>
+                <em id="maestro-mrid-cols-val">8</em>
+                <button type="button" id="maestro-mrid-cols-plus">+</button>
+              </div>
+              <div class="maestro-mrid-pat-setup-row">
+                <span>Total Strokes</span>
+                <button type="button" id="maestro-mrid-len-minus">-</button>
+                <em id="maestro-mrid-len-val">32</em>
+                <button type="button" id="maestro-mrid-len-plus">+</button>
+              </div>
+              <button type="button" id="maestro-mrid-pat-setup-done">Done</button>
+            </div>
+            <div class="maestro-mrid-pat-ktabs" role="tablist">
+              <button type="button" class="is-on" data-mrid-pat-ktab="singles">Singles</button>
+              <button type="button" data-mrid-pat-ktab="thom">thom+</button>
+              <button type="button" data-mrid-pat-ktab="gumki">gumki+</button>
+              <button type="button" data-mrid-pat-ktab="tha">tha+</button>
+            </div>
+            <div class="maestro-mrid-pkeys" id="maestro-mrid-pkeys"></div>
+            <button type="button" class="maestro-mrid-phrase-open" id="maestro-mrid-phrase-lib">Library</button>
+          </div>
+          <div class="maestro-mrid-pat-right">
             <div class="maestro-mrid-pat-tools">
-              <button type="button" data-mrid-pat-tool="ins">Ins</button>
-              <button type="button" data-mrid-pat-tool="del">Del</button>
-              <button type="button" data-mrid-pat-tool="clear">Clear</button>
-              <button type="button" data-mrid-pat-tool="mark">Mark</button>
-              <button type="button" data-mrid-pat-tool="copy">Copy</button>
-              <button type="button" data-mrid-pat-tool="paste">Paste</button>
+              <div class="maestro-mrid-pat-tools-l">
+                <button type="button" data-mrid-pat-tool="mark">Mark</button>
+                <button type="button" data-mrid-pat-tool="copy">Copy</button>
+                <button type="button" data-mrid-pat-tool="paste">Paste</button>
+                <select class="maestro-mrid-pat-level" id="maestro-mrid-pat-level" aria-label="Level">
+                  <option value="1.2">Hard</option>
+                  <option value="1" selected>Normal</option>
+                  <option value="0.65">Soft</option>
+                  <option value="0.4">Softer</option>
+                </select>
+              </div>
+              <div class="maestro-mrid-pat-tools-r">
+                <button type="button" data-mrid-pat-tool="ins">+INS</button>
+                <button type="button" data-mrid-pat-tool="del">-DEL</button>
+                <button type="button" data-mrid-pat-tool="clear">Clear</button>
+              </div>
             </div>
             <div class="maestro-mrid-pgrid" id="maestro-mrid-pgrid"></div>
+            <div class="maestro-mrid-pat-ctrl maestro-mrid-pat-transport">
+              <button type="button" class="maestro-mrid-pat-play" id="maestro-mrid-pat-play">Play</button>
+              <button type="button" class="maestro-mrid-pat-stop" id="maestro-mrid-pat-stop">Stop</button>
+              <button type="button" id="maestro-mrid-pat-loop" aria-pressed="false">Loop</button>
+            </div>
             <label class="maestro-mrid-konnakol">Konnakol
               <input type="text" id="maestro-mrid-konnakol" aria-label="Konnakol">
             </label>
@@ -5312,12 +5442,10 @@
             </div>
             <div class="maestro-mrid-pat-list" id="maestro-mrid-pat-list"></div>
           </div>
-          <div class="maestro-mrid-pkeys" id="maestro-mrid-pkeys"></div>
         </div>
       </div>
       <div class="maestro-mrid-phrase" id="maestro-mrid-phrase" hidden>
         <div class="maestro-mrid-padbar">
-          <button type="button" class="maestro-mrid-back" id="maestro-mrid-phrase-back">Back</button>
           <div class="maestro-mrid-title">Phrase Library</div>
         </div>
         <div class="maestro-mrid-phrase-tabs" role="tablist">
@@ -5328,7 +5456,6 @@
       </div>
       <div class="maestro-mrid-seq" id="maestro-mrid-seq" hidden>
         <div class="maestro-mrid-padbar">
-          <button type="button" class="maestro-mrid-back" id="maestro-mrid-seq-back">Back</button>
           <div class="maestro-mrid-title">Sequence Editor</div>
         </div>
         <div class="maestro-mrid-seq-row">
@@ -5431,7 +5558,6 @@
       </div>
       <div class="maestro-mrid-korvai" id="maestro-mrid-korvai" hidden>
         <div class="maestro-mrid-padbar">
-          <button type="button" class="maestro-mrid-back" id="maestro-mrid-kor-back">Back</button>
           <div class="maestro-mrid-title">Korvai Generator</div>
         </div>
         <div class="maestro-mrid-kor-row">

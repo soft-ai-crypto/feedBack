@@ -237,11 +237,11 @@ repository (it gives no license version). Author page:
 to the sounds in `MRID-LICENSE.txt`. The credit must stay with these files, and ShareAlike
 means anything made from these sounds must be shared under the same license.
 
-138 takes named `mr_<stroke>_<n>.wav`, numbered from 1 with no gaps. The stroke is the
+143 takes named `mr_<stroke>_<n>.wav`, numbered from 1 with no gaps. The stroke is the
 folder name in the source; a stroke ending in 2 is the second series of that folder
 (source files such as `ka2-1.wav`), kept as its own stroke because it is a different
 articulation. By the source file names, `c` is chaapu and `ac` is ardha-chaapu. Strokes
-and takes: ac 6, ac2 14, c 4, c2 9, dhi 3, dhi2 4, dhin 3, dhin2 5, dhum 3, dhum2 4,
+and takes: ac 6, ac2 14, c 4, c2 9, dhi 3, dhi2 4, dheem 5, dhin 3, dhin2 5, dhum 3, dhum2 4,
 gi 3, gi2 4, gumki 6, gumki2 8, ka 7, ka2 5, ki 3, ki2 4, na 7, na2 5, nam 3, nam2 5,
 ta 3, ta2 6, tha 3, tha2 4, thom 3, thom2 4. Files renamed only; no audio was edited.
 Used by `kit_mridangam` (`DRUMKIT_BANKS.mridangam` in `screen.js`). There are no

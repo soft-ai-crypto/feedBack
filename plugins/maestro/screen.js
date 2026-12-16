@@ -5347,8 +5347,8 @@
     },
     // Mridangam: samples (c) Arthur Carabott 2022, performer Harishankar V Menon, Creative Commons attribution share-alike, from github.com/yaxu/mrid (norm_sounds). Files mr_<stroke>_<n>.wav in static/samples; stroke = folder name, a stroke with suffix 2 is the second series of that folder.
     mridangam: {
-      src: { ac:'ac', ac2:'ac2', c:'c', c2:'c2', dhi:'dhi', dhi2:'dhi2', dhin:'dhin', dhin2:'dhin2', dhum:'dhum', dhum2:'dhum2', gi:'gi', gi2:'gi2', gumki:'gumki', gumki2:'gumki2', ka:'ka', ka2:'ka2', ki:'ki', ki2:'ki2', na:'na', na2:'na2', nam:'nam', nam2:'nam2', ta:'ta', ta2:'ta2', tha:'tha', tha2:'tha2', thom:'thom', thom2:'thom2' },
-      rr: { ac:6, ac2:14, c:4, c2:9, dhi:3, dhi2:4, dhin:3, dhin2:5, dhum:3, dhum2:4, gi:3, gi2:4, gumki:6, gumki2:8, ka:7, ka2:5, ki:3, ki2:4, na:7, na2:5, nam:3, nam2:5, ta:3, ta2:6, tha:3, tha2:4, thom:3, thom2:4 },
+      src: { ac:'ac', ac2:'ac2', c:'c', c2:'c2', dhi:'dhi', dhi2:'dhi2', dheem:'dheem', dhin:'dhin', dhin2:'dhin2', dhum:'dhum', dhum2:'dhum2', gi:'gi', gi2:'gi2', gumki:'gumki', gumki2:'gumki2', ka:'ka', ka2:'ka2', ki:'ki', ki2:'ki2', na:'na', na2:'na2', nam:'nam', nam2:'nam2', ta:'ta', ta2:'ta2', tha:'tha', tha2:'tha2', thom:'thom', thom2:'thom2' },
+      rr: { ac:6, ac2:14, c:4, c2:9, dhi:3, dhi2:4, dheem:5, dhin:3, dhin2:5, dhum:3, dhum2:4, gi:3, gi2:4, gumki:6, gumki2:8, ka:7, ka2:5, ki:3, ki2:4, na:7, na2:5, nam:3, nam2:5, ta:3, ta2:6, tha:3, tha2:4, thom:3, thom2:4 },
       file: (token, n) => `mr_${token}_${n}.wav`,
     },
     // Kanjira: Pradeep's own sample files (no licence file with them), kj_<sound>_1.wav in static/samples. One take per sound.
@@ -28369,7 +28369,7 @@
     const MRID_TAMB_FILE = 'tanpura_Cs.wav';
     const PAIR_COLOR = {
       ac: '#059669', c: '#0284c7', dhi: '#7c3aed', dhin: '#d97706',
-      dhum: '#dc2626', gi: '#0d9488', gumki: '#ea580c', ka: '#ca8a04',
+      dheem: '#06b6d4', dhum: '#dc2626', gi: '#0d9488', gumki: '#ea580c', ka: '#ca8a04',
       ki: '#4f46e5', na: '#db2777', nam: '#16a34a', ta: '#0891b2',
       tha: '#9333ea', thom: '#e11d48'
     };
@@ -28459,27 +28459,37 @@
     const patPartEl = $('maestro-mrid-pat-part');
     const konEl = $('maestro-mrid-konnakol');
     const colsValEl = $('maestro-mrid-cols-val');
+    const rowsValEl = $('maestro-mrid-rows-val');
     const lenValEl = $('maestro-mrid-len-val');
-    const lenNumEl = $('maestro-mrid-len-num');
+    const setupBtn = $('maestro-mrid-pat-setup');
+    const setupPanel = $('maestro-mrid-pat-setup-panel');
+    const setupRcEl = $('maestro-mrid-pat-setup-rc');
+    const setupNEl = $('maestro-mrid-pat-setup-n');
+    const patLevelEl = $('maestro-mrid-pat-level');
     const phraseListEl = $('maestro-mrid-phrase-list');
     const combineEl = $('maestro-mrid-combine');
     const patPlayEl = $('maestro-mrid-pat-play');
+    const patStopEl = $('maestro-mrid-pat-stop');
     const patLoopEl = $('maestro-mrid-pat-loop');
     const MRID_PAT_LS = 'maestro.mrid.patterns';
     const MRID_HAND = {
       thom: 'L', thom2: 'L', gumki: 'L', gumki2: 'L', gi: 'L', gi2: 'L', ka: 'L', ka2: 'L',
       ki: 'E', ki2: 'E',
-      ac: 'R', ac2: 'R', c: 'R', c2: 'R', dhi: 'R', dhi2: 'R', na: 'R', na2: 'R',
+      ac: 'R', ac2: 'R', c: 'R', c2: 'R', dhi: 'R', dhi2: 'R', dheem: 'R', na: 'R', na2: 'R',
       nam: 'R', nam2: 'R', ta: 'R', ta2: 'R', tha: 'R', tha2: 'R',
       dhin: 'B', dhin2: 'B', dhum: 'B', dhum2: 'B'
     };
     const PAT_KEY_GROUPS = [
-      { name: 'Left', ids: ['thom', 'thom2', 'gumki', 'gumki2', 'gi', 'gi2', 'ka', 'ka2'] },
-      { name: 'Either', ids: ['ki', 'ki2'] },
-      { name: 'Right', ids: ['ac', 'ac2', 'c', 'c2', 'dhi', 'dhi2', 'na', 'na2', 'nam', 'nam2', 'ta', 'ta2', 'tha', 'tha2'] },
-      { name: 'Both', ids: ['dhin', 'dhin2', 'dhum', 'dhum2'] },
+      { name: 'Left', ids: ['thom', 'gumki'] },
+      { name: 'Right', ids: ['ac', 'c', 'dhi', 'dheem', 'nam', 'ta', 'tha'] },
+      { name: 'Both', ids: ['dhin'] },
       { name: 'Gap', ids: ['-'] }
     ];
+    const PAT_BASE_IDS = { thom: 1, gumki: 1, tha: 1 };
+    const PAT_PARTNER_IDS = { dhi: 1, ta: 1, nam: 1, dhin: 1, c: 1, ac: 1, dheem: 1 };
+    const PAT_SINGLE_IDS = ['thom', 'gumki', 'tha', 'dhi', 'ta', 'nam', 'dhin', 'c', 'ac', 'dheem', '-'];
+    const PAT_PARTNER_LIST = ['dhi', 'ta', 'nam', 'dhin', 'c', 'ac', 'dheem'];
+    let patKeyTab = 'singles';
     let patCols = 8;
     let patNadai = 4;
     let patCombine = false;
@@ -28722,12 +28732,30 @@
     function pairBase(id) {
       return id.charAt(id.length - 1) === '2' ? id.slice(0, -1) : id;
     }
+    function mridPoolPieces(piece) {
+      const src = DRUMKIT_BANKS.mridangam.src;
+      const base = pairBase(piece);
+      const ids = [];
+      if (src[base]) ids.push(base);
+      if (src[base + '2']) ids.push(base + '2');
+      return ids;
+    }
+    function mridPoolFiles(piece) {
+      const bank = DRUMKIT_BANKS.mridangam;
+      const ids = mridPoolPieces(piece);
+      const files = [];
+      for (let i = 0; i < ids.length; i++) {
+        const token = bank.src[ids[i]];
+        const cnt = bank.rr[token] || 1;
+        for (let n = 1; n <= cnt; n++) files.push(bank.file(token, n));
+      }
+      return files;
+    }
     function padLabel(id) {
-      if (id === 'c') return 'chaapu';
-      if (id === 'c2') return 'chaapu 2';
-      if (id === 'ac') return 'ardha chaapu';
-      if (id === 'ac2') return 'ardha chaapu 2';
-      return id;
+      const base = pairBase(id);
+      if (base === 'c') return 'chaapu';
+      if (base === 'ac') return 'ardha chaapu';
+      return base;
     }
     function preloadMridStrokes() {
       const kit = mridKit();
@@ -28736,11 +28764,9 @@
       Object.keys(src).forEach(function (piece) { ensureDrumPiece(kit, piece); });
     }
     function pieceReady(piece) {
-      const bank = DRUMKIT_BANKS.mridangam;
-      const token = bank.src[piece];
-      const cnt = bank.rr[token] || 1;
-      for (let n = 1; n <= cnt; n++) {
-        const e = sgBuffers[bank.file(token, n)];
+      const files = mridPoolFiles(piece);
+      for (let i = 0; i < files.length; i++) {
+        const e = sgBuffers[files[i]];
         if (e && e.state === 'ready' && e.buf) return true;
       }
       return false;
@@ -28776,10 +28802,13 @@
     function playMridStroke(ctx, piece, when, level) {
       const bank = DRUMKIT_BANKS.mridangam;
       const kit = mridKit();
-      const token = bank.src[piece];
-      if (!token) return;
-      const take = dkRrPick(bank.file(piece, 0), bank.rr[token] || 1);
-      const file = bank.file(token, take);
+      if (!bank.src[piece]) return;
+      const pool = mridPoolFiles(piece);
+      if (!pool.length) return;
+      const ids = mridPoolPieces(piece);
+      for (let i = 0; i < ids.length; i++) ensureDrumPiece(kit, ids[i]);
+      const take = dkRrPick(bank.file(pairBase(piece), 0), pool.length);
+      const file = pool[take - 1];
       const entry = sgBuffers[file];
       if (!entry || entry.state !== 'ready' || !entry.buf) return;
       const pg = DRUM_PIECE_GAIN[piece] != null ? DRUM_PIECE_GAIN[piece] : 1;
@@ -28811,9 +28840,14 @@
       const kit = mridKit();
       const ctx = ensureAudioCtx();
       if (ctx.state === 'suspended') ctx.resume().catch(function () {});
-      const p = ensureDrumPiece(kit, piece);
+      const ids = mridPoolPieces(piece);
+      const ps = [];
+      for (let i = 0; i < ids.length; i++) {
+        const p = ensureDrumPiece(kit, ids[i]);
+        if (p && typeof p.then === 'function') ps.push(p);
+      }
       if (pieceReady(piece)) { fireStroke(piece); return; }
-      if (p && typeof p.then === 'function') p.then(function () { fireStroke(piece); });
+      Promise.all(ps).then(function () { fireStroke(piece); });
     }
     function applyTambRate() {
       if (!tambSrc) return;
@@ -29010,10 +29044,7 @@
       clearPatUiTimers();
       nextPatIdx = 0;
       patPlayIdx = -1;
-      if (patPlayEl) {
-        patPlayEl.textContent = 'Play';
-        patPlayEl.classList.remove('is-on');
-      }
+      if (patPlayEl) patPlayEl.classList.remove('is-on');
       if (pgrid) {
         const cells = pgrid.querySelectorAll('.maestro-mrid-pcell');
         for (let i = 0; i < cells.length; i++) cells[i].classList.remove('is-now');
@@ -29044,12 +29075,17 @@
       applyTambRate();
       saveMridPrefs();
     }
+    function setMridTopBack(on) {
+      const btn = $('maestro-mrid-topback');
+      if (btn) btn.hidden = !on;
+    }
     function showHome() {
       stopPatPlay();
       stopPhrasePlay();
       stopLivePad();
       stopSeqPlay();
       stopKorvaiPlay();
+      setMridTopBack(false);
       home.hidden = false;
       pads.hidden = true;
       talaScr.hidden = true;
@@ -29068,6 +29104,7 @@
       stopLivePad();
       stopSeqPlay();
       stopKorvaiPlay();
+      setMridTopBack(true);
       home.hidden = true;
       pads.hidden = false;
       talaScr.hidden = true;
@@ -29083,6 +29120,7 @@
       stopLivePad();
       stopSeqPlay();
       stopKorvaiPlay();
+      setMridTopBack(true);
       home.hidden = true;
       pads.hidden = true;
       talaScr.hidden = false;
@@ -29100,6 +29138,7 @@
       stopLivePad();
       stopSeqPlay();
       stopKorvaiPlay();
+      setMridTopBack(true);
       home.hidden = true;
       pads.hidden = true;
       talaScr.hidden = true;
@@ -29150,11 +29189,23 @@
     function setPatPartUi(v) {
       if (patPartEl) patPartEl.value = (v === 'P' || v === 'U') ? v : '';
     }
+    function patRows() {
+      return Math.max(1, Math.ceil((patCells.length || 1) / (patCols || 1)));
+    }
+    function setSetupPanel(on) {
+      if (!setupPanel) return;
+      setupPanel.hidden = !on;
+      if (setupBtn) setupBtn.setAttribute('aria-expanded', on ? 'true' : 'false');
+    }
     function syncPatChrome() {
+      const rows = patRows();
       if (colsValEl) colsValEl.textContent = String(patCols);
+      if (rowsValEl) rowsValEl.textContent = String(rows);
       if (lenValEl) lenValEl.textContent = String(patCells.length);
-      if (lenNumEl && String(lenNumEl.value) !== String(patCells.length)) lenNumEl.value = String(patCells.length);
+      if (setupRcEl) setupRcEl.textContent = rows + ' Rows \u00b7 ' + patCols + ' Cols';
+      if (setupNEl) setupNEl.textContent = patCells.length + ' Strokes';
       if (combineEl) {
+        combineEl.textContent = patCombine ? 'Combine: On' : 'Combine: Off';
         combineEl.classList.toggle('is-on', patCombine);
         combineEl.setAttribute('aria-pressed', patCombine ? 'true' : 'false');
       }
@@ -29162,15 +29213,21 @@
         patLoopEl.classList.toggle('is-on', patLoop);
         patLoopEl.setAttribute('aria-pressed', patLoop ? 'true' : 'false');
       }
-      const velBtns = patScr.querySelectorAll('[data-mrid-vel]');
-      for (let i = 0; i < velBtns.length; i++) {
-        velBtns[i].classList.toggle('is-on', parseFloat(velBtns[i].getAttribute('data-mrid-vel')) === patVel);
+      if (patPlayEl) patPlayEl.classList.toggle('is-on', patOn);
+      if (patLevelEl) {
+        const lv = String(patVel);
+        if (patLevelEl.value !== lv) patLevelEl.value = lv;
       }
+      const markBtn = patScr.querySelector('[data-mrid-pat-tool="mark"]');
+      if (markBtn) markBtn.classList.toggle('is-on', patMarkA != null);
       const nBtns = patScr.querySelectorAll('[data-mrid-pat-nadai]');
       for (let i = 0; i < nBtns.length; i++) {
         nBtns[i].classList.toggle('is-on', parseInt(nBtns[i].getAttribute('data-mrid-pat-nadai'), 10) === patNadai);
       }
-      if (pgrid) pgrid.style.gridTemplateColumns = 'repeat(' + patCols + ', 1fr)';
+      if (pgrid) {
+        pgrid.style.gridTemplateColumns = 'repeat(' + Math.min(8, patCols) + ', minmax(0, 1fr))';
+        pgrid.style.gridTemplateRows = 'repeat(' + rows + ', minmax(28px, 1fr))';
+      }
     }
     function paintPat() {
       if (!pgrid) return;
@@ -29198,47 +29255,61 @@
     function setPatCell(i, hits) {
       patCells[i] = { hits: hits };
     }
+    function patHitKind(id) {
+      const base = pairBase(id);
+      if (PAT_BASE_IDS[base]) return 'base';
+      if (PAT_PARTNER_IDS[base]) return 'partner';
+      return '';
+    }
+    function makePatHit(id) {
+      return { id: id, lv: patVel, h: id === '-' ? 'G' : (MRID_HAND[id] || 'R') };
+    }
+    function applyPatPair(a, b) {
+      if (a) playStroke(a);
+      if (b) playStroke(b);
+      setPatCell(patSel, [makePatHit(a), makePatHit(b)]);
+      advanceSel();
+    }
     function applyPatKey(id) {
       if (id !== '-') playStroke(id);
-      const hand = id === '-' ? 'G' : MRID_HAND[id];
-      const hit = { id: id, lv: patVel, h: hand || 'R' };
-      if (!patCombine || id === '-' || hand === 'B') {
+      const hit = makePatHit(id);
+      if (!patCombine) {
         setPatCell(patSel, [hit]);
         advanceSel();
         return;
       }
-      let hits = cloneHits((patCells[patSel] && patCells[patSel].hits) || []).filter(function (h) { return h.id !== '-'; });
-      const both = hits.some(function (h) { return h.h === 'B'; });
-      if (both) {
-        setPatCell(patSel, [hit]);
-        paintPat();
+      if (id === '-') {
+        setPatCell(patSel, []);
+        advanceSel();
         return;
       }
-      function idxOf(side) {
-        for (let i = 0; i < hits.length; i++) if (hits[i].h === side) return i;
-        return -1;
-      }
-      const iL = idxOf('L'), iR = idxOf('R'), iE = idxOf('E');
-      if (!hits.length) {
+      const kind = patHitKind(id);
+      if (!kind) {
         setPatCell(patSel, [hit]);
-        paintPat();
+        advanceSel();
         return;
       }
-      if (hand === 'L') {
-        if (iL >= 0) { hits[iL] = hit; setPatCell(patSel, hits); paintPat(); return; }
-        if (iE >= 0) { hits[iE].h = 'R'; hits.push(hit); setPatCell(patSel, hits); advanceSel(); return; }
-        hits.push(hit); setPatCell(patSel, hits); advanceSel(); return;
+      const src = cloneHits((patCells[patSel] && patCells[patSel].hits) || []);
+      let placed = false;
+      for (let i = 0; i < src.length; i++) {
+        if (patHitKind(src[i].id) === kind) {
+          src[i] = hit;
+          placed = true;
+          break;
+        }
       }
-      if (hand === 'R') {
-        if (iR >= 0) { hits[iR] = hit; setPatCell(patSel, hits); paintPat(); return; }
-        if (iE >= 0) { hits[iE].h = 'L'; hits.push(hit); setPatCell(patSel, hits); advanceSel(); return; }
-        hits.push(hit); setPatCell(patSel, hits); advanceSel(); return;
+      if (!placed) src.push(hit);
+      const hits = [];
+      let gotB = false;
+      let gotP = false;
+      for (let i = 0; i < src.length; i++) {
+        const k = patHitKind(src[i].id);
+        if (k === 'base' && !gotB) { hits.push(src[i]); gotB = true; }
+        else if (k === 'partner' && !gotP) { hits.push(src[i]); gotP = true; }
       }
-      if (iL >= 0 && iR < 0 && iE < 0) { hits.push({ id: id, lv: patVel, h: 'R' }); setPatCell(patSel, hits); advanceSel(); return; }
-      if (iR >= 0 && iL < 0 && iE < 0) { hits.push({ id: id, lv: patVel, h: 'L' }); setPatCell(patSel, hits); advanceSel(); return; }
-      if (iE >= 0 && iL < 0 && iR < 0) { hits[iE] = hit; setPatCell(patSel, hits); paintPat(); return; }
-      setPatCell(patSel, [hit]);
-      paintPat();
+      setPatCell(patSel, hits);
+      if (gotB && gotP) advanceSel();
+      else paintPat();
     }
     function setPatLen(n) {
       n = Math.max(1, Math.min(256, n | 0));
@@ -29249,8 +29320,31 @@
       paintPat();
     }
     function setPatCols(n) {
-      patCols = Math.max(3, Math.min(9, n | 0));
+      patCols = Math.max(3, Math.min(8, n | 0));
       paintPat();
+    }
+    function bumpPatRows(d) {
+      const cur = patRows();
+      if (d > 0 && cur >= 8) return;
+      const r = Math.max(1, Math.min(8, cur + d));
+      if (r === cur) return;
+      setPatLen(r * patCols);
+    }
+    function bumpPatCols(d) {
+      const next = Math.max(3, Math.min(8, patCols + d));
+      if (next === patCols) return;
+      const r = Math.max(1, Math.min(8, patRows()));
+      patCols = next;
+      setPatLen(r * patCols);
+    }
+    function bumpPatStrokes(d) {
+      const n = patCells.length || 1;
+      if (d > 0) {
+        if (n >= 64) return;
+        setPatLen(Math.min(64, n + d));
+        return;
+      }
+      setPatLen(Math.max(1, n + d));
     }
     function markPatCell(now, idx) {
       const delay = Math.max(0, (now - ensureAudioCtx().currentTime) * 1000);
@@ -29309,16 +29403,13 @@
       patOn = true;
       nextPatIdx = 0;
       nextPatWhen = ctx.currentTime + 0.04;
-      if (patPlayEl) {
-        patPlayEl.textContent = 'Stop';
-        patPlayEl.classList.add('is-on');
-      }
+      if (patPlayEl) patPlayEl.classList.add('is-on');
       if (patTimer) clearInterval(patTimer);
       patTimer = setInterval(patTick, 25);
       patTick();
     }
     function togglePatPlay() {
-      if (patOn) stopPatPlay(); else startPatPlay();
+      if (!patOn) startPatPlay();
     }
     function newPat() {
       stopPatPlay();
@@ -29351,12 +29442,12 @@
     function applyPat(rec) {
       if (!rec) return;
       patId = rec.id || '';
-      patCols = Math.max(3, Math.min(9, parseInt(rec.cols, 10) || 8));
+      patCols = Math.max(3, Math.min(8, parseInt(rec.cols, 10) || 8));
       const nn = parseInt(rec.nadai, 10);
       patNadai = (nn >= 3 && nn <= 9) ? nn : 4;
       patCells = [];
       const src = Array.isArray(rec.cells) ? rec.cells : [];
-      const n = Math.max(1, Math.min(256, src.length || 32));
+      const n = Math.max(1, src.length || 32);
       for (let i = 0; i < n; i++) {
         patCells.push({ hits: cloneHits(src[i] && src[i].hits) });
       }
@@ -29557,6 +29648,7 @@
       stopLivePad();
       stopSeqPlay();
       stopKorvaiPlay();
+      setMridTopBack(true);
       home.hidden = true;
       pads.hidden = true;
       talaScr.hidden = true;
@@ -29646,32 +29738,43 @@
         phraseListEl.appendChild(box);
       }
     }
-    function buildPatKeys() {
-      if (!pkeys || pkeys.dataset.mridBuilt) return;
-      for (let g = 0; g < PAT_KEY_GROUPS.length; g++) {
-        const grp = PAT_KEY_GROUPS[g];
-        const box = document.createElement('div');
-        box.className = 'maestro-mrid-kg';
-        const h = document.createElement('div');
-        h.className = 'maestro-mrid-kg-h';
-        h.textContent = grp.name;
-        const row = document.createElement('div');
-        row.className = 'maestro-mrid-kg-keys';
-        for (let i = 0; i < grp.ids.length; i++) {
-          const id = grp.ids[i];
-          const btn = document.createElement('button');
-          btn.type = 'button';
-          btn.className = 'maestro-mrid-pkey';
-          btn.dataset.mridPkey = id;
-          btn.textContent = patLabel(id);
-          btn.style.background = id === '-' ? '#64748b' : (PAIR_COLOR[pairBase(id)] || '#4338ca');
-          row.appendChild(btn);
-        }
-        box.appendChild(h);
-        box.appendChild(row);
-        pkeys.appendChild(box);
+    function patKeyColor(id, isPair) {
+      if (id === '-') return '#64748b';
+      if (!isPair && patCombine && PAT_BASE_IDS[pairBase(id)]) return '#16a34a';
+      return PAIR_COLOR[pairBase(id)] || '#4338ca';
+    }
+    function addPatKeyBtn(id, label, pair) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'maestro-mrid-pad maestro-mrid-pkey';
+      if (pair) btn.dataset.mridPkeyPair = pair;
+      else btn.dataset.mridPkey = id;
+      btn.textContent = label;
+      btn.style.background = patKeyColor(id, !!pair);
+      pkeys.appendChild(btn);
+    }
+    function paintPatKeys() {
+      if (!pkeys) return;
+      const tabs = patScr.querySelectorAll('[data-mrid-pat-ktab]');
+      for (let i = 0; i < tabs.length; i++) {
+        tabs[i].classList.toggle('is-on', tabs[i].getAttribute('data-mrid-pat-ktab') === patKeyTab);
       }
-      pkeys.dataset.mridBuilt = '1';
+      pkeys.textContent = '';
+      if (patKeyTab === 'singles') {
+        for (let i = 0; i < PAT_SINGLE_IDS.length; i++) {
+          const id = PAT_SINGLE_IDS[i];
+          addPatKeyBtn(id, patLabel(id), '');
+        }
+        return;
+      }
+      const base = patKeyTab;
+      for (let i = 0; i < PAT_PARTNER_LIST.length; i++) {
+        const pid = PAT_PARTNER_LIST[i];
+        addPatKeyBtn(base, padLabel(base) + ' + ' + padLabel(pid), base + ',' + pid);
+      }
+    }
+    function buildPatKeys() {
+      paintPatKeys();
     }
     function runPatTool(tool) {
       if (tool === 'ins') {
@@ -29696,9 +29799,17 @@
         return;
       }
       if (tool === 'mark') {
-        if (patMarkA == null) patMarkA = patSel;
-        else if (patMarkB == null) patMarkB = patSel;
-        else { patMarkA = patSel; patMarkB = null; }
+        const hasRange = patMarkA != null && patMarkB != null;
+        const sameStart = patMarkA != null && patMarkB == null && patMarkA === patSel;
+        if (hasRange || sameStart) {
+          patMarkA = null;
+          patMarkB = null;
+        } else if (patMarkA == null) {
+          patMarkA = patSel;
+          patMarkB = null;
+        } else {
+          patMarkB = patSel;
+        }
         paintPat();
         return;
       }
@@ -30197,6 +30308,7 @@
       stopSeqPlay();
       stopKorvaiPlay();
       stopTaal();
+      setMridTopBack(true);
       home.hidden = true;
       pads.hidden = true;
       talaScr.hidden = true;
@@ -30883,6 +30995,7 @@
       stopLivePad();
       stopKorvaiPlay();
       stopTaal();
+      setMridTopBack(true);
       home.hidden = true;
       pads.hidden = true;
       talaScr.hidden = true;
@@ -31536,6 +31649,7 @@
       stopSeqPlay();
       stopTaal();
       stopKorvaiPlay();
+      setMridTopBack(true);
       home.hidden = true;
       pads.hidden = true;
       talaScr.hidden = true;
@@ -31642,15 +31756,20 @@
     setBeatUi(1);
     if (!grid.dataset.mridBuilt) {
       const src = DRUMKIT_BANKS.mridangam.src;
-      Object.keys(src).forEach(function (id) {
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = 'maestro-mrid-pad';
-        btn.dataset.mridPiece = id;
-        btn.textContent = padLabel(id);
-        btn.style.background = PAIR_COLOR[pairBase(id)] || '#4338ca';
-        grid.appendChild(btn);
-      });
+      for (let g = 0; g < PAT_KEY_GROUPS.length; g++) {
+        const ids = PAT_KEY_GROUPS[g].ids;
+        for (let i = 0; i < ids.length; i++) {
+          const id = ids[i];
+          if (id === '-' || !src[id]) continue;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'maestro-mrid-pad';
+          btn.dataset.mridPiece = id;
+          btn.textContent = padLabel(id);
+          btn.style.background = PAIR_COLOR[pairBase(id)] || '#4338ca';
+          grid.appendChild(btn);
+        }
+      }
       grid.dataset.mridBuilt = '1';
     }
     buildPatKeys();
@@ -31667,7 +31786,11 @@
       if (tool && tool.getAttribute('data-mrid-tool') === 'pat') { showPat(); return; }
       if (tool && tool.getAttribute('data-mrid-tool') === 'seq') { showSeq(); return; }
       if (tool && tool.getAttribute('data-mrid-tool') === 'korvai') { showKorvai(); return; }
-      if (e.target.closest('#maestro-mrid-phrase-back')) { stopPhrasePlay(); showPat(); return; }
+      if (e.target.closest('#maestro-mrid-topback')) {
+        if (!phraseScr.hidden) { stopPhrasePlay(); showPat(); }
+        else showHome();
+        return;
+      }
       if (e.target.closest('#maestro-mrid-phrase-lib')) { showPhraseLib(); return; }
       const ptab = e.target.closest('[data-mrid-phrase-tab]');
       if (ptab) {
@@ -31707,7 +31830,6 @@
         else { phraseDelArm = id; paintPhraseLib(); }
         return;
       }
-      if (e.target.closest('#maestro-mrid-back') || e.target.closest('#maestro-mrid-tala-back') || e.target.closest('#maestro-mrid-pat-back') || e.target.closest('#maestro-mrid-live-back') || e.target.closest('#maestro-mrid-seq-back') || e.target.closest('#maestro-mrid-kor-back')) { showHome(); return; }
       const korPlayBtn = e.target.closest('[data-kor-play]');
       if (korPlayBtn) { playKorCombo(parseInt(korPlayBtn.getAttribute('data-kor-play'), 10)); return; }
       const korPlaySaved = e.target.closest('[data-kor-play-saved]');
@@ -31752,16 +31874,27 @@
         if (Number.isFinite(n)) { patSel = n; paintPat(); }
         return;
       }
+      const ktab = e.target.closest('[data-mrid-pat-ktab]');
+      if (ktab) {
+        const tab = ktab.getAttribute('data-mrid-pat-ktab');
+        if (tab === 'singles' || tab === 'thom' || tab === 'gumki' || tab === 'tha') {
+          patKeyTab = tab;
+          paintPatKeys();
+        }
+        return;
+      }
+      const ppair = e.target.closest('[data-mrid-pkey-pair]');
+      if (ppair) {
+        const parts = (ppair.getAttribute('data-mrid-pkey-pair') || '').split(',');
+        if (parts.length === 2 && parts[0] && parts[1]) applyPatPair(parts[0], parts[1]);
+        return;
+      }
       const pkey = e.target.closest('[data-mrid-pkey]');
       if (pkey) { applyPatKey(pkey.getAttribute('data-mrid-pkey')); return; }
       const ptool = e.target.closest('[data-mrid-pat-tool]');
       if (ptool) { runPatTool(ptool.getAttribute('data-mrid-pat-tool')); return; }
-      const velBtn = e.target.closest('[data-mrid-vel]');
-      if (velBtn) {
-        const v = parseFloat(velBtn.getAttribute('data-mrid-vel'));
-        if (Number.isFinite(v)) { patVel = v; syncPatChrome(); }
-        return;
-      }
+      if (e.target.closest('#maestro-mrid-pat-setup-done')) { setSetupPanel(false); return; }
+      if (e.target.closest('#maestro-mrid-pat-setup')) { setSetupPanel(setupPanel && setupPanel.hidden); return; }
       const nadBtn = e.target.closest('[data-mrid-pat-nadai]');
       if (nadBtn) {
         const n = parseInt(nadBtn.getAttribute('data-mrid-pat-nadai'), 10);
@@ -31771,16 +31904,19 @@
       const pad = e.target.closest('[data-mrid-piece]');
       if (pad) playStroke(pad.getAttribute('data-mrid-piece'));
     });
-    if ($('maestro-mrid-cols-minus')) $('maestro-mrid-cols-minus').addEventListener('click', function () { setPatCols(patCols - 1); });
-    if ($('maestro-mrid-cols-plus')) $('maestro-mrid-cols-plus').addEventListener('click', function () { setPatCols(patCols + 1); });
-    if ($('maestro-mrid-len-minus')) $('maestro-mrid-len-minus').addEventListener('click', function () { setPatLen(patCells.length - 1); });
-    if ($('maestro-mrid-len-plus')) $('maestro-mrid-len-plus').addEventListener('click', function () { setPatLen(patCells.length + 1); });
-    if (lenNumEl) lenNumEl.addEventListener('change', function () {
-      const n = parseInt(lenNumEl.value, 10);
-      setPatLen(Number.isFinite(n) ? n : patCells.length);
+    if ($('maestro-mrid-rows-minus')) $('maestro-mrid-rows-minus').addEventListener('click', function () { bumpPatRows(-1); });
+    if ($('maestro-mrid-rows-plus')) $('maestro-mrid-rows-plus').addEventListener('click', function () { bumpPatRows(1); });
+    if ($('maestro-mrid-cols-minus')) $('maestro-mrid-cols-minus').addEventListener('click', function () { bumpPatCols(-1); });
+    if ($('maestro-mrid-cols-plus')) $('maestro-mrid-cols-plus').addEventListener('click', function () { bumpPatCols(1); });
+    if ($('maestro-mrid-len-minus')) $('maestro-mrid-len-minus').addEventListener('click', function () { bumpPatStrokes(-1); });
+    if ($('maestro-mrid-len-plus')) $('maestro-mrid-len-plus').addEventListener('click', function () { bumpPatStrokes(1); });
+    if (patLevelEl) patLevelEl.addEventListener('change', function () {
+      const v = parseFloat(patLevelEl.value);
+      if (Number.isFinite(v)) { patVel = v; syncPatChrome(); }
     });
-    if (combineEl) combineEl.addEventListener('click', function () { patCombine = !patCombine; syncPatChrome(); });
+    if (combineEl) combineEl.addEventListener('click', function () { patCombine = !patCombine; syncPatChrome(); paintPatKeys(); });
     if (patPlayEl) patPlayEl.addEventListener('click', function () { togglePatPlay(); });
+    if (patStopEl) patStopEl.addEventListener('click', function () { stopPatPlay(); });
     if (patLoopEl) patLoopEl.addEventListener('click', function () { patLoop = !patLoop; syncPatChrome(); });
     if ($('maestro-mrid-pat-save')) $('maestro-mrid-pat-save').addEventListener('click', function () { savePat(); });
     if ($('maestro-mrid-pat-new')) $('maestro-mrid-pat-new').addEventListener('click', function () { newPat(); });

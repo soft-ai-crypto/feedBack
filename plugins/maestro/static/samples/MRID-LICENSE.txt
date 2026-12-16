@@ -3,3 +3,5 @@ Performer: Harishankar V Menon
 Shared under a creative commons attribution share-alike license.
 
 https://www.arthurcarabott.com/konnakkol/
+
+The licence for the dheem sounds (mr_dheem_*.wav) is "akshaylaya".
