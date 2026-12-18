@@ -29876,6 +29876,8 @@
     let liveSwapFrom = null;
     let liveCfgIdx = -1;
     let liveCfgDraft = null;
+    let liveCfgKind = 'pat';
+    let liveNowFlash = 0;
     let liveOn = false;
     let liveTimer = 0;
     let nextLiveWhen = 0;
@@ -29920,15 +29922,18 @@
       const type = raw.type;
       if (!LIVE_TYPE_OK[type]) return null;
       const patternId = raw.patternId ? String(raw.patternId) : '';
-      if (!patternId) return null;
-      return {
+      const sequenceId = raw.sequenceId ? String(raw.sequenceId) : '';
+      if (!patternId && !sequenceId) return null;
+      const out = {
         type: type,
-        patternId: patternId,
         label: raw.label ? String(raw.label) : '',
         speed: clampLiveSpd(raw.speed),
         eduppu: clampLiveEduppu(raw.eduppu),
         samamThom: true
       };
+      if (patternId) out.patternId = patternId;
+      else out.sequenceId = sequenceId;
+      return out;
     }
     function convertOldLiveEduppu(id, rawEd) {
       const ed = parseInt(rawEd, 10);
@@ -29988,9 +29993,95 @@
       for (let i = 0; i < list.length; i++) if (list[i].id === id) return list[i];
       return null;
     }
+    function findSeqRec(id) {
+      if (!id) return null;
+      const list = loadSeqStore();
+      for (let i = 0; i < list.length; i++) if (list[i].id === id) return list[i];
+      return null;
+    }
+    function liveTalaName(id) {
+      const host = talaSel || liveTalaEl;
+      if (host && host.options) {
+        for (let i = 0; i < host.options.length; i++) {
+          if (host.options[i].value === id) return host.options[i].text;
+        }
+      }
+      return id || '';
+    }
+    function livePeekSeqNadai(seq, fn) {
+      const prev = seqNadai;
+      seqNadai = (seq && NADAI_OK[seq.nadai]) ? seq.nadai : 4;
+      try { return fn(); }
+      finally { seqNadai = prev; }
+    }
+    function liveSeqBeats(seq) {
+      return livePeekSeqNadai(seq, function () {
+        let beats = frac(0, 1);
+        const blocks = (seq && seq.blocks) || [];
+        for (let i = 0; i < blocks.length; i++) {
+          if (blocks[i].ending) continue;
+          beats = fadd(beats, blockBeats(blocks[i]));
+        }
+        return beats;
+      });
+    }
+    function liveSeqFit(seq) {
+      const blocks = (seq && seq.blocks) || [];
+      if (!blocks.length) return { ok: false, reason: 'The sequence is empty.' };
+      const padNd = liveNadai || 4;
+      return livePeekSeqNadai(seq, function () {
+        let speed = null;
+        for (let i = 0; i < blocks.length; i++) {
+          const b = blocks[i];
+          const rec = findPatRec(b.patternId);
+          if (!rec) return { ok: false, reason: 'A block uses a pattern that was deleted.' };
+          if (seqBlockNadai(b) !== padNd) return { ok: false, reason: 'Block nadai differs from the pad nadai.' };
+          const sp = clampSeqSpd(b.speed);
+          if (speed == null) speed = sp;
+          else if (speed !== sp) return { ok: false, reason: 'Blocks use different speeds.' };
+        }
+        return { ok: true, speed: speed };
+      });
+    }
+    function liveSeqCells(seq) {
+      const cells = [];
+      const blocks = (seq && seq.blocks) || [];
+      for (let i = 0; i < blocks.length; i++) {
+        const b = blocks[i];
+        const rec = findPatRec(b.patternId);
+        const src = rec && Array.isArray(rec.cells) ? rec.cells : [];
+        const rep = clampSeqRep(b.repeat);
+        for (let r = 0; r < rep; r++) {
+          for (let k = 0; k < src.length; k++) cells.push(src[k]);
+        }
+      }
+      return cells;
+    }
     function resolveLivePad(i) {
       const slot = livePageRec().pads[i];
       if (!slot) return null;
+      if (slot.sequenceId) {
+        const rec = findSeqRec(slot.sequenceId);
+        if (!rec) return null;
+        const fit = liveSeqFit(rec);
+        const job = {
+          idx: i,
+          type: slot.type,
+          speed: 1,
+          eduppu: slot.eduppu || 0,
+          samamThom: true,
+          rec: rec,
+          cells: [],
+          name: rec.name || 'Untitled',
+          label: slot.label ? String(slot.label) : '',
+          isSeq: true
+        };
+        if (!fit.ok) { job.unfit = fit.reason; return job; }
+        job.speed = clampLiveSpd(fit.speed);
+        job.cells = liveSeqCells(rec);
+        if (!job.cells.length) job.unfit = 'The sequence is empty.';
+        return job;
+      }
       const rec = findPatRec(slot.patternId);
       if (!rec || !Array.isArray(rec.cells) || !rec.cells.length) return null;
       return {
@@ -30024,8 +30115,17 @@
     function paintLiveBanner(beat, cycle) {
       const y = liveBeats();
       if (liveBeatEl) liveBeatEl.textContent = 'Beat ' + beat + ' / ' + y + ' - Cycle ' + cycle;
-      if (liveNowEl) liveNowEl.textContent = liveJobLabel(soundingLive());
+      if (liveNowEl && !liveNowFlash) liveNowEl.textContent = liveJobLabel(soundingLive());
       if (liveNextEl) liveNextEl.textContent = liveJobLabel(queuedLive());
+    }
+    function flashLiveNow(text) {
+      if (!liveNowEl) return;
+      if (liveNowFlash) clearTimeout(liveNowFlash);
+      liveNowEl.textContent = text || '--';
+      liveNowFlash = setTimeout(function () {
+        liveNowFlash = 0;
+        if (liveNowEl) liveNowEl.textContent = liveJobLabel(soundingLive());
+      }, 3000);
     }
     function paintLiveClasses() {
       const nowJob = soundingLive();
@@ -30083,6 +30183,7 @@
     }
     function paintLiveCfgList() {
       if (!liveCfgListEl || !liveCfgDraft) return;
+      if (liveCfgKind === 'seq') { paintLiveCfgSeqList(); return; }
       const q = liveCfgSearchEl ? liveCfgSearchEl.value.trim().toLowerCase() : '';
       const qNum = q !== '' && /^\d+(\.\d+)?$/.test(q) ? parseFloat(q) : null;
       const list = loadPatStore();
@@ -30138,12 +30239,80 @@
         liveCfgListEl.appendChild(g);
       }
     }
+    function paintLiveCfgSeqList() {
+      const q = liveCfgSearchEl ? liveCfgSearchEl.value.trim().toLowerCase() : '';
+      const qNum = q !== '' && /^\d+(\.\d+)?$/.test(q) ? parseFloat(q) : null;
+      const list = loadSeqStore();
+      const groups = {};
+      const selId = liveCfgDraft.sequenceId || '';
+      for (let i = 0; i < list.length; i++) {
+        const rec = list[i];
+        if (!rec || !rec.id) continue;
+        const tala = rec.tala && TALA_IDS[rec.tala] ? rec.tala : 'adi';
+        const talaName = liveTalaName(tala);
+        const name = (rec.name || 'Untitled') + '';
+        const beats = liveSeqBeats(rec);
+        const val = beats.d ? (beats.n / beats.d) : 0;
+        let ok = !q;
+        if (q) {
+          if (name.toLowerCase().indexOf(q) >= 0) ok = true;
+          else if (talaName.toLowerCase().indexOf(q) >= 0) ok = true;
+          else if (qNum != null && Math.abs(val - qNum) < 1e-9) ok = true;
+        }
+        if (!ok) continue;
+        if (!groups[tala]) groups[tala] = [];
+        groups[tala].push(rec);
+      }
+      const ids = Object.keys(groups).sort(function (a, b) {
+        const c = liveTalaName(a).localeCompare(liveTalaName(b));
+        return c || a.localeCompare(b);
+      });
+      liveCfgListEl.textContent = '';
+      for (let c = 0; c < ids.length; c++) {
+        const tid = ids[c];
+        const items = groups[tid].slice().sort(function (a, b) {
+          return ((a.name || 'Untitled') + '').localeCompare((b.name || 'Untitled') + '');
+        });
+        let hasSel = false;
+        for (let i = 0; i < items.length; i++) if (items[i].id === selId) hasSel = true;
+        const g = document.createElement('div');
+        g.className = 'maestro-mrid-live-cfg-g' + ((q || hasSel) ? ' is-open' : '');
+        const gh = document.createElement('button');
+        gh.type = 'button';
+        gh.className = 'maestro-mrid-live-cfg-gh';
+        gh.setAttribute('data-mrid-cfg-grp', '1');
+        gh.textContent = liveTalaName(tid);
+        const gi = document.createElement('div');
+        gi.className = 'maestro-mrid-live-cfg-gi';
+        for (let i = 0; i < items.length; i++) {
+          const rec = items[i];
+          const row = document.createElement('button');
+          row.type = 'button';
+          row.className = 'maestro-mrid-live-cfg-row' + (selId === rec.id ? ' is-on' : '');
+          row.setAttribute('data-mrid-cfg-seq', rec.id);
+          const nm = document.createElement('b');
+          nm.textContent = rec.name || 'Untitled';
+          const bt = document.createElement('em');
+          bt.textContent = ftxt(liveSeqBeats(rec));
+          row.appendChild(nm);
+          row.appendChild(bt);
+          gi.appendChild(row);
+        }
+        g.appendChild(gh);
+        g.appendChild(gi);
+        liveCfgListEl.appendChild(g);
+      }
+    }
     function paintLiveCfgChrome() {
       if (!liveCfgDraft) return;
       if (liveCfgLabelEl && liveCfgLabelEl.value !== liveCfgDraft.label) liveCfgLabelEl.value = liveCfgDraft.label;
       const typeBtns = liveCfgEl ? liveCfgEl.querySelectorAll('[data-mrid-cfg-type]') : [];
       for (let i = 0; i < typeBtns.length; i++) {
         typeBtns[i].classList.toggle('is-on', typeBtns[i].getAttribute('data-mrid-cfg-type') === liveCfgDraft.type);
+      }
+      const kindBtns = liveCfgEl ? liveCfgEl.querySelectorAll('[data-mrid-cfg-kind]') : [];
+      for (let i = 0; i < kindBtns.length; i++) {
+        kindBtns[i].classList.toggle('is-on', kindBtns[i].getAttribute('data-mrid-cfg-kind') === liveCfgKind);
       }
       if (liveCfgSpdWrap) liveCfgSpdWrap.hidden = !liveCfgDraft.patternId;
       const spdBtns = liveCfgEl ? liveCfgEl.querySelectorAll('[data-mrid-cfg-spd]') : [];
@@ -30158,10 +30327,14 @@
     function openLiveCfg(i) {
       liveCfgIdx = i;
       const slot = livePageRec().pads[i];
+      const seqId = slot && slot.sequenceId && findSeqRec(slot.sequenceId) ? slot.sequenceId : '';
+      const patId = !seqId && slot && slot.patternId && findPatRec(slot.patternId) ? slot.patternId : '';
+      liveCfgKind = seqId ? 'seq' : 'pat';
       liveCfgDraft = {
         label: slot && slot.label ? String(slot.label) : '',
         type: (slot && LIVE_TYPE_OK[slot.type]) ? slot.type : 'looper',
-        patternId: slot && slot.patternId && findPatRec(slot.patternId) ? slot.patternId : '',
+        patternId: patId,
+        sequenceId: seqId,
         speed: slot ? clampLiveSpd(slot.speed) : 1,
         eduppu: slot ? clampLiveEduppu(slot.eduppu) : 0
       };
@@ -30182,18 +30355,34 @@
     }
     function saveLiveCfg() {
       if (liveCfgIdx < 0 || !liveCfgDraft) return;
-      if (!liveCfgDraft.patternId || !findPatRec(liveCfgDraft.patternId)) {
-        liveCfgMsg('Choose a pattern.');
-        return;
+      const type = LIVE_TYPE_OK[liveCfgDraft.type] ? liveCfgDraft.type : 'looper';
+      if (liveCfgDraft.sequenceId) {
+        const rec = findSeqRec(liveCfgDraft.sequenceId);
+        if (!rec) { liveCfgMsg('Choose a sequence.'); return; }
+        const fit = liveSeqFit(rec);
+        if (!fit.ok) { liveCfgMsg(fit.reason); return; }
+        livePageRec().pads[liveCfgIdx] = sanitizeLivePad({
+          type: type,
+          sequenceId: liveCfgDraft.sequenceId,
+          label: liveCfgDraft.label,
+          speed: liveCfgDraft.speed,
+          eduppu: liveCfgDraft.eduppu,
+          samamThom: true
+        });
+      } else {
+        if (!liveCfgDraft.patternId || !findPatRec(liveCfgDraft.patternId)) {
+          liveCfgMsg('Choose a pattern.');
+          return;
+        }
+        livePageRec().pads[liveCfgIdx] = sanitizeLivePad({
+          type: type,
+          patternId: liveCfgDraft.patternId,
+          label: liveCfgDraft.label,
+          speed: liveCfgDraft.speed,
+          eduppu: liveCfgDraft.eduppu,
+          samamThom: true
+        });
       }
-      livePageRec().pads[liveCfgIdx] = sanitizeLivePad({
-        type: LIVE_TYPE_OK[liveCfgDraft.type] ? liveCfgDraft.type : 'looper',
-        patternId: liveCfgDraft.patternId,
-        label: liveCfgDraft.label,
-        speed: liveCfgDraft.speed,
-        eduppu: liveCfgDraft.eduppu,
-        samamThom: true
-      });
       saveLiveStore();
       closeLiveCfg();
       paintLiveGrid();
@@ -30224,7 +30413,7 @@
         n.textContent = job ? (job.label || job.name) : 'Empty';
         const s = document.createElement('span');
         s.className = 'maestro-mrid-lpad-s';
-        s.textContent = job ? (LIVE_SPD_OK[job.speed] || '1x') : '';
+        s.textContent = job ? (job.isSeq ? 'SEQ' : (LIVE_SPD_OK[job.speed] || '1x')) : '';
         btn.appendChild(k);
         btn.appendChild(n);
         btn.appendChild(s);
@@ -30318,6 +30507,7 @@
     function stopLivePad() {
       liveOn = false;
       if (liveTimer) { clearInterval(liveTimer); liveTimer = 0; }
+      if (liveNowFlash) { clearTimeout(liveNowFlash); liveNowFlash = 0; }
       clearLiveUiTimers();
       livePulse = 0;
       liveLooper = null;
@@ -30466,6 +30656,7 @@
       }
       const job = resolveLivePad(i);
       if (!job) return;
+      if (job.unfit) { flashLiveNow(job.unfit); return; }
       if (job.type === 'looper') {
         if (!liveOn || (!liveLooper && !liveOverlay)) {
           liveLooper = job;
@@ -32179,6 +32370,17 @@
         if (LIVE_TYPE_OK[t]) { liveCfgDraft.type = t; liveCfgMsg(''); paintLiveCfgChrome(); }
         return;
       }
+      const kindBtn = e.target.closest('[data-mrid-cfg-kind]');
+      if (kindBtn && liveCfgDraft) {
+        const k = kindBtn.getAttribute('data-mrid-cfg-kind');
+        if (k === 'pat' || k === 'seq') {
+          liveCfgKind = k;
+          liveCfgMsg('');
+          paintLiveCfgChrome();
+          paintLiveCfgList();
+        }
+        return;
+      }
       const spdBtn = e.target.closest('[data-mrid-cfg-spd]');
       if (spdBtn && liveCfgDraft) {
         liveCfgDraft.speed = clampLiveSpd(spdBtn.getAttribute('data-mrid-cfg-spd'));
@@ -32188,6 +32390,16 @@
       const patRow = e.target.closest('[data-mrid-cfg-pat]');
       if (patRow && liveCfgDraft) {
         liveCfgDraft.patternId = patRow.getAttribute('data-mrid-cfg-pat') || '';
+        liveCfgDraft.sequenceId = '';
+        liveCfgMsg('');
+        paintLiveCfgChrome();
+        paintLiveCfgList();
+        return;
+      }
+      const seqRow = e.target.closest('[data-mrid-cfg-seq]');
+      if (seqRow && liveCfgDraft) {
+        liveCfgDraft.sequenceId = seqRow.getAttribute('data-mrid-cfg-seq') || '';
+        liveCfgDraft.patternId = '';
         liveCfgMsg('');
         paintLiveCfgChrome();
         paintLiveCfgList();

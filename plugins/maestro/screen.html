@@ -3171,13 +3171,23 @@
     gap: 6px;
     min-height: 0;
   }
-  .maestro-mrid-live-cfg-tabs { display: flex; gap: 4px; }
-  .maestro-mrid-live-cfg-tabs span {
-    border-radius: 8px;
-    background: #4338ca;
+  .maestro-mrid-live-cfg-tabs { display: flex; gap: 6px; }
+  .maestro-mrid-live-cfg-tab {
+    flex: 1;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    color: #c7d2fe;
+    font: inherit;
+    font-weight: 800;
+    font-size: 12px;
+    padding: 8px 6px;
+    cursor: pointer;
+    box-shadow: inset 0 -2px 0 transparent;
+  }
+  .maestro-mrid-live-cfg-tab.is-on {
     color: #ffffff;
-    padding: 4px 10px;
-    box-shadow: 0 0 0 2px #ffffff;
+    box-shadow: inset 0 -2px 0 #ffffff;
   }
   .maestro-mrid-live-cfg-list {
     max-height: 180px;
@@ -5429,8 +5439,11 @@
               <button type="button" class="maestro-mrid-live-cfg-type" data-mrid-cfg-type="muktaya">Muktaya</button>
             </div>
             <div class="maestro-mrid-live-cfg-chooser">
-              <div class="maestro-mrid-live-cfg-tabs"><span>Patterns</span></div>
-              <input type="search" class="maestro-mrid-live-cfg-search" id="maestro-mrid-live-cfg-search" placeholder="Search name or beats..." aria-label="Search patterns">
+              <div class="maestro-mrid-live-cfg-tabs">
+                <button type="button" class="maestro-mrid-live-cfg-tab is-on" data-mrid-cfg-kind="pat">Patterns</button>
+                <button type="button" class="maestro-mrid-live-cfg-tab" data-mrid-cfg-kind="seq">Sequences</button>
+              </div>
+              <input type="search" class="maestro-mrid-live-cfg-search" id="maestro-mrid-live-cfg-search" placeholder="Search name or beats..." aria-label="Search">
               <div class="maestro-mrid-live-cfg-list" id="maestro-mrid-live-cfg-list"></div>
             </div>
             <div class="maestro-mrid-live-cfg-spd" id="maestro-mrid-live-cfg-spdwrap" hidden>
