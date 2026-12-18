@@ -29082,6 +29082,7 @@
       stopPatPlay();
       stopPhrasePlay();
       stopLivePad();
+      setLiveEdit(false);
       stopSeqPlay();
       stopKorvaiPlay();
       setMridTopBack(false);
@@ -29101,6 +29102,7 @@
       stopPatPlay();
       stopPhrasePlay();
       stopLivePad();
+      setLiveEdit(false);
       stopSeqPlay();
       stopKorvaiPlay();
       setMridTopBack(true);
@@ -29117,6 +29119,7 @@
       stopPatPlay();
       stopPhrasePlay();
       stopLivePad();
+      setLiveEdit(false);
       stopSeqPlay();
       stopKorvaiPlay();
       setMridTopBack(true);
@@ -29135,6 +29138,7 @@
     function showPat() {
       stopPhrasePlay();
       stopLivePad();
+      setLiveEdit(false);
       stopSeqPlay();
       stopKorvaiPlay();
       setMridTopBack(true);
@@ -29607,6 +29611,7 @@
     function showPhraseLib() {
       stopPatPlay();
       stopLivePad();
+      setLiveEdit(false);
       stopSeqPlay();
       stopKorvaiPlay();
       setMridTopBack(true);
@@ -29838,12 +29843,14 @@
       }
     }
     const MRID_LIVE_LS = 'maestro.mrid.livepad';
-    const LIVE_PAGES = ['adi', 'rupaka', 'misra_chapu', 'khanda_chapu'];
-    const LIVE_BEATS = { adi: 8, rupaka: 3, misra_chapu: 7, khanda_chapu: 5 };
+    const LIVE_STORE_V = 2;
+    const LIVE_PAGES = Object.keys(TALA_IDS);
     const LIVE_TYPE_OK = { looper: 1, filler: 1, muktaya: 1 };
     const LIVE_SPD_OK = { 0.25: '1/4x', 0.5: '1/2x', 1: '1x', 2: '2x', 4: '4x' };
     const LIVE_TYPE_COLOR = { looper: '#059669', filler: '#0284c7', muktaya: '#e11d48' };
-    const livePageEl = $('maestro-mrid-live-page');
+    const liveTalaEl = $('maestro-mrid-live-tala');
+    const liveJatiWrap = $('maestro-mrid-live-jati-wrap');
+    const liveJatiEl = $('maestro-mrid-live-jati');
     const liveNadaiEl = $('maestro-mrid-live-nadai');
     const liveEditBtn = $('maestro-mrid-live-edit-btn');
     const liveSwapBtn = $('maestro-mrid-live-swap-btn');
@@ -29851,22 +29858,24 @@
     const liveNowEl = $('maestro-mrid-live-now');
     const liveNextEl = $('maestro-mrid-live-next');
     const liveGrid = $('maestro-mrid-live-grid');
-    const liveEditEl = $('maestro-mrid-live-edit');
-    const liveEditH = $('maestro-mrid-live-edit-h');
-    const liveTypeEl = $('maestro-mrid-live-type');
-    const livePatEl = $('maestro-mrid-live-pat');
-    const liveSpdEl = $('maestro-mrid-live-spd');
-    const liveEduppuRow = $('maestro-mrid-live-eduppu-row');
-    const liveEduppuEl = $('maestro-mrid-live-eduppu');
-    const liveThomRow = $('maestro-mrid-live-thom-row');
-    const liveThomEl = $('maestro-mrid-live-thom');
+    const liveCfgEl = $('maestro-mrid-live-cfg');
+    const liveCfgLabelEl = $('maestro-mrid-live-cfg-label');
+    const liveCfgSearchEl = $('maestro-mrid-live-cfg-search');
+    const liveCfgListEl = $('maestro-mrid-live-cfg-list');
+    const liveCfgSpdWrap = $('maestro-mrid-live-cfg-spdwrap');
+    const liveCfgEduWrap = $('maestro-mrid-live-cfg-eduwrap');
+    const liveCfgEduVal = $('maestro-mrid-live-cfg-edu-val');
+    const liveCfgEduRead = $('maestro-mrid-live-cfg-edu-read');
+    const liveCfgMsgEl = $('maestro-mrid-live-cfg-msg');
     let liveStore = null;
     let livePage = 'adi';
     let liveNadai = 4;
+    let liveJati = 4;
     let liveEdit = false;
     let liveSwap = false;
     let liveSwapFrom = null;
-    let liveEditIdx = -1;
+    let liveCfgIdx = -1;
+    let liveCfgDraft = null;
     let liveOn = false;
     let liveTimer = 0;
     let nextLiveWhen = 0;
@@ -29878,18 +29887,22 @@
     let liveHeardPulse = 0;
     let liveUiTimers = [];
     let livePadBtns = [];
-    function liveBeats() { return LIVE_BEATS[livePage] || 8; }
+    function liveBeats() { return buildTalaCycleFor(livePage, liveJati).length || 8; }
     function liveCycleLen() { return liveBeats() * (liveNadai || 4); }
     function liveStep() { return (60 / bpm) / (liveNadai || 4); }
+    function liveEduUnit(id) {
+      if (id === 'misra_chapu' || id === 'khanda_chapu') return 0.5;
+      return 0.25;
+    }
     function emptyLivePads() {
       const pads15 = [];
       for (let i = 0; i < 15; i++) pads15.push(null);
       return pads15;
     }
     function emptyLiveStore() {
-      const out = {};
+      const out = { v: LIVE_STORE_V };
       for (let i = 0; i < LIVE_PAGES.length; i++) {
-        out[LIVE_PAGES[i]] = { nadai: 4, pads: emptyLivePads() };
+        out[LIVE_PAGES[i]] = { nadai: 4, jati: 4, pads: emptyLivePads() };
       }
       return out;
     }
@@ -29897,36 +29910,70 @@
       const n = parseFloat(v);
       return LIVE_SPD_OK[n] ? n : 1;
     }
+    function clampLiveEduppu(v) {
+      const ed = parseInt(v, 10);
+      if (!Number.isFinite(ed) || ed < 0) return 0;
+      return Math.min(16, ed);
+    }
     function sanitizeLivePad(raw) {
       if (!raw || typeof raw !== 'object') return null;
       const type = raw.type;
       if (!LIVE_TYPE_OK[type]) return null;
       const patternId = raw.patternId ? String(raw.patternId) : '';
       if (!patternId) return null;
-      const ed = parseInt(raw.eduppu, 10);
       return {
         type: type,
         patternId: patternId,
+        label: raw.label ? String(raw.label) : '',
         speed: clampLiveSpd(raw.speed),
-        eduppu: Number.isFinite(ed) && ed >= 0 ? ed : 0,
-        samamThom: raw.samamThom !== false
+        eduppu: clampLiveEduppu(raw.eduppu),
+        samamThom: true
       };
+    }
+    function convertOldLiveEduppu(id, rawEd) {
+      const ed = parseInt(rawEd, 10);
+      const n = Number.isFinite(ed) && ed >= 0 ? ed : 0;
+      if (id === 'adi' || id === 'rupaka') return Math.min(16, n * 2);
+      if (id === 'misra_chapu' || id === 'khanda_chapu') return Math.min(16, n);
+      return Math.min(16, n);
     }
     function loadLiveStore() {
       const base = emptyLiveStore();
+      let dirty = false;
       try {
         const raw = JSON.parse(localStorage.getItem(MRID_LIVE_LS) || 'null');
         if (!raw || typeof raw !== 'object') return base;
+        const ver = parseInt(raw.v, 10);
+        const needConv = !Number.isFinite(ver) || ver < LIVE_STORE_V;
         for (let i = 0; i < LIVE_PAGES.length; i++) {
           const id = LIVE_PAGES[i];
           const src = raw[id];
           if (!src || typeof src !== 'object') continue;
           const nn = parseInt(src.nadai, 10);
           if (NADAI_OK[nn]) base[id].nadai = nn;
+          const jn = parseInt(src.jati, 10);
+          if (JATI_OK[jn]) base[id].jati = jn;
           const padsIn = Array.isArray(src.pads) ? src.pads : [];
-          for (let p = 0; p < 15; p++) base[id].pads[p] = sanitizeLivePad(padsIn[p]);
+          for (let p = 0; p < 15; p++) {
+            let padRaw = padsIn[p];
+            if (needConv && padRaw && typeof padRaw === 'object') {
+              padRaw = {
+                type: padRaw.type,
+                patternId: padRaw.patternId,
+                label: padRaw.label,
+                speed: padRaw.speed,
+                eduppu: convertOldLiveEduppu(id, padRaw.eduppu),
+                samamThom: padRaw.samamThom
+              };
+            }
+            base[id].pads[p] = sanitizeLivePad(padRaw);
+          }
         }
+        if (needConv) dirty = true;
       } catch (_) {}
+      if (dirty) {
+        try { localStorage.setItem(MRID_LIVE_LS, JSON.stringify(base)); } catch (_) {}
+      }
       return base;
     }
     function saveLiveStore() {
@@ -29951,10 +29998,11 @@
         type: slot.type,
         speed: clampLiveSpd(slot.speed),
         eduppu: slot.eduppu || 0,
-        samamThom: slot.samamThom !== false,
+        samamThom: true,
         rec: rec,
         cells: rec.cells,
-        name: rec.name || 'Untitled'
+        name: rec.name || 'Untitled',
+        label: slot.label ? String(slot.label) : ''
       };
     }
     function liveJobLabel(job) {
@@ -29987,65 +30035,174 @@
         btn.classList.toggle('is-now', !!(nowJob && nowJob.idx === i));
         btn.classList.toggle('is-queue', !!(qJob && qJob.idx === i && (!nowJob || nowJob.idx !== i)));
         btn.classList.toggle('is-swap', liveSwap && liveSwapFrom === i);
-        btn.classList.toggle('is-edit', liveEdit && liveEditIdx === i);
+        btn.classList.toggle('is-edit', liveEdit && liveCfgIdx === i);
       }
     }
-    function fillLivePatSelect() {
-      if (!livePatEl) return;
+    function livePatBeats(rec) {
+      const n = rec && Array.isArray(rec.cells) ? rec.cells.length : 0;
+      const d0 = parseInt(rec && rec.nadai, 10);
+      const d = (d0 >= 3 && d0 <= 9) ? d0 : 4;
+      return { n: n, d: d, val: n / d };
+    }
+    function livePatBeatsTxt(rec) {
+      const b = livePatBeats(rec);
+      let n = b.n, d = b.d;
+      if (!d) return '0';
+      let a = Math.abs(n), c = Math.abs(d);
+      while (c) { const t = a % c; a = c; c = t; }
+      const g = a || 1;
+      n = n / g; d = d / g;
+      if (d === 1) return String(n);
+      return n + '/' + d;
+    }
+    function liveEduBeatsTxt(units) {
+      const den = (livePage === 'misra_chapu' || livePage === 'khanda_chapu') ? 2 : 4;
+      const n = units | 0;
+      const w = Math.floor(n / den);
+      const r = n % den;
+      let f = '';
+      if (den === 4) {
+        if (r === 1) f = '\u00bc';
+        else if (r === 2) f = '\u00bd';
+        else if (r === 3) f = '\u00be';
+      } else if (r === 1) f = '\u00bd';
+      if (!w && !f) return '0';
+      if (!w) return f;
+      if (!f) return String(w);
+      return w + ' ' + f;
+    }
+    function liveEduReadout(ed) {
+      if (!ed) return 'Samam';
+      return '+' + ed + ' = +' + liveEduBeatsTxt(ed) + ' Beat';
+    }
+    function liveCfgMsg(text) {
+      if (!liveCfgMsgEl) return;
+      if (!text) { liveCfgMsgEl.hidden = true; liveCfgMsgEl.textContent = ''; return; }
+      liveCfgMsgEl.hidden = false;
+      liveCfgMsgEl.textContent = text;
+    }
+    function paintLiveCfgList() {
+      if (!liveCfgListEl || !liveCfgDraft) return;
+      const q = liveCfgSearchEl ? liveCfgSearchEl.value.trim().toLowerCase() : '';
+      const qNum = q !== '' && /^\d+(\.\d+)?$/.test(q) ? parseFloat(q) : null;
       const list = loadPatStore();
-      const keep = livePatEl.value;
-      livePatEl.textContent = '';
-      const none = document.createElement('option');
-      none.value = '';
-      none.textContent = 'None';
-      livePatEl.appendChild(none);
+      const groups = {};
       for (let i = 0; i < list.length; i++) {
-        const o = document.createElement('option');
-        o.value = list[i].id;
-        o.textContent = list[i].name || 'Untitled';
-        livePatEl.appendChild(o);
+        const rec = list[i];
+        if (!rec || !rec.id) continue;
+        const cat = ((rec.category || '') + '').trim() || 'Uncategorised';
+        const name = (rec.name || 'Untitled') + '';
+        const beats = livePatBeats(rec);
+        let ok = !q;
+        if (q) {
+          if (name.toLowerCase().indexOf(q) >= 0) ok = true;
+          else if (cat.toLowerCase().indexOf(q) >= 0) ok = true;
+          else if (qNum != null && Math.abs(beats.val - qNum) < 1e-9) ok = true;
+        }
+        if (!ok) continue;
+        if (!groups[cat]) groups[cat] = [];
+        groups[cat].push(rec);
       }
-      livePatEl.value = keep;
+      const cats = Object.keys(groups).sort(function (a, b) { return a.localeCompare(b); });
+      liveCfgListEl.textContent = '';
+      for (let c = 0; c < cats.length; c++) {
+        const cat = cats[c];
+        const items = groups[cat].slice().sort(function (a, b) {
+          return ((a.name || 'Untitled') + '').localeCompare((b.name || 'Untitled') + '');
+        });
+        const g = document.createElement('div');
+        g.className = 'maestro-mrid-live-cfg-g' + (q ? ' is-open' : '');
+        const gh = document.createElement('button');
+        gh.type = 'button';
+        gh.className = 'maestro-mrid-live-cfg-gh';
+        gh.setAttribute('data-mrid-cfg-grp', '1');
+        gh.textContent = cat;
+        const gi = document.createElement('div');
+        gi.className = 'maestro-mrid-live-cfg-gi';
+        for (let i = 0; i < items.length; i++) {
+          const rec = items[i];
+          const row = document.createElement('button');
+          row.type = 'button';
+          row.className = 'maestro-mrid-live-cfg-row' + (liveCfgDraft.patternId === rec.id ? ' is-on' : '');
+          row.setAttribute('data-mrid-cfg-pat', rec.id);
+          const nm = document.createElement('b');
+          nm.textContent = rec.name || 'Untitled';
+          const bt = document.createElement('em');
+          bt.textContent = livePatBeatsTxt(rec);
+          row.appendChild(nm);
+          row.appendChild(bt);
+          gi.appendChild(row);
+        }
+        g.appendChild(gh);
+        g.appendChild(gi);
+        liveCfgListEl.appendChild(g);
+      }
     }
-    function syncLiveEditFields() {
-      const t = liveTypeEl ? liveTypeEl.value : 'looper';
-      if (liveEduppuRow) liveEduppuRow.hidden = t !== 'filler';
-      if (liveThomRow) liveThomRow.hidden = t !== 'muktaya';
+    function paintLiveCfgChrome() {
+      if (!liveCfgDraft) return;
+      if (liveCfgLabelEl && liveCfgLabelEl.value !== liveCfgDraft.label) liveCfgLabelEl.value = liveCfgDraft.label;
+      const typeBtns = liveCfgEl ? liveCfgEl.querySelectorAll('[data-mrid-cfg-type]') : [];
+      for (let i = 0; i < typeBtns.length; i++) {
+        typeBtns[i].classList.toggle('is-on', typeBtns[i].getAttribute('data-mrid-cfg-type') === liveCfgDraft.type);
+      }
+      if (liveCfgSpdWrap) liveCfgSpdWrap.hidden = !liveCfgDraft.patternId;
+      const spdBtns = liveCfgEl ? liveCfgEl.querySelectorAll('[data-mrid-cfg-spd]') : [];
+      for (let i = 0; i < spdBtns.length; i++) {
+        const v = parseFloat(spdBtns[i].getAttribute('data-mrid-cfg-spd'));
+        spdBtns[i].classList.toggle('is-on', v === liveCfgDraft.speed);
+      }
+      if (liveCfgEduWrap) liveCfgEduWrap.hidden = liveCfgDraft.type !== 'filler';
+      if (liveCfgEduVal) liveCfgEduVal.textContent = String(liveCfgDraft.eduppu);
+      if (liveCfgEduRead) liveCfgEduRead.textContent = liveEduReadout(liveCfgDraft.eduppu);
     }
-    function openLiveEdit(i) {
-      liveEditIdx = i;
-      if (liveEditEl) liveEditEl.hidden = false;
-      if (liveEditH) liveEditH.textContent = 'Pad ' + (i + 1);
-      fillLivePatSelect();
+    function openLiveCfg(i) {
+      liveCfgIdx = i;
       const slot = livePageRec().pads[i];
-      if (liveTypeEl) liveTypeEl.value = (slot && LIVE_TYPE_OK[slot.type]) ? slot.type : 'looper';
-      if (livePatEl) livePatEl.value = slot && slot.patternId && findPatRec(slot.patternId) ? slot.patternId : '';
-      if (liveSpdEl) liveSpdEl.value = String(slot ? clampLiveSpd(slot.speed) : 1);
-      if (liveEduppuEl) liveEduppuEl.value = String(slot && slot.eduppu != null ? slot.eduppu : 0);
-      if (liveThomEl) liveThomEl.checked = !slot || slot.samamThom !== false;
-      syncLiveEditFields();
+      liveCfgDraft = {
+        label: slot && slot.label ? String(slot.label) : '',
+        type: (slot && LIVE_TYPE_OK[slot.type]) ? slot.type : 'looper',
+        patternId: slot && slot.patternId && findPatRec(slot.patternId) ? slot.patternId : '',
+        speed: slot ? clampLiveSpd(slot.speed) : 1,
+        eduppu: slot ? clampLiveEduppu(slot.eduppu) : 0
+      };
+      if (liveCfgSearchEl) liveCfgSearchEl.value = '';
+      liveCfgMsg('');
+      if (liveCfgEl) liveCfgEl.hidden = false;
+      if (liveCfgLabelEl) liveCfgLabelEl.value = liveCfgDraft.label;
+      paintLiveCfgChrome();
+      paintLiveCfgList();
       paintLiveClasses();
     }
-    function closeLiveEdit() {
-      liveEditIdx = -1;
-      if (liveEditEl) liveEditEl.hidden = true;
+    function closeLiveCfg() {
+      liveCfgIdx = -1;
+      liveCfgDraft = null;
+      if (liveCfgEl) liveCfgEl.hidden = true;
+      liveCfgMsg('');
+      paintLiveClasses();
     }
-    function commitLiveEdit() {
-      if (liveEditIdx < 0) return;
-      const pid = livePatEl ? livePatEl.value : '';
-      if (!pid || !findPatRec(pid)) {
-        livePageRec().pads[liveEditIdx] = null;
-      } else {
-        const ed = parseInt(liveEduppuEl && liveEduppuEl.value, 10);
-        livePageRec().pads[liveEditIdx] = {
-          type: (liveTypeEl && LIVE_TYPE_OK[liveTypeEl.value]) ? liveTypeEl.value : 'looper',
-          patternId: pid,
-          speed: clampLiveSpd(liveSpdEl && liveSpdEl.value),
-          eduppu: Number.isFinite(ed) && ed >= 0 ? ed : 0,
-          samamThom: !liveThomEl || liveThomEl.checked
-        };
+    function saveLiveCfg() {
+      if (liveCfgIdx < 0 || !liveCfgDraft) return;
+      if (!liveCfgDraft.patternId || !findPatRec(liveCfgDraft.patternId)) {
+        liveCfgMsg('Choose a pattern.');
+        return;
       }
+      livePageRec().pads[liveCfgIdx] = sanitizeLivePad({
+        type: LIVE_TYPE_OK[liveCfgDraft.type] ? liveCfgDraft.type : 'looper',
+        patternId: liveCfgDraft.patternId,
+        label: liveCfgDraft.label,
+        speed: liveCfgDraft.speed,
+        eduppu: liveCfgDraft.eduppu,
+        samamThom: true
+      });
       saveLiveStore();
+      closeLiveCfg();
+      paintLiveGrid();
+    }
+    function clearLiveCfgPad() {
+      if (liveCfgIdx < 0) return;
+      livePageRec().pads[liveCfgIdx] = null;
+      saveLiveStore();
+      closeLiveCfg();
       paintLiveGrid();
     }
     function paintLiveGrid() {
@@ -30064,7 +30221,7 @@
         k.textContent = job ? job.type : 'empty';
         const n = document.createElement('span');
         n.className = 'maestro-mrid-lpad-n';
-        n.textContent = job ? job.name : 'Empty';
+        n.textContent = job ? (job.label || job.name) : 'Empty';
         const s = document.createElement('span');
         s.className = 'maestro-mrid-lpad-s';
         s.textContent = job ? (LIVE_SPD_OK[job.speed] || '1x') : '';
@@ -30077,7 +30234,9 @@
       paintLiveClasses();
     }
     function syncLiveChrome() {
-      if (livePageEl) livePageEl.value = livePage;
+      if (liveTalaEl) liveTalaEl.value = livePage;
+      if (liveJatiEl) liveJatiEl.value = String(liveJati);
+      if (liveJatiWrap) liveJatiWrap.hidden = !SAPTA_ANGAS[livePage];
       if (liveNadaiEl) liveNadaiEl.value = String(liveNadai);
       if (liveEditBtn) {
         liveEditBtn.classList.toggle('is-on', liveEdit);
@@ -30087,16 +30246,29 @@
         liveSwapBtn.classList.toggle('is-on', liveSwap);
         liveSwapBtn.setAttribute('aria-pressed', liveSwap ? 'true' : 'false');
       }
-      if (!liveEdit) closeLiveEdit();
     }
     function applyLivePage(id) {
-      if (!LIVE_BEATS[id]) return;
+      if (!TALA_IDS[id]) return;
       livePageRec().nadai = liveNadai;
+      livePageRec().jati = liveJati;
       livePage = id;
       liveNadai = NADAI_OK[livePageRec().nadai] ? livePageRec().nadai : 4;
+      liveJati = JATI_OK[livePageRec().jati] ? livePageRec().jati : 4;
       saveLiveStore();
       stopLivePad();
-      closeLiveEdit();
+      setLiveEdit(false);
+      liveSwapFrom = null;
+      syncLiveChrome();
+      paintLiveGrid();
+      paintLiveBanner(1, 1);
+    }
+    function applyLiveJati(n) {
+      if (!JATI_OK[n]) return;
+      liveJati = n;
+      livePageRec().jati = n;
+      saveLiveStore();
+      stopLivePad();
+      setLiveEdit(false);
       liveSwapFrom = null;
       syncLiveChrome();
       paintLiveGrid();
@@ -30114,7 +30286,9 @@
       if (liveEdit) {
         liveSwap = false;
         liveSwapFrom = null;
-      } else closeLiveEdit();
+      } else {
+        closeLiveCfg();
+      }
       syncLiveChrome();
       paintLiveClasses();
     }
@@ -30123,7 +30297,7 @@
       liveSwapFrom = null;
       if (liveSwap) {
         liveEdit = false;
-        closeLiveEdit();
+        closeLiveCfg();
       }
       syncLiveChrome();
       paintLiveClasses();
@@ -30271,7 +30445,10 @@
       const from = liveOn ? livePulse : 0;
       let offset = 0;
       if (type === 'filler') {
-        offset = (job.eduppu || 0) * ((liveNadai || 4) / 2);
+        const offBeats = (job.eduppu || 0) * liveEduUnit(livePage);
+        offset = Math.round(offBeats * (liveNadai || 4));
+        offset = offset % C;
+        if (offset < 0) offset += C;
       }
       const end = nextAlignedEnd(from, dur, offset, C);
       const start = end - dur;
@@ -30281,7 +30458,6 @@
       paintLiveClasses();
     }
     function tapLivePad(i) {
-      if (liveEdit) { openLiveEdit(i); return; }
       if (liveSwap) {
         if (liveSwapFrom == null) { liveSwapFrom = i; paintLiveClasses(); return; }
         if (liveSwapFrom !== i) swapLivePads(liveSwapFrom, i);
@@ -30322,7 +30498,6 @@
       seqScr.hidden = true;
       phraseScr.hidden = true;
       korScr.hidden = true;
-      fillLivePatSelect();
       syncLiveChrome();
       paintLiveGrid();
       paintLiveBanner(1, 1);
@@ -30998,6 +31173,7 @@
       stopPatPlay();
       stopPhrasePlay();
       stopLivePad();
+      setLiveEdit(false);
       stopKorvaiPlay();
       stopTaal();
       setMridTopBack(true);
@@ -31651,6 +31827,7 @@
       stopPatPlay();
       stopPhrasePlay();
       stopLivePad();
+      setLiveEdit(false);
       stopSeqPlay();
       stopTaal();
       stopKorvaiPlay();
@@ -31755,6 +31932,7 @@
     liveStore = loadLiveStore();
     livePage = 'adi';
     liveNadai = livePageRec().nadai;
+    liveJati = JATI_OK[livePageRec().jati] ? livePageRec().jati : 4;
     loadMridPrefs();
     syncStrip();
     rebuildTalaUi();
@@ -31849,7 +32027,10 @@
       const lpad = e.target.closest('[data-mrid-lpad]');
       if (lpad) {
         const n = parseInt(lpad.getAttribute('data-mrid-lpad'), 10);
-        if (Number.isFinite(n)) tapLivePad(n);
+        if (Number.isFinite(n)) {
+          if (liveEdit) openLiveCfg(n);
+          else tapLivePad(n);
+        }
         return;
       }
       const openPat = e.target.closest('[data-mrid-open-pat]');
@@ -31976,25 +32157,62 @@
       if (!b) return;
       b.note = seqBNoteEl.value || '';
     });
-    if (livePageEl) livePageEl.addEventListener('change', function () { applyLivePage(livePageEl.value); });
+    if (liveTalaEl) liveTalaEl.addEventListener('change', function () { applyLivePage(liveTalaEl.value); });
+    if (liveJatiEl) liveJatiEl.addEventListener('change', function () {
+      applyLiveJati(parseInt(liveJatiEl.value, 10));
+    });
     if (liveNadaiEl) liveNadaiEl.addEventListener('change', function () {
       applyLiveNadai(parseInt(liveNadaiEl.value, 10));
     });
     if (liveEditBtn) liveEditBtn.addEventListener('click', function () { setLiveEdit(!liveEdit); });
     if (liveSwapBtn) liveSwapBtn.addEventListener('click', function () { setLiveSwap(!liveSwap); });
-    if (liveTypeEl) liveTypeEl.addEventListener('change', function () { syncLiveEditFields(); commitLiveEdit(); });
-    if (livePatEl) livePatEl.addEventListener('change', function () { commitLiveEdit(); });
-    if (liveSpdEl) liveSpdEl.addEventListener('change', function () { commitLiveEdit(); });
-    if (liveEduppuEl) liveEduppuEl.addEventListener('change', function () { commitLiveEdit(); });
-    if (liveThomEl) liveThomEl.addEventListener('change', function () { commitLiveEdit(); });
-    if ($('maestro-mrid-live-clear')) $('maestro-mrid-live-clear').addEventListener('click', function () {
-      if (liveEditIdx < 0) return;
-      livePageRec().pads[liveEditIdx] = null;
-      saveLiveStore();
-      if (livePatEl) livePatEl.value = '';
-      paintLiveGrid();
-      openLiveEdit(liveEditIdx);
+    if (liveCfgEl) liveCfgEl.addEventListener('click', function (e) {
+      if (e.target.closest('#maestro-mrid-live-cfg-x') || e.target.closest('#maestro-mrid-live-cfg-cancel')) {
+        closeLiveCfg();
+        return;
+      }
+      if (e.target.closest('#maestro-mrid-live-cfg-save')) { saveLiveCfg(); return; }
+      if (e.target.closest('#maestro-mrid-live-cfg-clear')) { clearLiveCfgPad(); return; }
+      const typeBtn = e.target.closest('[data-mrid-cfg-type]');
+      if (typeBtn && liveCfgDraft) {
+        const t = typeBtn.getAttribute('data-mrid-cfg-type');
+        if (LIVE_TYPE_OK[t]) { liveCfgDraft.type = t; liveCfgMsg(''); paintLiveCfgChrome(); }
+        return;
+      }
+      const spdBtn = e.target.closest('[data-mrid-cfg-spd]');
+      if (spdBtn && liveCfgDraft) {
+        liveCfgDraft.speed = clampLiveSpd(spdBtn.getAttribute('data-mrid-cfg-spd'));
+        paintLiveCfgChrome();
+        return;
+      }
+      const patRow = e.target.closest('[data-mrid-cfg-pat]');
+      if (patRow && liveCfgDraft) {
+        liveCfgDraft.patternId = patRow.getAttribute('data-mrid-cfg-pat') || '';
+        liveCfgMsg('');
+        paintLiveCfgChrome();
+        paintLiveCfgList();
+        return;
+      }
+      const grp = e.target.closest('[data-mrid-cfg-grp]');
+      if (grp) {
+        const box = grp.closest('.maestro-mrid-live-cfg-g');
+        if (box) box.classList.toggle('is-open');
+        return;
+      }
+      if (e.target.closest('#maestro-mrid-live-cfg-edu-minus') && liveCfgDraft) {
+        liveCfgDraft.eduppu = Math.max(0, liveCfgDraft.eduppu - 1);
+        paintLiveCfgChrome();
+        return;
+      }
+      if (e.target.closest('#maestro-mrid-live-cfg-edu-plus') && liveCfgDraft) {
+        liveCfgDraft.eduppu = Math.min(16, liveCfgDraft.eduppu + 1);
+        paintLiveCfgChrome();
+      }
     });
+    if (liveCfgLabelEl) liveCfgLabelEl.addEventListener('input', function () {
+      if (liveCfgDraft) liveCfgDraft.label = liveCfgLabelEl.value;
+    });
+    if (liveCfgSearchEl) liveCfgSearchEl.addEventListener('input', function () { paintLiveCfgList(); });
     if (pitchEl) pitchEl.addEventListener('change', function () { setPitch(pitchEl.value); });
     if (bpmMinus) bpmMinus.addEventListener('click', function () { setBpm(bpm - 1); });
     if (bpmPlus) bpmPlus.addEventListener('click', function () { setBpm(bpm + 1); });

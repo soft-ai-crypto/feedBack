@@ -2960,11 +2960,13 @@
     line-height: 1.1;
   }
   .maestro-mrid-pkey:active { filter: brightness(1.18); }
+  .maestro-mrid-live { position: relative; }
   .maestro-mrid-live .maestro-mrid-padbar {
     gap: 8px;
     flex-wrap: wrap;
     margin-bottom: 6px;
   }
+  .maestro-mrid-live-field[hidden] { display: none; }
   .maestro-mrid-live-field {
     display: flex;
     align-items: center;
@@ -3094,45 +3096,186 @@
     box-shadow: 0 3px 0 #9f1239;
   }
   .maestro-mrid-live-stop:active { filter: brightness(1.12); }
-  .maestro-mrid-live-edit {
+  .maestro-mrid-live-cfg {
     position: absolute;
-    left: 10px;
-    top: 10px;
-    z-index: 6;
-    width: 280px;
-    max-width: calc(100% - 20px);
+    inset: 0;
+    z-index: 8;
+    background: rgba(0,0,0,0.55);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 10px;
+  }
+  .maestro-mrid-live-cfg[hidden] { display: none; }
+  .maestro-mrid-live-cfg-card {
+    width: min(440px, 100%);
+    max-height: 100%;
+    overflow: auto;
     background: #1e1b4b;
     border: 2px solid #a5b4fc;
     border-radius: 14px;
-    padding: 10px;
+    padding: 12px;
     box-shadow: 0 10px 28px rgba(0,0,0,0.4);
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    gap: 8px;
     font-size: 12px;
     font-weight: 800;
+    color: #e0e7ff;
   }
-  .maestro-mrid-live-edit[hidden] { display: none; }
-  .maestro-mrid-live-edit label { display: flex; flex-direction: column; gap: 3px; color: #e0e7ff; }
-  .maestro-mrid-live-edit select, .maestro-mrid-live-edit input {
+  .maestro-mrid-live-cfg-top {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .maestro-mrid-live-cfg-h { flex: 1; color: #fde68a; font-size: 15px; }
+  .maestro-mrid-live-cfg-x {
+    border: 0;
+    border-radius: 8px;
+    width: 28px;
+    height: 28px;
+    background: #4338ca;
+    color: #ffffff;
+    font-weight: 800;
+    font-size: 16px;
+    cursor: pointer;
+  }
+  .maestro-mrid-live-cfg-lab { display: flex; flex-direction: column; gap: 3px; color: #e0e7ff; }
+  .maestro-mrid-live-cfg-lab input, .maestro-mrid-live-cfg-search {
     font: inherit;
     font-weight: 800;
     color: #ffffff;
     background: #312e81;
     border: 0;
     border-radius: 8px;
-    padding: 5px 6px;
+    padding: 6px 8px;
   }
-  .maestro-mrid-live-edit-h { color: #fde68a; font-size: 13px; }
-  .maestro-mrid-live-edit-row { display: flex; align-items: center; gap: 8px; color: #e0e7ff; }
-  .maestro-mrid-live-clear {
+  .maestro-mrid-live-cfg-types { display: flex; gap: 6px; }
+  .maestro-mrid-live-cfg-type {
+    flex: 1;
     border: 0;
     border-radius: 10px;
-    background: #64748b;
     color: #ffffff;
     font-weight: 800;
     font-size: 12px;
+    padding: 8px 6px;
+    cursor: pointer;
+  }
+  .maestro-mrid-live-cfg-type[data-mrid-cfg-type="looper"] { background: #059669; }
+  .maestro-mrid-live-cfg-type[data-mrid-cfg-type="filler"] { background: #0284c7; }
+  .maestro-mrid-live-cfg-type[data-mrid-cfg-type="muktaya"] { background: #e11d48; }
+  .maestro-mrid-live-cfg-type.is-on { box-shadow: 0 0 0 2px #ffffff; filter: brightness(1.12); }
+  .maestro-mrid-live-cfg-chooser {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-height: 0;
+  }
+  .maestro-mrid-live-cfg-tabs { display: flex; gap: 4px; }
+  .maestro-mrid-live-cfg-tabs span {
+    border-radius: 8px;
+    background: #4338ca;
+    color: #ffffff;
+    padding: 4px 10px;
+    box-shadow: 0 0 0 2px #ffffff;
+  }
+  .maestro-mrid-live-cfg-list {
+    max-height: 180px;
+    overflow: auto;
+    background: rgba(0,0,0,0.22);
+    border-radius: 10px;
+    padding: 4px;
+  }
+  .maestro-mrid-live-cfg-g { margin: 0 0 4px; }
+  .maestro-mrid-live-cfg-gh {
+    width: 100%;
+    text-align: left;
+    border: 0;
+    border-radius: 8px;
+    background: #312e81;
+    color: #fde68a;
+    font: inherit;
+    font-weight: 800;
     padding: 6px 8px;
+    cursor: pointer;
+  }
+  .maestro-mrid-live-cfg-gi { display: none; padding: 2px 0 4px; }
+  .maestro-mrid-live-cfg-g.is-open .maestro-mrid-live-cfg-gi { display: block; }
+  .maestro-mrid-live-cfg-row {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    text-align: left;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: #ffffff;
+    font: inherit;
+    font-weight: 800;
+    padding: 5px 8px;
+    cursor: pointer;
+  }
+  .maestro-mrid-live-cfg-row.is-on { background: #4338ca; }
+  .maestro-mrid-live-cfg-row b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .maestro-mrid-live-cfg-row em { flex: 0 0 auto; color: #fde68a; font-style: normal; }
+  .maestro-mrid-live-cfg-pills { display: flex; flex-wrap: wrap; gap: 4px; }
+  .maestro-mrid-live-cfg-pills button {
+    border: 0;
+    border-radius: 8px;
+    background: #312e81;
+    color: #ffffff;
+    font: inherit;
+    font-weight: 800;
+    font-size: 11px;
+    padding: 5px 7px;
+    cursor: pointer;
+  }
+  .maestro-mrid-live-cfg-pills button.is-on { background: #4338ca; box-shadow: 0 0 0 2px #ffffff; }
+  .maestro-mrid-live-cfg-spd[hidden], .maestro-mrid-live-cfg-edu[hidden] { display: none; }
+  .maestro-mrid-live-cfg-step {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .maestro-mrid-live-cfg-step button {
+    width: 28px;
+    height: 28px;
+    border: 0;
+    border-radius: 8px;
+    background: #4338ca;
+    color: #ffffff;
+    font-weight: 800;
+    cursor: pointer;
+  }
+  .maestro-mrid-live-cfg-step span { min-width: 24px; text-align: center; color: #fde68a; font-size: 16px; }
+  .maestro-mrid-live-cfg-edu-read { font-size: 11px; color: #c7d2fe; }
+  .maestro-mrid-live-cfg-msg { color: #fda4af; font-size: 11px; }
+  .maestro-mrid-live-cfg-msg[hidden] { display: none; }
+  .maestro-mrid-live-cfg-bot {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 4px;
+  }
+  .maestro-mrid-live-cfg-clear {
+    margin-right: auto;
+    border: 0;
+    background: transparent;
+    color: #e11d48;
+    font: inherit;
+    font-weight: 800;
+    padding: 6px 0;
+    cursor: pointer;
+  }
+  .maestro-mrid-live-cfg-bot button:not(.maestro-mrid-live-cfg-clear) {
+    border: 0;
+    border-radius: 10px;
+    background: #4338ca;
+    color: #ffffff;
+    font: inherit;
+    font-weight: 800;
+    padding: 7px 12px;
     cursor: pointer;
   }
   .maestro-mrid-seq { position: relative; }
@@ -5226,12 +5369,28 @@
       </div>
       <div class="maestro-mrid-live" id="maestro-mrid-live" hidden>
         <div class="maestro-mrid-padbar">
-          <label class="maestro-mrid-live-field">Page
-            <select id="maestro-mrid-live-page" aria-label="Live pad page">
-              <option value="adi" selected>Adi (8)</option>
-              <option value="rupaka">Rupaka (3)</option>
-              <option value="misra_chapu">Misra Chapu (7)</option>
-              <option value="khanda_chapu">Khanda Chapu (5)</option>
+          <label class="maestro-mrid-live-field">Tala
+            <select id="maestro-mrid-live-tala" aria-label="Live pad tala">
+              <option value="adi" selected>Adi</option>
+              <option value="rupaka">Rupaka</option>
+              <option value="misra_chapu">Misra Chapu</option>
+              <option value="khanda_chapu">Khanda Chapu</option>
+              <option value="dhruva">Dhruva</option>
+              <option value="matya">Matya</option>
+              <option value="sapta_rupaka">Rupaka</option>
+              <option value="jhampa">Jhampa</option>
+              <option value="triputa">Triputa</option>
+              <option value="ata">Ata</option>
+              <option value="eka">Eka</option>
+            </select>
+          </label>
+          <label class="maestro-mrid-live-field" id="maestro-mrid-live-jati-wrap" hidden>Jati
+            <select id="maestro-mrid-live-jati" aria-label="Live pad jati">
+              <option value="3">3</option>
+              <option value="4" selected>4</option>
+              <option value="5">5</option>
+              <option value="7">7</option>
+              <option value="9">9</option>
             </select>
           </label>
           <label class="maestro-mrid-live-field">Nadai
@@ -5254,35 +5413,51 @@
         <div class="maestro-mrid-live-main">
           <div class="maestro-mrid-live-grid" id="maestro-mrid-live-grid"></div>
           <button type="button" class="maestro-mrid-live-stop" id="maestro-mrid-live-stop">Stop</button>
-          <div class="maestro-mrid-live-edit" id="maestro-mrid-live-edit" hidden>
-            <div class="maestro-mrid-live-edit-h" id="maestro-mrid-live-edit-h">Pad 1</div>
-            <label>Type
-              <select id="maestro-mrid-live-type" aria-label="Pad type">
-                <option value="looper">Looper</option>
-                <option value="filler">Filler</option>
-                <option value="muktaya">Muktaya</option>
-              </select>
+        </div>
+        <div class="maestro-mrid-live-cfg" id="maestro-mrid-live-cfg" hidden>
+          <div class="maestro-mrid-live-cfg-card">
+            <div class="maestro-mrid-live-cfg-top">
+              <div class="maestro-mrid-live-cfg-h">Configure Pad</div>
+              <button type="button" class="maestro-mrid-live-cfg-x" id="maestro-mrid-live-cfg-x" aria-label="Close">&times;</button>
+            </div>
+            <label class="maestro-mrid-live-cfg-lab">Button Label
+              <input type="text" id="maestro-mrid-live-cfg-label" aria-label="Button label">
             </label>
-            <label>Pattern
-              <select id="maestro-mrid-live-pat" aria-label="Saved pattern"></select>
-            </label>
-            <label>Speed
-              <select id="maestro-mrid-live-spd" aria-label="Pad speed">
-                <option value="0.25">1/4x</option>
-                <option value="0.5">1/2x</option>
-                <option value="1" selected>1x</option>
-                <option value="2">2x</option>
-                <option value="4">4x</option>
-              </select>
-            </label>
-            <label id="maestro-mrid-live-eduppu-row">Eduppu (half beats)
-              <input type="number" id="maestro-mrid-live-eduppu" min="0" step="1" value="0" aria-label="Eduppu">
-            </label>
-            <label class="maestro-mrid-live-edit-row" id="maestro-mrid-live-thom-row">
-              <input type="checkbox" id="maestro-mrid-live-thom" checked>
-              Samam thom
-            </label>
-            <button type="button" class="maestro-mrid-live-clear" id="maestro-mrid-live-clear">Clear</button>
+            <div class="maestro-mrid-live-cfg-types">
+              <button type="button" class="maestro-mrid-live-cfg-type" data-mrid-cfg-type="looper">Looper</button>
+              <button type="button" class="maestro-mrid-live-cfg-type" data-mrid-cfg-type="filler">Filler</button>
+              <button type="button" class="maestro-mrid-live-cfg-type" data-mrid-cfg-type="muktaya">Muktaya</button>
+            </div>
+            <div class="maestro-mrid-live-cfg-chooser">
+              <div class="maestro-mrid-live-cfg-tabs"><span>Patterns</span></div>
+              <input type="search" class="maestro-mrid-live-cfg-search" id="maestro-mrid-live-cfg-search" placeholder="Search name or beats..." aria-label="Search patterns">
+              <div class="maestro-mrid-live-cfg-list" id="maestro-mrid-live-cfg-list"></div>
+            </div>
+            <div class="maestro-mrid-live-cfg-spd" id="maestro-mrid-live-cfg-spdwrap" hidden>
+              <div class="maestro-mrid-live-cfg-lab">Pattern Speed</div>
+              <div class="maestro-mrid-live-cfg-pills" id="maestro-mrid-live-cfg-spd">
+                <button type="button" data-mrid-cfg-spd="0.25">Ati Vilamba (1/4x)</button>
+                <button type="button" data-mrid-cfg-spd="0.5">Vilamba (1/2x)</button>
+                <button type="button" data-mrid-cfg-spd="1">Madhyama (1x)</button>
+                <button type="button" data-mrid-cfg-spd="2">Durita (2x)</button>
+                <button type="button" data-mrid-cfg-spd="4">Ati Durita (4x)</button>
+              </div>
+            </div>
+            <div class="maestro-mrid-live-cfg-edu" id="maestro-mrid-live-cfg-eduwrap" hidden>
+              <div class="maestro-mrid-live-cfg-lab">Target Eduppu</div>
+              <div class="maestro-mrid-live-cfg-step">
+                <button type="button" id="maestro-mrid-live-cfg-edu-minus">-</button>
+                <span id="maestro-mrid-live-cfg-edu-val">0</span>
+                <button type="button" id="maestro-mrid-live-cfg-edu-plus">+</button>
+              </div>
+              <div class="maestro-mrid-live-cfg-edu-read" id="maestro-mrid-live-cfg-edu-read">Samam</div>
+            </div>
+            <div class="maestro-mrid-live-cfg-msg" id="maestro-mrid-live-cfg-msg" hidden></div>
+            <div class="maestro-mrid-live-cfg-bot">
+              <button type="button" class="maestro-mrid-live-cfg-clear" id="maestro-mrid-live-cfg-clear">Clear Pad</button>
+              <button type="button" id="maestro-mrid-live-cfg-cancel">Cancel</button>
+              <button type="button" id="maestro-mrid-live-cfg-save">Save</button>
+            </div>
           </div>
         </div>
       </div>
