@@ -29228,7 +29228,7 @@
       }
       if (pgrid) {
         pgrid.style.gridTemplateColumns = 'repeat(' + Math.min(16, patCols) + ', minmax(0, 1fr))';
-        pgrid.style.gridTemplateRows = 'repeat(' + rows + ', minmax(28px, auto))';
+        pgrid.style.gridTemplateRows = 'repeat(' + rows + ', minmax(28px, 1fr))';
       }
     }
     function paintPat() {
