@@ -3076,7 +3076,25 @@
     box-shadow: 0 2px 0 rgba(0,0,0,0.18);
   }
   .maestro-mrid-lpad.is-now { box-shadow: 0 0 0 3px #fbbf24, 0 0 14px #fbbf24; }
-  .maestro-mrid-lpad.is-queue { box-shadow: 0 0 0 3px #67e8f9; }
+  .maestro-mrid-lpad.is-queue { position: relative; }
+  .maestro-mrid-lpad.is-queue::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    background: rgba(255, 255, 255, 0.42);
+    animation: maestro-mrid-lpad-queue 0.7s ease-in-out infinite;
+    z-index: 0;
+  }
+  .maestro-mrid-lpad.is-queue > * { position: relative; z-index: 1; }
+  @keyframes maestro-mrid-lpad-queue {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .maestro-mrid-lpad.is-queue::before { animation: none; opacity: 1; }
+  }
   .maestro-mrid-lpad.is-swap { box-shadow: 0 0 0 3px #fdba74; }
   .maestro-mrid-lpad.is-edit { box-shadow: 0 0 0 3px #c4b5fd; }
   .maestro-mrid-lpad-k { font-size: 10px; letter-spacing: 0.06em; text-transform: uppercase; opacity: 0.9; }
