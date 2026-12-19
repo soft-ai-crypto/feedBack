@@ -3389,6 +3389,123 @@
     border-radius: 12px;
     padding: 6px;
   }
+  .maestro-mrid-seq-tile-time {
+    flex: 1 1 96px;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .maestro-mrid-seq-tile-h {
+    flex: 0 0 auto;
+    color: #fde68a;
+    font-size: 12px;
+    font-weight: 800;
+  }
+  .maestro-mrid-seq-tile-sel {
+    flex: 0 0 auto;
+    background: #312e81;
+    border-radius: 12px;
+    padding: 8px 10px;
+    margin-top: 4px;
+  }
+  .maestro-mrid-seq-selhint {
+    font-size: 12px;
+    font-weight: 800;
+    opacity: 0.75;
+  }
+  .maestro-mrid-seq-selhint[hidden], .maestro-mrid-seq-selbody[hidden] { display: none; }
+  .maestro-mrid-seq-sellab {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    color: #fde68a;
+    margin: 0 0 4px;
+  }
+  .maestro-mrid-seq-cat {
+    background: #db2777;
+    border-radius: 999px;
+    padding: 1px 8px;
+    font-size: 10px;
+    letter-spacing: 0;
+    color: #ffffff;
+  }
+  .maestro-mrid-seq-cat[hidden] { display: none; }
+  .maestro-mrid-seq-selhead {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0 0 4px;
+  }
+  .maestro-mrid-seq-selname {
+    flex: 1 1 auto;
+    min-width: 0;
+    font-size: 18px;
+    font-weight: 800;
+    color: #ffffff;
+    line-height: 1.15;
+  }
+  .maestro-mrid-seq-info {
+    font-size: 11px;
+    font-weight: 800;
+    color: #c7d2fe;
+    margin: 0 0 6px;
+  }
+  .maestro-mrid-seq-icos {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0 0 6px;
+  }
+  .maestro-mrid-seq-ico {
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 0;
+    border-radius: 8px;
+    background: #4338ca;
+    color: #ffffff;
+    cursor: pointer;
+  }
+  .maestro-mrid-seq-ico svg { width: 16px; height: 16px; display: block; }
+  .maestro-mrid-seq-ico:disabled { opacity: 0.4; cursor: default; }
+  .maestro-mrid-seq-ico-del { background: #e11d48; }
+  .maestro-mrid-seq-tile-sel .maestro-mrid-seq-row { margin-bottom: 6px; }
+  .maestro-mrid-seq-tile-sel textarea {
+    display: block;
+    width: 100%;
+    min-height: 52px;
+    margin-top: 4px;
+    font: inherit;
+    font-weight: 800;
+    color: #ffffff;
+    background: #1e1b4b;
+    border: 0;
+    border-radius: 8px;
+    padding: 6px 8px;
+    resize: vertical;
+  }
+  .maestro-mrid-seq-noteslab {
+    display: block;
+    font-size: 11px;
+    font-weight: 800;
+    color: #fde68a;
+    margin: 0 0 6px;
+  }
+  .maestro-mrid-seq-kon {
+    font-size: 11px;
+    font-style: italic;
+    font-weight: 700;
+    color: #c7d2fe;
+    opacity: 0.92;
+  }
+  .maestro-mrid-seq-kon[hidden] { display: none; }
   .maestro-mrid-seq-empty {
     align-self: center;
     font-size: 12px;
@@ -5665,6 +5782,7 @@
             </label>
           </div>
         </div>
+        <div id="maestro-mrid-phrase-hint" hidden>Adding to the sequence. Tap Add, then Back.</div>
         <div class="maestro-mrid-phrase-list" id="maestro-mrid-phrase-list"></div>
       </div>
       <div class="maestro-mrid-seq" id="maestro-mrid-seq" hidden>
@@ -5715,6 +5833,7 @@
         </div>
         <div class="maestro-mrid-seq-row">
           <button type="button" id="maestro-mrid-seq-addpat">+ Pattern</button>
+          <button type="button" id="maestro-mrid-seq-addkor">+ Korvai</button>
           <button type="button" id="maestro-mrid-seq-addseq">+ Sequence</button>
           <button type="button" class="maestro-mrid-seq-play" id="maestro-mrid-seq-play">Play from start</button>
           <button type="button" class="maestro-mrid-seq-play" id="maestro-mrid-seq-play-sel">Play from selected</button>
@@ -5729,39 +5848,57 @@
           <span class="maestro-mrid-seq-note" id="maestro-mrid-seq-now">Note</span>
           <span class="maestro-mrid-seq-samam" id="maestro-mrid-seq-samam" hidden>Samam</span>
         </div>
-        <div class="maestro-mrid-seq-time" id="maestro-mrid-seq-time"></div>
-        <div class="maestro-mrid-seq-row" id="maestro-mrid-seq-blockbar">
-          <button type="button" id="maestro-mrid-seq-left">Move left</button>
-          <button type="button" id="maestro-mrid-seq-right">Move right</button>
-          <button type="button" id="maestro-mrid-seq-replace">Replace</button>
-          <button type="button" id="maestro-mrid-seq-edit">Edit</button>
-          <button type="button" id="maestro-mrid-seq-delblk">Delete</button>
-          <button type="button" id="maestro-mrid-seq-prev">Preview</button>
-          <label>Nadai
-            <select id="maestro-mrid-seq-bnadai" aria-label="Block nadai">
-              <option value="0" selected>Same as main</option>
-              <option value="3">Tisra 3</option>
-              <option value="4">Chatusra 4</option>
-              <option value="5">Khanda 5</option>
-              <option value="6">Chatusra-Tisra 6</option>
-              <option value="7">Misra 7</option>
-              <option value="9">Sankeerna 9</option>
-            </select>
-          </label>
-          <label>Speed
-            <select id="maestro-mrid-seq-bspd" aria-label="Block speed">
-              <option value="0.25">1/4x</option>
-              <option value="0.5">1/2x</option>
-              <option value="1" selected>1x</option>
-              <option value="2">2x</option>
-              <option value="4">4x</option>
-            </select>
-          </label>
-          <label>Repeat
-            <input type="number" id="maestro-mrid-seq-brep" min="1" max="64" step="1" value="1" aria-label="Block repeat">
-          </label>
-          <label><input type="checkbox" id="maestro-mrid-seq-bend"> Ending beat</label>
-          <input type="text" id="maestro-mrid-seq-bnote" placeholder="Note" aria-label="Block note">
+        <div class="maestro-mrid-seq-tile-time">
+          <div class="maestro-mrid-seq-tile-h">Timeline</div>
+          <div class="maestro-mrid-seq-time" id="maestro-mrid-seq-time"></div>
+        </div>
+        <div class="maestro-mrid-seq-tile-sel" id="maestro-mrid-seq-sel">
+          <div class="maestro-mrid-seq-tile-h">Selected block</div>
+          <div class="maestro-mrid-seq-selhint" id="maestro-mrid-seq-selhint">Select a block in the timeline.</div>
+          <div class="maestro-mrid-seq-selbody" id="maestro-mrid-seq-selbody" hidden>
+            <div class="maestro-mrid-seq-sellab">
+              <span>SELECTED BLOCK</span>
+              <span class="maestro-mrid-seq-cat" id="maestro-mrid-seq-cat" hidden></span>
+            </div>
+            <div class="maestro-mrid-seq-selhead">
+              <div class="maestro-mrid-seq-selname" id="maestro-mrid-seq-selname"></div>
+              <button type="button" class="maestro-mrid-seq-play" id="maestro-mrid-seq-prev">Play</button>
+            </div>
+            <div class="maestro-mrid-seq-info" id="maestro-mrid-seq-info"></div>
+            <div class="maestro-mrid-seq-icos">
+              <button type="button" class="maestro-mrid-seq-ico" id="maestro-mrid-seq-edit" title="Edit">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4 12.5-12.5z"/></svg>
+              </button>
+              <button type="button" class="maestro-mrid-seq-ico" id="maestro-mrid-seq-replace" title="Replace">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 01-15.5 6.4"/><path d="M3 16v2.4h2.5"/><path d="M3 12a9 9 0 0115.5-6.4"/><path d="M21 8V5.6h-2.5"/></svg>
+              </button>
+              <button type="button" class="maestro-mrid-seq-ico" id="maestro-mrid-seq-left" title="Move left">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
+              </button>
+              <button type="button" class="maestro-mrid-seq-ico" id="maestro-mrid-seq-right" title="Move right">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+              </button>
+              <button type="button" class="maestro-mrid-seq-ico maestro-mrid-seq-ico-del" id="maestro-mrid-seq-delblk" title="Delete">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16"/><path d="M9 7V5h6v2"/><path d="M6 7l1 12h10l1-12"/><path d="M10 11v5M14 11v5"/></svg>
+              </button>
+            </div>
+            <div class="maestro-mrid-seq-row">
+              <label>Speed
+                <select id="maestro-mrid-seq-bspd" aria-label="Block speed"></select>
+              </label>
+            </div>
+            <div class="maestro-mrid-seq-row">
+              <label><input type="checkbox" id="maestro-mrid-seq-bend"> Ending Beat</label>
+              <span>Repeat</span>
+              <button type="button" id="maestro-mrid-seq-brep-minus" title="Decrease repeat">-</button>
+              <span id="maestro-mrid-seq-brep">1x</span>
+              <button type="button" id="maestro-mrid-seq-brep-plus" title="Increase repeat">+</button>
+            </div>
+            <label class="maestro-mrid-seq-noteslab">Display Notes
+              <textarea id="maestro-mrid-seq-bnote" placeholder="Add notes (displayed while playing)" aria-label="Block note"></textarea>
+            </label>
+            <div class="maestro-mrid-seq-kon" id="maestro-mrid-seq-kon" hidden></div>
+          </div>
         </div>
         <div class="maestro-mrid-seq-list" id="maestro-mrid-seq-list"></div>
         <div class="maestro-mrid-seq-pick" id="maestro-mrid-seq-pick" hidden>
@@ -5770,6 +5907,7 @@
         </div>
       </div>
       <div class="maestro-mrid-korvai" id="maestro-mrid-korvai" hidden>
+        <div id="maestro-mrid-kor-hint" hidden>Inserting into the sequence. Tap Insert, then Back.</div>
         <div class="maestro-mrid-padbar">
           <div class="maestro-mrid-title">Korvai Generator</div>
         </div>

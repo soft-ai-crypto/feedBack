@@ -28518,6 +28518,10 @@
     let phraseNadai = 4;
     let nextPhraseWhen = 0;
     let nextPhraseIdx = 0;
+    let seqPickReturn = false;
+    let korInsertReturn = false;
+    let patEditReturn = false;
+    let seqReplaceTarget = false;
     function emptyPatCell() { return { hits: [] }; }
     function fillPatCells(n) {
       const out = [];
@@ -29085,6 +29089,10 @@
       setLiveEdit(false);
       stopSeqPlay();
       stopKorvaiPlay();
+      seqPickReturn = false;
+      korInsertReturn = false;
+      patEditReturn = false;
+      seqReplaceTarget = false;
       setMridTopBack(false);
       home.hidden = false;
       pads.hidden = true;
@@ -29632,6 +29640,11 @@
     }
     function paintPhraseLib() {
       if (!phraseListEl) return;
+      const phraseHintEl = $('maestro-mrid-phrase-hint');
+      if (phraseHintEl) {
+        phraseHintEl.hidden = !seqPickReturn;
+        if (seqPickReturn) phraseHintEl.textContent = seqReplaceTarget ? 'Replacing the selected block. Tap Use.' : 'Adding to the sequence. Tap Add, then Back.';
+      }
       const tabBtns = phraseScr.querySelectorAll('[data-mrid-phrase-tab]');
       for (let i = 0; i < tabBtns.length; i++) {
         tabBtns[i].classList.toggle('is-on', tabBtns[i].getAttribute('data-mrid-phrase-tab') === phraseTab);
@@ -29734,8 +29747,21 @@
         delBtn.textContent = phraseDelArm === rec.id ? 'Confirm' : 'Delete';
         if (phraseDelArm === rec.id) delBtn.classList.add('is-warn');
         acts.appendChild(playBtn);
-        acts.appendChild(loadBtn);
-        acts.appendChild(delBtn);
+        if (seqPickReturn) {
+          const addBtn = document.createElement('button');
+          addBtn.type = 'button';
+          if (seqReplaceTarget) {
+            addBtn.dataset.mridPhraseUse = rec.id;
+            addBtn.textContent = 'Use';
+          } else {
+            addBtn.dataset.mridPhraseAdd = rec.id;
+            addBtn.textContent = 'Add';
+          }
+          acts.appendChild(addBtn);
+        } else {
+          acts.appendChild(loadBtn);
+          acts.appendChild(delBtn);
+        }
         actTd.appendChild(acts);
         tr.appendChild(nameTd);
         tr.appendChild(typeTd);
@@ -30714,11 +30740,18 @@
     const seqCycEl = $('maestro-mrid-seq-cyc');
     const seqSamamEl = $('maestro-mrid-seq-samam');
     const seqNowEl = $('maestro-mrid-seq-now');
-    const seqBNadaiEl = $('maestro-mrid-seq-bnadai');
     const seqBSpdEl = $('maestro-mrid-seq-bspd');
     const seqBRepEl = $('maestro-mrid-seq-brep');
     const seqBEndEl = $('maestro-mrid-seq-bend');
     const seqBNoteEl = $('maestro-mrid-seq-bnote');
+    const seqSelHint = $('maestro-mrid-seq-selhint');
+    const seqSelBody = $('maestro-mrid-seq-selbody');
+    const seqCatEl = $('maestro-mrid-seq-cat');
+    const seqSelNameEl = $('maestro-mrid-seq-selname');
+    const seqInfoEl = $('maestro-mrid-seq-info');
+    const seqKonEl = $('maestro-mrid-seq-kon');
+    const seqLeftEl = $('maestro-mrid-seq-left');
+    const seqRightEl = $('maestro-mrid-seq-right');
     let seqId = '';
     let seqTalaId = 'adi';
     let seqJati = 4;
@@ -30728,6 +30761,7 @@
     let seqLoop = false;
     let seqClickOn = false;
     let seqOn = false;
+    let seqStripOn = false;
     let seqTimer = 0;
     let nextSeqWhen = 0;
     let seqQueue = [];
@@ -30894,6 +30928,55 @@
       }
       return SEQ_COLORS[i % SEQ_COLORS.length];
     }
+    function seqNadaiName(n) {
+      if (n === 3) return 'Tisra';
+      if (n === 5) return 'Khanda';
+      if (n === 6) return 'Chatusra-Tisra';
+      if (n === 7) return 'Misra';
+      if (n === 9) return 'Sankeerna';
+      return 'Chaturasra';
+    }
+    function seqSpdName(v) {
+      if (v === 0.25) return 'Ati Vilamba';
+      if (v === 0.5) return 'Vilamba';
+      if (v === 2) return 'Durita';
+      if (v === 4) return 'Ati Durita';
+      return 'Madhyama';
+    }
+    function seqRateFracTxt(nadai, spd) {
+      const sp = seqSpdFrac(spd);
+      const f = frac((nadai || 4) * sp.n, 4 * sp.d);
+      if (!f || !f.n) return '0';
+      if (f.d === 1) return String(f.n);
+      return f.n + '/' + f.d;
+    }
+    function seqRateOptLabel(nadai, spd, native) {
+      const inner = seqNadaiName(nadai) + ' (' + seqSpdName(spd) + ' ' + seqRateFracTxt(nadai, spd) + 'x)';
+      return native ? ('Native: ' + inner) : inner;
+    }
+    function fillSeqSpdSelect() {
+      if (!seqBSpdEl) return;
+      const main = seqNadai || 4;
+      const spds = [0.25, 0.5, 1, 2, 4];
+      seqBSpdEl.textContent = '';
+      function addGroup(label, storeNadai, dispNadai, native) {
+        const g = document.createElement('optgroup');
+        g.label = label;
+        for (let i = 0; i < spds.length; i++) {
+          const o = document.createElement('option');
+          o.value = storeNadai + ':' + spds[i];
+          o.textContent = seqRateOptLabel(dispNadai, spds[i], native);
+          g.appendChild(o);
+        }
+        seqBSpdEl.appendChild(g);
+      }
+      addGroup('Native: ' + seqNadaiName(main), 0, main, true);
+      const others = [3, 4, 5, 6, 7, 9];
+      for (let i = 0; i < others.length; i++) {
+        if (others[i] === main) continue;
+        addGroup(seqNadaiName(others[i]), others[i], others[i], false);
+      }
+    }
     function syncSeqChrome() {
       if (seqTalaEl) seqTalaEl.value = seqTalaId;
       if (seqJatiEl) {
@@ -30910,11 +30993,51 @@
         seqClickEl.setAttribute('aria-pressed', seqClickOn ? 'true' : 'false');
       }
       const b = seqBlocks[seqSel];
-      if (seqBNadaiEl) seqBNadaiEl.value = b ? String(b.nadai) : '0';
-      if (seqBSpdEl) seqBSpdEl.value = b ? String(clampSeqSpd(b.speed)) : '1';
-      if (seqBRepEl) seqBRepEl.value = String(b ? clampSeqRep(b.repeat) : 1);
+      fillSeqSpdSelect();
+      if (seqBSpdEl && b) {
+        const seqSpdVal = String(SEQ_BNADAI_OK[parseInt(b.nadai, 10)] ? parseInt(b.nadai, 10) : 0) + ':' + clampSeqSpd(b.speed);
+        let hasSeqSpdOpt = false;
+        for (let i = 0; i < seqBSpdEl.options.length; i++) {
+          if (seqBSpdEl.options[i].value === seqSpdVal) { hasSeqSpdOpt = true; break; }
+        }
+        if (!hasSeqSpdOpt) {
+          const o = document.createElement('option');
+          o.value = seqSpdVal;
+          o.textContent = seqRateOptLabel(seqBlockNadai(b), clampSeqSpd(b.speed), false);
+          seqBSpdEl.appendChild(o);
+        }
+      }
+      if (seqBSpdEl) seqBSpdEl.value = b ? (String(SEQ_BNADAI_OK[parseInt(b.nadai, 10)] ? parseInt(b.nadai, 10) : 0) + ':' + clampSeqSpd(b.speed)) : '0:1';
+      if (seqBRepEl) seqBRepEl.textContent = (b ? clampSeqRep(b.repeat) : 1) + 'x';
       if (seqBEndEl) seqBEndEl.checked = !!(b && b.ending);
       if (seqBNoteEl) seqBNoteEl.value = b && b.note ? b.note : '';
+      if (seqLeftEl) seqLeftEl.disabled = !b || seqSel <= 0;
+      if (seqRightEl) seqRightEl.disabled = !b || seqSel >= seqBlocks.length - 1;
+      if (!b) {
+        if (seqSelHint) seqSelHint.hidden = false;
+        if (seqSelBody) seqSelBody.hidden = true;
+        return;
+      }
+      if (seqSelHint) seqSelHint.hidden = true;
+      if (seqSelBody) seqSelBody.hidden = false;
+      const rec = findPatRec(b.patternId);
+      const cat = rec && rec.category ? String(rec.category).trim() : '';
+      if (seqCatEl) {
+        seqCatEl.textContent = cat;
+        seqCatEl.hidden = !cat;
+      }
+      if (seqSelNameEl) seqSelNameEl.textContent = rec ? (rec.name || 'Untitled') : 'Missing';
+      if (seqInfoEl) {
+        const strokes = rec && Array.isArray(rec.cells) ? rec.cells.length : 0;
+        const masterSubs = fmul(blockBeats(b), frac(seqNadai || 4, 1));
+        const rate = (seqBlockNadai(b) / 4) * clampSeqSpd(b.speed);
+        seqInfoEl.textContent = strokes + ' strokes - ' + ftxt(masterSubs) + ' master sub-beats @ ' + rate.toFixed(2) + 'x';
+      }
+      const kon = rec && rec.konnakol ? String(rec.konnakol) : '';
+      if (seqKonEl) {
+        seqKonEl.textContent = kon;
+        seqKonEl.hidden = !kon;
+      }
     }
     function paintSeqTimeline() {
       if (!seqTimeEl) return;
@@ -31082,15 +31205,39 @@
       seqPickMode = '';
       if (seqPickEl) seqPickEl.hidden = true;
     }
+    function openSeqReplaceChoice() {
+      if (!seqPickEl || !seqPickList) return;
+      seqPickMode = 'repchoice';
+      seqPickEl.hidden = false;
+      seqPickList.textContent = '';
+      if (seqPickH) seqPickH.textContent = 'Replace with';
+      const choices = [
+        { v: 'pat', t: 'Pattern' },
+        { v: 'kor', t: 'Korvai' },
+        { v: 'seq', t: 'Sequence' }
+      ];
+      for (let i = 0; i < choices.length; i++) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.dataset.mridSeqRepchoice = choices[i].v;
+        btn.textContent = choices[i].t;
+        seqPickList.appendChild(btn);
+      }
+      const cancel = document.createElement('button');
+      cancel.type = 'button';
+      cancel.dataset.mridSeqRepcancel = '1';
+      cancel.textContent = 'Cancel';
+      seqPickList.appendChild(cancel);
+    }
     function openSeqPick(mode) {
       seqPickMode = mode;
       if (!seqPickEl || !seqPickList) return;
       seqPickEl.hidden = false;
       seqPickList.textContent = '';
       if (seqPickH) {
-        seqPickH.textContent = mode === 'seq' ? 'Add sequence' : (mode === 'replace' ? 'Replace pattern' : 'Add pattern');
+        seqPickH.textContent = mode === 'seqrep' ? 'Replace with sequence' : (mode === 'seq' ? 'Add sequence' : (mode === 'replace' ? 'Replace pattern' : 'Add pattern'));
       }
-      if (mode === 'seq') {
+      if (mode === 'seq' || mode === 'seqrep') {
         const list = loadSeqStore();
         if (!list.length) {
           const empty = document.createElement('div');
@@ -31143,6 +31290,21 @@
         }
         return;
       }
+      if (mode === 'seqrep') {
+        if (!seqBlocks[seqSel]) return;
+        const list = loadSeqStore();
+        for (let i = 0; i < list.length; i++) {
+          if (list[i].id !== id) continue;
+          const extra = list[i].blocks || [];
+          if (!extra.length) return;
+          const clonedBlocks = [];
+          for (let k = 0; k < extra.length; k++) clonedBlocks.push(cloneSeqBlock(extra[k]));
+          seqBlocks.splice(seqSel, 1, ...clonedBlocks);
+          paintSeqTimeline();
+          return;
+        }
+        return;
+      }
       if (!findPatRec(id)) return;
       if (mode === 'replace') {
         if (!seqBlocks.length) return;
@@ -31176,18 +31338,27 @@
       const b = seqBlocks[seqSel];
       if (!b || !findPatRec(b.patternId)) return;
       loadPatById(b.patternId);
+      patEditReturn = true;
       showPat();
     }
     function commitSeqBlock() {
       const b = seqBlocks[seqSel];
       if (!b) return;
-      const nn = parseInt(seqBNadaiEl && seqBNadaiEl.value, 10);
+      const raw = (seqBSpdEl && seqBSpdEl.value) || '0:1';
+      const bits = String(raw).split(':');
+      const nn = parseInt(bits[0], 10);
       b.nadai = SEQ_BNADAI_OK[nn] ? nn : 0;
-      b.speed = clampSeqSpd(seqBSpdEl && seqBSpdEl.value);
-      b.repeat = clampSeqRep(seqBRepEl && seqBRepEl.value);
+      b.speed = clampSeqSpd(bits[1]);
+      b.repeat = clampSeqRep(seqBRepEl && seqBRepEl.textContent);
       b.ending = !!(seqBEndEl && seqBEndEl.checked);
       b.note = (seqBNoteEl && seqBNoteEl.value) || '';
       paintSeqTimeline();
+    }
+    function bumpSeqRep(dir) {
+      const b = seqBlocks[seqSel];
+      if (!b) return;
+      if (seqBRepEl) seqBRepEl.textContent = clampSeqRep(clampSeqRep(b.repeat) + dir) + 'x';
+      commitSeqBlock();
     }
     function clearSeqUiTimers() {
       for (let i = 0; i < seqUiTimers.length; i++) clearTimeout(seqUiTimers[i]);
@@ -31259,24 +31430,35 @@
         const cells = seqTimeEl.querySelectorAll('.maestro-mrid-sblock');
         for (let i = 0; i < cells.length; i++) cells[i].classList.remove('is-now');
       }
+      if (seqStripOn) {
+        seqStripOn = false;
+        rebuildTalaUi();
+        setBeatUi(1);
+      }
     }
     function seqTick() {
       if (!seqOn) return;
       const ctx = ensureAudioCtx();
       const horizon = ctx.currentTime + 0.12;
-      if (seqClickOn) {
-        const nBeats = seqTalaCycle.length || 1;
-        const nNadai = seqNadai || 4;
-        const pulseStep = (60 / bpm) / nNadai;
-        while (nextSeqClickWhen < horizon) {
+      const nBeats = seqTalaCycle.length || 1;
+      const nNadai = seqNadai || 4;
+      const pulseStep = (60 / bpm) / nNadai;
+      while (nextSeqClickWhen < horizon) {
+        if (seqClickOn) {
           scheduleSeqClick(ctx, nextSeqClickWhen, nextSeqClickBeat, nextSeqClickSub > 0);
-          nextSeqClickSub++;
-          if (nextSeqClickSub >= nNadai) {
-            nextSeqClickSub = 0;
-            nextSeqClickBeat = (nextSeqClickBeat + 1) % nBeats;
-          }
-          nextSeqClickWhen += pulseStep;
         }
+        if (nextSeqClickSub === 0) {
+          const when = nextSeqClickWhen;
+          const beatIndex = nextSeqClickBeat;
+          const id = setTimeout(function () { setBeatUi(beatIndex + 1); }, Math.max(0, (when - ctx.currentTime) * 1000));
+          seqUiTimers.push(id);
+        }
+        nextSeqClickSub++;
+        if (nextSeqClickSub >= nNadai) {
+          nextSeqClickSub = 0;
+          nextSeqClickBeat = (nextSeqClickBeat + 1) % nBeats;
+        }
+        nextSeqClickWhen += pulseStep;
       }
       while (nextSeqWhen < horizon) {
         if (seqQi >= seqQueue.length) {
@@ -31306,6 +31488,11 @@
       stopKorvaiPlay();
       stopTaal();
       stopSeqPlay();
+      talaCycle = seqTalaCycle;
+      fillDotHost(beatDots);
+      fillDotHost(talaDots);
+      setBeatUi(1);
+      seqStripOn = true;
       const ctx = ensureAudioCtx();
       if (ctx.state === 'suspended') ctx.resume().catch(function () {});
       ensureAudioBus(ctx);
@@ -31769,6 +31956,13 @@
       save.textContent = 'Save';
       acts.appendChild(play);
       acts.appendChild(save);
+      if (korInsertReturn) {
+        const ins = document.createElement('button');
+        ins.type = 'button';
+        ins.dataset.korInsert = String(idx);
+        ins.textContent = seqReplaceTarget ? 'Replace' : 'Insert';
+        acts.appendChild(ins);
+      }
       card.appendChild(acts);
       return card;
     }
@@ -32011,6 +32205,7 @@
       applyKorSettings(rec);
       korSaved = rec;
       korCombos = [];
+      korInsertReturn = false;
       showKorvai();
       paintKorList('');
     }
@@ -32033,6 +32228,89 @@
       korScr.hidden = false;
       rebuildKorTala();
       syncKorChrome();
+      const korHintEl = $('maestro-mrid-kor-hint');
+      if (korHintEl) {
+        korHintEl.hidden = !korInsertReturn;
+        if (korInsertReturn) korHintEl.textContent = seqReplaceTarget ? 'Replacing the selected block. Tap Replace.' : 'Inserting into the sequence. Tap Insert, then Back.';
+      }
+      if (korCombos.length) paintKorList('');
+    }
+    function insertKorCombo(idx) {
+      const rc = resolvedCombo(idx);
+      if (!rc) return;
+      const cells = korCellsFromParts(rc.kind, rc.p, rc.u, rc.k, rc.g);
+      if (!cells.length) return;
+      const bits = [];
+      function addKon(s) {
+        if (s) bits.push(s);
+      }
+      if (rc.kind === 'muktaya') {
+        if (rc.g > 0) bits.push('Karvai(' + rc.g + ')');
+        addKon(rc.u && rc.u.konnakol);
+        addKon(rc.u && rc.u.konnakol);
+        addKon(rc.u && rc.u.konnakol);
+      } else {
+        addKon(rc.p && rc.p.konnakol);
+        addKon(rc.u && rc.u.konnakol);
+        if (rc.k > 0) bits.push('Karvai(' + rc.k + ')');
+        addKon(rc.p && rc.p.konnakol);
+        addKon(rc.u && rc.u.konnakol);
+        if (rc.k > 0) bits.push('Karvai(' + rc.k + ')');
+        addKon(rc.p && rc.p.konnakol);
+        addKon(rc.u && rc.u.konnakol);
+      }
+      const konnakol = bits.join(' ');
+      const formula = (korCombos[idx] && korCombos[idx].formula) || korFormula(korCombos[idx]);
+      const head = konnakol ? konnakol.split(' ').slice(0, 3).join(' ') : formula;
+      const name = head + '... (' + cells.length + ' Sb)';
+      const nn = parseInt(korNadai, 10);
+      const rec = {
+        id: 'p' + Date.now(),
+        name: name,
+        category: 'Generated Korvai Blocks',
+        part: '',
+        konnakol: konnakol,
+        cols: Math.min(16, Math.max(4, Math.ceil(cells.length / 16))),
+        nadai: (nn >= 3 && nn <= 9) ? nn : 4,
+        cells: cells.map(function (c) { return { hits: cloneHits(c.hits) }; })
+      };
+      const list = loadPatStore();
+      const cellJson = JSON.stringify(rec.cells);
+      let id = rec.id;
+      let found = false;
+      for (let i = 0; i < list.length; i++) {
+        const old = list[i];
+        if (old && old.name === rec.name && old.category === rec.category && JSON.stringify(old.cells) === cellJson) {
+          id = old.id;
+          found = true;
+          break;
+        }
+      }
+      if (!found) {
+        list.push(rec);
+        savePatStore(list);
+        renderPatLib();
+        paintPhraseLib();
+      }
+      if (seqReplaceTarget && seqBlocks[seqSel]) {
+        seqBlocks[seqSel].patternId = id;
+        seqReplaceTarget = false;
+        korInsertReturn = false;
+        stopKorvaiPlay();
+        showSeq();
+        return;
+      }
+      const at = seqInsertAt();
+      seqBlocks.splice(at, 0, emptySeqBlock(id));
+      seqSel = at;
+      paintSeqTimeline();
+      const btn = korListEl && korListEl.querySelector('[data-kor-insert="' + idx + '"]');
+      if (btn) {
+        btn.textContent = 'Inserted';
+        setTimeout(function () {
+          if (btn.isConnected) btn.textContent = 'Insert';
+        }, 1000);
+      }
     }
     function invalidateKorResults() {
       stopKorvaiPlay();
@@ -32153,19 +32431,38 @@
     renderKorLib();
     rebuildSeqTala();
     host.addEventListener('click', function (e) {
+      if (seqPickEl && !seqPickEl.hidden && !e.target.closest('#maestro-mrid-seq-pick') && !e.target.closest('#maestro-mrid-seq-addseq') && !e.target.closest('#maestro-mrid-seq-replace')) {
+        hideSeqPick();
+      }
       const tool = e.target.closest('[data-mrid-tool]');
       if (tool && tool.getAttribute('data-mrid-tool') === 'pads') { showPads(); return; }
       if (tool && tool.getAttribute('data-mrid-tool') === 'live') { showLive(); return; }
       if (tool && tool.getAttribute('data-mrid-tool') === 'tala') { showTala(); return; }
-      if (tool && tool.getAttribute('data-mrid-tool') === 'pat') { showPat(); return; }
+      if (tool && tool.getAttribute('data-mrid-tool') === 'pat') { seqReplaceTarget = false; patEditReturn = false; showPat(); return; }
       if (tool && tool.getAttribute('data-mrid-tool') === 'seq') { showSeq(); return; }
-      if (tool && tool.getAttribute('data-mrid-tool') === 'korvai') { showKorvai(); return; }
+      if (tool && tool.getAttribute('data-mrid-tool') === 'korvai') { seqReplaceTarget = false; korInsertReturn = false; showKorvai(); return; }
       if (e.target.closest('#maestro-mrid-topback')) {
-        if (!phraseScr.hidden) { stopPhrasePlay(); showPat(); }
+        if (!phraseScr.hidden) {
+          stopPhrasePlay();
+          if (seqPickReturn) { seqReplaceTarget = false; seqPickReturn = false; showSeq(); }
+          else showPat();
+        }
+        else if (!korScr.hidden && korInsertReturn) {
+          stopKorvaiPlay();
+          seqReplaceTarget = false;
+          korInsertReturn = false;
+          showSeq();
+        }
+        else if (!patScr.hidden && patEditReturn) {
+          stopPatPlay();
+          stopPhrasePlay();
+          patEditReturn = false;
+          showSeq();
+        }
         else showHome();
         return;
       }
-      if (e.target.closest('#maestro-mrid-phrase-lib')) { showPhraseLib(); return; }
+      if (e.target.closest('#maestro-mrid-phrase-lib')) { seqPickReturn = false; showPhraseLib(); return; }
       const ptab = e.target.closest('[data-mrid-phrase-tab]');
       if (ptab) {
         const tab = ptab.getAttribute('data-mrid-phrase-tab');
@@ -32187,12 +32484,39 @@
         return;
       }
       const pedit = e.target.closest('[data-mrid-phrase-edit]');
-      if (pedit) { loadPatById(pedit.getAttribute('data-mrid-phrase-edit')); showPat(); return; }
+      if (pedit) { patEditReturn = false; loadPatById(pedit.getAttribute('data-mrid-phrase-edit')); showPat(); return; }
       const pdel = e.target.closest('[data-mrid-phrase-del]');
       if (pdel) {
         const id = pdel.getAttribute('data-mrid-phrase-del');
         if (phraseDelArm === id) deletePat(id);
         else { phraseDelArm = id; paintPhraseLib(); }
+        return;
+      }
+      const puse = e.target.closest('[data-mrid-phrase-use]');
+      if (puse) {
+        const id = puse.getAttribute('data-mrid-phrase-use');
+        if (findPatRec(id) && seqBlocks[seqSel]) {
+          seqBlocks[seqSel].patternId = id;
+          seqReplaceTarget = false;
+          seqPickReturn = false;
+          stopPhrasePlay();
+          showSeq();
+        }
+        return;
+      }
+      const padd = e.target.closest('[data-mrid-phrase-add]');
+      if (padd) {
+        const id = padd.getAttribute('data-mrid-phrase-add');
+        if (findPatRec(id)) {
+          const at = seqInsertAt();
+          seqBlocks.splice(at, 0, emptySeqBlock(id));
+          seqSel = at;
+          paintSeqTimeline();
+          padd.textContent = 'Added';
+          setTimeout(function () {
+            if (padd.isConnected) padd.textContent = 'Add';
+          }, 1000);
+        }
         return;
       }
       const korPlayBtn = e.target.closest('[data-kor-play]');
@@ -32205,6 +32529,8 @@
       }
       const korSaveBtn = e.target.closest('[data-kor-save]');
       if (korSaveBtn) { saveKorCombo(parseInt(korSaveBtn.getAttribute('data-kor-save'), 10)); return; }
+      const korInsertBtn = e.target.closest('[data-kor-insert]');
+      if (korInsertBtn) { insertKorCombo(parseInt(korInsertBtn.getAttribute('data-kor-insert'), 10)); return; }
       const korDelBtn = e.target.closest('[data-kor-del]');
       if (korDelBtn) {
         const kid = korDelBtn.getAttribute('data-kor-del');
@@ -32234,6 +32560,25 @@
         if (Number.isFinite(n)) { seqSel = n; hideSeqPick(); paintSeqTimeline(); }
         return;
       }
+      const repchoice = e.target.closest('[data-mrid-seq-repchoice]');
+      if (repchoice) {
+        const c = repchoice.getAttribute('data-mrid-seq-repchoice');
+        if (c === 'pat') {
+          hideSeqPick();
+          seqReplaceTarget = true;
+          seqPickReturn = true;
+          showPhraseLib();
+        } else if (c === 'kor') {
+          hideSeqPick();
+          seqReplaceTarget = true;
+          korInsertReturn = true;
+          showKorvai();
+        } else if (c === 'seq') {
+          openSeqPick('seqrep');
+        }
+        return;
+      }
+      if (e.target.closest('[data-mrid-seq-repcancel]')) { hideSeqPick(); return; }
       const spick = e.target.closest('[data-mrid-spick]');
       if (spick) { chooseSeqPick(spick.getAttribute('data-mrid-spick')); return; }
       const pcell = e.target.closest('[data-mrid-pcell]');
@@ -32296,7 +32641,8 @@
     });
     if ($('maestro-mrid-seq-save')) $('maestro-mrid-seq-save').addEventListener('click', function () { saveSeq(); });
     if ($('maestro-mrid-seq-new')) $('maestro-mrid-seq-new').addEventListener('click', function () { newSeq(); });
-    if ($('maestro-mrid-seq-addpat')) $('maestro-mrid-seq-addpat').addEventListener('click', function () { openSeqPick('pat'); });
+    if ($('maestro-mrid-seq-addpat')) $('maestro-mrid-seq-addpat').addEventListener('click', function () { hideSeqPick(); seqReplaceTarget = false; seqPickReturn = true; showPhraseLib(); });
+    if ($('maestro-mrid-seq-addkor')) $('maestro-mrid-seq-addkor').addEventListener('click', function () { hideSeqPick(); seqReplaceTarget = false; korInsertReturn = true; showKorvai(); });
     if ($('maestro-mrid-seq-addseq')) $('maestro-mrid-seq-addseq').addEventListener('click', function () { openSeqPick('seq'); });
     if ($('maestro-mrid-seq-play')) $('maestro-mrid-seq-play').addEventListener('click', function () { startSeqPlay(false); });
     if ($('maestro-mrid-seq-play-sel')) $('maestro-mrid-seq-play-sel').addEventListener('click', function () { startSeqPlay(true); });
@@ -32304,17 +32650,14 @@
     if (seqLoopEl) seqLoopEl.addEventListener('click', function () { seqLoop = !seqLoop; syncSeqChrome(); });
     if (seqClickEl) seqClickEl.addEventListener('click', function () {
       seqClickOn = !seqClickOn;
-      if (seqClickOn && seqOn) {
-        const ctx = ensureAudioCtx();
-        nextSeqClickWhen = ctx.currentTime;
-        nextSeqClickBeat = 0;
-        nextSeqClickSub = 0;
-      }
       syncSeqChrome();
     });
     if ($('maestro-mrid-seq-left')) $('maestro-mrid-seq-left').addEventListener('click', function () { moveSeqBlock(-1); });
     if ($('maestro-mrid-seq-right')) $('maestro-mrid-seq-right').addEventListener('click', function () { moveSeqBlock(1); });
-    if ($('maestro-mrid-seq-replace')) $('maestro-mrid-seq-replace').addEventListener('click', function () { openSeqPick('replace'); });
+    if ($('maestro-mrid-seq-replace')) $('maestro-mrid-seq-replace').addEventListener('click', function () {
+      if (!seqBlocks[seqSel]) return;
+      openSeqReplaceChoice();
+    });
     if ($('maestro-mrid-seq-edit')) $('maestro-mrid-seq-edit').addEventListener('click', function () { editSeqBlock(); });
     if ($('maestro-mrid-seq-delblk')) $('maestro-mrid-seq-delblk').addEventListener('click', function () { deleteSeqBlock(); });
     if ($('maestro-mrid-seq-prev')) $('maestro-mrid-seq-prev').addEventListener('click', function () { previewSeqBlock(); });
@@ -32338,10 +32681,11 @@
       if (!NADAI_OK[n]) return;
       seqNadai = n;
       paintSeqLen();
+      syncSeqChrome();
     });
-    if (seqBNadaiEl) seqBNadaiEl.addEventListener('change', function () { commitSeqBlock(); });
     if (seqBSpdEl) seqBSpdEl.addEventListener('change', function () { commitSeqBlock(); });
-    if (seqBRepEl) seqBRepEl.addEventListener('change', function () { commitSeqBlock(); });
+    if ($('maestro-mrid-seq-brep-minus')) $('maestro-mrid-seq-brep-minus').addEventListener('click', function () { bumpSeqRep(-1); });
+    if ($('maestro-mrid-seq-brep-plus')) $('maestro-mrid-seq-brep-plus').addEventListener('click', function () { bumpSeqRep(1); });
     if (seqBEndEl) seqBEndEl.addEventListener('change', function () { commitSeqBlock(); });
     if (seqBNoteEl) seqBNoteEl.addEventListener('input', function () {
       const b = seqBlocks[seqSel];
