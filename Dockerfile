@@ -51,7 +51,8 @@ ARG TARGETARCH
 ARG FFMPEG_RELEASE=latest
 ARG FFMPEG_BUILD_AMD64=ffmpeg-n8.1-latest-linux64-gpl-8.1.tar.xz
 ARG FFMPEG_BUILD_ARM64=ffmpeg-n8.1-latest-linuxarm64-gpl-8.1.tar.xz
-RUN apk add --no-cache curl xz \
+# busybox tar cannot unpack the current ffmpeg xz archive (corrupted data), so GNU tar is installed.
+RUN apk add --no-cache curl xz tar \
     && arch="${TARGETARCH:-$(apk --print-arch)}" \
     && case "$arch" in \
          arm64|aarch64) FFMPEG_TARBALL="${FFMPEG_BUILD_ARM64}" ;; \
