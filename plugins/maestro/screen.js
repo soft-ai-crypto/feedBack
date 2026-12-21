@@ -4945,7 +4945,7 @@
   function readConfig() {
     const data = new FormData($('maestro-controls'));
     const stringSetup = CARNATIC_SETUP;
-    const setup = STRING_SETUPS[stringSetup] || STRING_SETUPS.guitar_6_standard;
+    const setup = STRING_SETUPS[stringSetup] || STRING_SETUPS[CARNATIC_SETUP];
     // Effective open-string tuning: a custom per-string override (DADGAD, Drop A,
     // baritone — comma-separated MIDI, low→high) when it's valid for this string
     // count, else the stringSetup's standard midis. Computed HERE, before shape
@@ -6905,7 +6905,7 @@
     // When a custom tuning is in play, derive offsets from the difference
     // between custom and stringSetup-standard midis so downstream callers
     // that read the offset field still see something meaningful.
-    const baseSetup = STRING_SETUPS[cfg.stringSetup] || STRING_SETUPS.guitar_6_standard;
+    const baseSetup = STRING_SETUPS[cfg.stringSetup] || STRING_SETUPS[CARNATIC_SETUP];
     if (Array.isArray(cfg.customOpenMidis) && cfg.customOpenMidis.length === baseSetup.openMidis.length) {
       return cfg.customOpenMidis.map((m, i) => m - baseSetup.openMidis[i]);
     }
@@ -13141,8 +13141,8 @@
   // generateSession() mirrors generateExercise() — same { version, session, chart }.
   // ===========================================================================
   function buildSegmentConfig(segment, session) {
-    const stringSetup = session.stringSetup || 'guitar_6_standard';
-    const setup = STRING_SETUPS[stringSetup] || STRING_SETUPS.guitar_6_standard;
+    const stringSetup = session.stringSetup || CARNATIC_SETUP;
+    const setup = STRING_SETUPS[stringSetup] || STRING_SETUPS[CARNATIC_SETUP];
     // Alt-tuning (Workout fix 2026-06-09): the session may carry the player's
     // customOpenMidis — set shell-side in onLaunchSession, only when the instrument
     // FAMILY matches, already applyTuningAdaptL1-resolved. LENGTH-GUARD it against
@@ -18194,7 +18194,7 @@
     for (const t of tags) if (STARTER_GENRE_WORDS[t]) { genre = STARTER_GENRE_WORDS[t]; break; }
     let level = 'any';
     for (const t of tags) if (t === 'beginner' || t === 'intermediate' || t === 'advanced') { level = t; break; }
-    const setup = STRING_SETUPS[sess.stringSetup] || STRING_SETUPS.guitar_6_standard;
+    const setup = STRING_SETUPS[sess.stringSetup] || STRING_SETUPS[CARNATIC_SETUP];
     const instrument = (sess.stringSetup === CARNATIC_SETUP) ? 'carnatic mandolin' : setup.instrument;
     return { genre, level, instrument };
   }
@@ -21946,7 +21946,7 @@
     if (!res.ok) throw new Error(await res.text());
     showStatus(`Saved preset: ${name}`);
   }
-  function syncStringSetupControls() { const instrument = document.querySelector('[name="instrument"]'), setup = document.querySelector('[name="stringSetup"]'); if (!instrument || !setup) return; const current = STRING_SETUPS[setup.value] || STRING_SETUPS.guitar_6_standard; instrument.value = current.instrument; }
+  function syncStringSetupControls() { const instrument = document.querySelector('[name="instrument"]'), setup = document.querySelector('[name="stringSetup"]'); if (!instrument || !setup) return; const current = STRING_SETUPS[setup.value] || STRING_SETUPS[CARNATIC_SETUP]; instrument.value = current.instrument; }
   // CAGED/3NPS shape concepts are guitar-only — hide them when bass is active.
   // Remembers the shape-aware system (caged/3nps) we force-switched away from
   // when the user picked a bass setup, so returning to guitar restores it
@@ -22226,7 +22226,7 @@
     let midis = hidden.value ? hidden.value.split(',').map(Number).filter(Number.isFinite) : null;
     if (!midis || midis.length !== count) {
       const setup = document.querySelector('[name="stringSetup"]');
-      midis = (STRING_SETUPS[setup?.value] || STRING_SETUPS.guitar_6_standard).openMidis.slice();
+      midis = (STRING_SETUPS[setup?.value] || STRING_SETUPS[CARNATIC_SETUP]).openMidis.slice();
       if (midis.length !== count) {
         // Pad / trim to match the chosen count.
         while (midis.length < count) midis.unshift(midis[0] - 5);
@@ -22299,7 +22299,7 @@
       // Initialize hidden field from the current stringSetup if not already.
       if (!hidden.value) {
         const setup = document.querySelector('[name="stringSetup"]');
-        const midis = (STRING_SETUPS[setup?.value] || STRING_SETUPS.guitar_6_standard).openMidis.slice();
+        const midis = (STRING_SETUPS[setup?.value] || STRING_SETUPS[CARNATIC_SETUP]).openMidis.slice();
         commitCustomTuning(midis);
       }
       syncCustomTuningInputs();
@@ -26693,7 +26693,7 @@
     // no score/accuracy (mirror not judge; see docs/design-system.md §13).
     let displayName;
     if (_activeSession.mode === 'pathway' && PATHWAYS[_activeSession.pathway_id]) displayName = PATHWAYS[_activeSession.pathway_id].label;
-    else if (_activeSession.mode === 'session') displayName = (BUILT_IN_SESSIONS[_selectedStarterId]?.name || 'Session practice');
+    else if (_activeSession.mode === 'session') displayName = (BUILT_IN_SESSIONS[_selectedStarterId]?.name || _workoutDraft?.name || ((_savedRoutines || []).find(p => p.id === _selectedStarterId) || {}).name || 'Session practice');
     else displayName = 'Custom practice';
     // Workout RECAP chapters (Tier 3 + engagement Tier A) — the per-block chapter
     // list. Built from the bundle's enriched segmentBounds. A block is "reached" if
@@ -26956,7 +26956,15 @@
   let _workoutDirty = false;
   function workoutDraftFor(sessionId) {
     const base = BUILT_IN_SESSIONS[sessionId];
-    return base ? JSON.parse(JSON.stringify(base)) : null;   // deep clone — never mutate the shipped session
+    if (base) return JSON.parse(JSON.stringify(base));   // deep clone — never mutate the shipped session
+    const rt = (_savedRoutines || []).find(p => p.id === sessionId);
+    if (!rt || !rt.config) return null;
+    const draft = JSON.parse(JSON.stringify(rt.config));
+    if (!draft.stringSetup || draft.stringSetup !== CARNATIC_SETUP) {
+      draft.stringSetup = CARNATIC_SETUP;
+      delete draft.customOpenMidis;
+    }
+    return draft;
   }
   function workoutHasRefs(session) {
     return !!(session && (session.segments || []).some(s => s && s.templateId && !s.kind));
@@ -27151,7 +27159,8 @@
 
   async function onLaunchSession() {
     const sessionId = _selectedStarterId || Object.keys(BUILT_IN_SESSIONS)[0];
-    const baseSession = BUILT_IN_SESSIONS[sessionId];
+    const baseSession = BUILT_IN_SESSIONS[sessionId]
+      || ((_workoutDraft && _workoutDraftId === sessionId) ? _workoutDraft : workoutDraftFor(sessionId));
     if (!baseSession) return;
     const btn = $('maestro-launch-session');
     const summary = $('maestro-summary');
@@ -27174,7 +27183,7 @@
     // stays bass, and a guitar-only technique (e.g. bending in Rock Essentials)
     // never lands on a bass setup (which would throw).
     const formStringSetup = document.querySelector('[name="stringSetup"]')?.value || null;
-    const sessionSetup = STRING_SETUPS[baseSession.stringSetup] || STRING_SETUPS.guitar_6_standard;
+    const sessionSetup = STRING_SETUPS[baseSession.stringSetup] || STRING_SETUPS[CARNATIC_SETUP];
     const formSetup = formStringSetup ? STRING_SETUPS[formStringSetup] : null;
     const inheritForm = !!formSetup && formSetup.instrument === sessionSetup.instrument;
     // Thread the player's ALT TUNING into the Workout too (was dropped → Workouts
