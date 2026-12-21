@@ -831,6 +831,9 @@
      cramming three fixed columns and wrapping the label text. */
   .maestro-rhythm-grid { grid-template-columns: repeat(auto-fit, minmax(136px, 1fr)); }
   .maestro-rhythm-grid > label { white-space: nowrap; }
+  .maestro-legacy-timing { display: none !important; }   /* old Meter and Click subdivision controls stay in the page (hidden) while Tala, Jati and Nadai drive them */
+  .maestro-hide-western { display: none !important; }   /* Western-only controls hidden for the Carnatic mandolin */
+  .maestro-root:not(.maestro-session-mode):not(.maestro-jam-mode) .maestro-strip-tala { display: none !important; }   /* stage-strip Tala hidden in Ladder and Custom (the new Tala select replaces it); Workout keeps it */
   /* One calm Logic-style section label everywhere: muted, tracked, with a
      hairline separator above so the Inspector reads as discrete sections. */
   .maestro-group-title { color: var(--vir-text-muted); font-size: 10px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; margin: 10px 0 4px; padding-top: 10px; border-top: 1px solid var(--vir-hairline); }
@@ -892,6 +895,7 @@
   .maestro-advanced-summary::before { content: '▸'; font-size: 10px; color: var(--vir-text-faint, #64748b); transition: transform 0.12s; }
   details.maestro-advanced-card[open] > .maestro-advanced-summary::before { transform: rotate(90deg); }
   details.maestro-advanced-card:not([open]) { gap: 0; }
+  .maestro-advanced-card[hidden] { display: none !important; }   /* the class's display:flex must not defeat the hidden attribute */
   #maestro-caged-shape-value { display: none; }
 
   .maestro-controls label.maestro-toggle {
@@ -4762,7 +4766,44 @@
             <option value="4">4 bars</option>
           </select>
         </label>
-        <label>Click subdivision
+        <label>Tala
+          <select id="maestro-tala-ui" title="Tala (rhythm cycle)">
+            <optgroup label="Common">
+              <option value="adi" selected>Adi</option>
+              <option value="rupaka">Rupaka</option>
+              <option value="misra_chapu">Misra Chapu</option>
+              <option value="khanda_chapu">Khanda Chapu</option>
+            </optgroup>
+            <optgroup label="Sapta Talas">
+              <option value="dhruva">Dhruva</option>
+              <option value="matya">Matya</option>
+              <option value="sapta_rupaka">Rupaka</option>
+              <option value="jhampa">Jhampa</option>
+              <option value="triputa">Triputa</option>
+              <option value="ata">Ata</option>
+              <option value="eka">Eka</option>
+            </optgroup>
+          </select>
+        </label>
+        <label>Jati
+          <select id="maestro-jati-ui" title="Jati: laghu length, used by the Sapta talas" disabled>
+            <option value="3">Tisra 3</option>
+            <option value="4" selected>Chatusra 4</option>
+            <option value="5">Khanda 5</option>
+            <option value="7">Misra 7</option>
+            <option value="9">Sankeerna 9</option>
+          </select>
+        </label>
+        <label>Nadai
+          <select id="maestro-nadai-ui" title="Nadai: pulses per beat for the click">
+            <option value="3">3</option>
+            <option value="4" selected>4</option>
+            <option value="5">5</option>
+            <option value="7">7</option>
+            <option value="9">9</option>
+          </select>
+        </label>
+        <label class="maestro-legacy-timing">Click subdivision
           <select name="clickSubdiv" title="Metronome &amp; count-in click rate per beat">
             <option value="1" selected>On beats</option>
             <option value="2">÷2 (duplets)</option>
@@ -4780,7 +4821,7 @@
             <button type="button" class="maestro-feel-btn" data-feel="shuffle" aria-pressed="false">Shuffle</button>
           </div>
         </label>
-        <label class="maestro-custom-only">Meter
+        <label class="maestro-custom-only maestro-legacy-timing">Meter
           <select name="meter"><option value="4/4">4/4</option><option value="3/4">3/4</option><option value="6/8">6/8</option><option value="7/8:2+2+3">7/8 — 2+2+3</option><option value="7/8:3+2+2">7/8 — 3+2+2</option><option value="5/4">5/4</option><option value="5/8:3+2">5/8 — 3+2</option><option value="9/8:3+3+3">9/8 — 3+3+3</option><option value="11/8:3+3+3+2">11/8 — 3+3+3+2</option><option value="12/8:3+3+3+3">12/8 — 3+3+3+3</option><option value="8/8:3+3+2">Djent — 3+3+2 (8/8)</option><option value="16/8:3+3+3+3+2+2">Djent — 3+3+3+3+2+2 (2-bar)</option></select>
         </label>
         <label class="maestro-custom-only">Division
@@ -4803,7 +4844,7 @@
       <details class="maestro-advanced-card maestro-custom-only">
         <summary class="maestro-advanced-summary">More options</summary>
         <div class="maestro-grid-2">
-          <label class="maestro-toggle"><input name="harmonize" type="checkbox"> Harmonize 3rds/6ths (twin-guitar)</label>
+          <label class="maestro-toggle maestro-hide-western"><input name="harmonize" type="checkbox"> Harmonize 3rds/6ths (twin-guitar)</label>
           <label class="maestro-toggle"><input name="tremolo" type="checkbox"> Tremolo-pick (mark notes)</label>
         </div>
         <div class="maestro-grid-3">
@@ -4825,7 +4866,7 @@
         <div class="maestro-help" id="maestro-keycycle-help" style="display:none">Runs the same drill through every key in order — e.g. <b>triads in all 12 keys, circle of fifths</b>, or a scale around the cycle. Circle-of-fifths is the gentlest ramp (one accidental per step); set Keys to 12 for the full tour. Starting key = the Key selector above.</div>
       </details>
 
-      <details class="maestro-advanced-card maestro-advanced-only maestro-custom-only">
+      <details hidden class="maestro-advanced-card maestro-advanced-only maestro-custom-only">
         <summary class="maestro-advanced-summary">Arpeggios and harmony</summary>
         <label>Chord depth
           <select name="chordDepth">
@@ -5096,7 +5137,7 @@
           </label>
         </div>
         <div class="maestro-practice-toggles maestro-tabla-fill" role="group" aria-label="Tabla fill">
-          <label class="maestro-fill-pill" title="Tabla tala (rhythm cycle)">
+          <label class="maestro-fill-pill maestro-strip-tala" title="Tabla tala (rhythm cycle)">
             <span>Tala</span>
             <select form="maestro-controls" name="indianTala">
               <option value="teental">Teental (16)</option>

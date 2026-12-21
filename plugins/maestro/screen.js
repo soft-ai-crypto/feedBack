@@ -18324,6 +18324,11 @@
     const rt = (_savedRoutines || []).find(p => p.id === id); if (!rt) return;
     _selectedStarterId = id;
     _workoutDraft = JSON.parse(JSON.stringify(rt.config)); _workoutDraftId = id; _workoutDirty = false; _pendingStarter = null;
+    // old saved routines from the Western starters are moved to the Carnatic mandolin setup on load.
+    if (!_workoutDraft.stringSetup || _workoutDraft.stringSetup !== CARNATIC_SETUP) {
+      _workoutDraft.stringSetup = CARNATIC_SETUP;
+      delete _workoutDraft.customOpenMidis;
+    }
     clearRefreshSummary(); renderWorkoutDraft(); toggleStarters(false);
   }
   async function deleteRoutine(id) {
@@ -21966,9 +21971,16 @@
     const ptSel = document.querySelector('[name="practiceType"]');
     if (ptSel) {
       const instrument = isBass ? 'bass' : ((instrSel?.value) === 'piano' ? 'piano' : 'guitar');
+      // Custom section: Western or guitar-only practice types hidden for the Carnatic mandolin (Ladder and Workout keep using them).
+      const CUSTOM_HIDDEN_PRACTICE_TYPES = new Set([
+        'chromatic', 'spider', 'fingerstyle_arp', 'diatonic_arpeggios',
+        'progression_arpeggios', 'sweep_arpeggios', 'bending', 'vibrato',
+        'motif', 'rhythm_pulse', 'tapping', 'pedal_riff',
+        'arpeggio_inversions', 'walking_bass', 'strum_comp', 'chord_scales'
+      ]);
       let mustSwitch = false;
       ptSel.querySelectorAll('option').forEach(opt => {
-        const ok = offerable(opt.value, instrument);
+        const ok = offerable(opt.value, instrument) && !CUSTOM_HIDDEN_PRACTICE_TYPES.has(opt.value);
         opt.hidden = !ok; opt.disabled = !ok;
         if (!ok && ptSel.value === opt.value) mustSwitch = true;
       });
@@ -22335,6 +22347,115 @@
     if (!field) return;
     if (field.type === 'checkbox') field.checked = !!value;
     else field.value = String(value);
+    if (name === 'indianTala' || name === 'meter' || name === 'clickSubdiv') syncTalaUi();
+  }
+
+  // Tala / Jati / Nadai front end for Ladder and Custom. The three new selects (ids maestro-tala-ui, maestro-jati-ui, maestro-nadai-ui, no name attribute) drive the existing hidden fields indianTala, meter and clickSubdiv. syncTalaUi only displays; it never writes the old fields.
+  const TALA_UI_SAPTA = { dhruva: 'IOII', matya: 'IOI', sapta_rupaka: 'OI', jhampa: 'IUO', triputa: 'IOO', ata: 'IIOO', eka: 'I' };
+  const TALA_UI_DEFAULT_JATI = { jhampa: 7, ata: 5 };
+  const TALA_UI_INDIAN = { dhruva: 'dhruva', matya: 'matya', jhampa: 'jhampa', ata: 'ata', eka: 'eka', sapta_rupaka: 'dadra', triputa: 'rupak' };
+  const TALA_UI_ORDER = ['adi', 'rupaka', 'triputa', 'misra_chapu', 'khanda_chapu', 'dhruva', 'matya', 'sapta_rupaka', 'jhampa', 'ata', 'eka'];
+  const TALA_UI_JATIS = [3, 4, 5, 7, 9];
+  let _talaUiBusy = false;
+  function talaUiForward(tala, jati) {
+    if (tala === 'adi') return { indianTala: 'adi', meter: '4/4' };
+    if (tala === 'rupaka') return { indianTala: 'dadra', meter: '3/4' };
+    if (tala === 'misra_chapu') return { indianTala: 'rupak', meter: '7/4:3+2+2' };
+    if (tala === 'khanda_chapu') return { indianTala: 'jhaptal', meter: '5/4:2+3' };
+    if (tala === 'triputa' && jati === 4) return { indianTala: 'adi', meter: '4/4' };
+    const code = TALA_UI_SAPTA[tala];
+    if (!code) return null;
+    const groups = code.split('').map(c => (c === 'I' ? jati : (c === 'O' ? 2 : 1)));
+    const total = groups.reduce((a, b) => a + b, 0);
+    return { indianTala: TALA_UI_INDIAN[tala], meter: total + '/4' + (groups.length > 1 ? ':' + groups.join('+') : '') };
+  }
+  function talaUiFind(indianTala, meter) {
+    for (const tala of TALA_UI_ORDER) {
+      for (const jati of TALA_UI_JATIS) {
+        const f = talaUiForward(tala, jati);
+        if (f && f.indianTala === indianTala && f.meter === meter) return { tala: tala, jati: TALA_UI_SAPTA[tala] ? jati : 4 };
+        if (!TALA_UI_SAPTA[tala]) break;
+      }
+    }
+    if (indianTala === 'jhaptal' && meter === '5/4') return { tala: 'khanda_chapu', jati: 4 };
+    return null;
+  }
+  function talaUiField(name) {
+    return document.querySelector('#maestro-controls [name="' + name + '"]') || document.querySelector('[form="maestro-controls"][name="' + name + '"]');
+  }
+  function syncTalaUi() {
+    if (_talaUiBusy) return;
+    const talaSel = document.getElementById('maestro-tala-ui');
+    const jatiSel = document.getElementById('maestro-jati-ui');
+    const nadaiSel = document.getElementById('maestro-nadai-ui');
+    if (!talaSel || !jatiSel || !nadaiSel) return;
+    const val = (n) => { const el = talaUiField(n); return el ? el.value : ''; };
+    const indianTala = val('indianTala'), meter = val('meter'), click = val('clickSubdiv');
+    const cur = talaUiForward(talaSel.value, parseInt(jatiSel.value, 10) || 4);
+    if (!(cur && cur.indianTala === indianTala && cur.meter === meter)) {
+      const hit = talaUiFind(indianTala, meter) || { tala: 'adi', jati: 4 };
+      talaSel.value = hit.tala;
+      jatiSel.value = String(hit.jati);
+    }
+    nadaiSel.value = ({ '3': '3', '5': '5', '7': '7', '9': '9' })[click] || '4';
+    const root = document.getElementById('maestro-root');
+    const locked = !!(root && root.classList.contains('maestro-pathway-mode'));
+    talaSel.disabled = locked;
+    jatiSel.disabled = locked || !TALA_UI_SAPTA[talaSel.value];
+  }
+  function talaUiApply() {
+    const talaSel = document.getElementById('maestro-tala-ui');
+    const jatiSel = document.getElementById('maestro-jati-ui');
+    if (!talaSel || !jatiSel) return;
+    const f = talaUiForward(talaSel.value, parseInt(jatiSel.value, 10) || 4);
+    const itSel = talaUiField('indianTala');
+    const mSel = talaUiField('meter');
+    if (!f || !itSel || !mSel) return;
+    _talaUiBusy = true;
+    try {
+      itSel.value = f.indianTala;
+      if (!Array.from(mSel.options).some(o => o.value === f.meter)) {
+        const opt = document.createElement('option');
+        opt.value = f.meter;
+        opt.textContent = f.meter.replace(':', ' - ');
+        mSel.appendChild(opt);
+      }
+      mSel.value = f.meter;
+    } finally { _talaUiBusy = false; }
+    mSel.dispatchEvent(new Event('change', { bubbles: true }));
+  }
+  function initTalaUi() {
+    const talaSel = document.getElementById('maestro-tala-ui');
+    const jatiSel = document.getElementById('maestro-jati-ui');
+    const nadaiSel = document.getElementById('maestro-nadai-ui');
+    if (!talaSel || !jatiSel || !nadaiSel) return;
+    talaSel.addEventListener('change', (ev) => {
+      ev.stopPropagation();
+      jatiSel.value = String(TALA_UI_DEFAULT_JATI[talaSel.value] || 4);
+      jatiSel.disabled = !TALA_UI_SAPTA[talaSel.value];
+      talaUiApply();
+    });
+    jatiSel.addEventListener('change', (ev) => { ev.stopPropagation(); talaUiApply(); });
+    nadaiSel.addEventListener('change', (ev) => {
+      ev.stopPropagation();
+      const cs = talaUiField('clickSubdiv');
+      if (!cs) return;
+      cs.value = ({ '3': '3', '5': '5', '7': '7', '9': '9' })[nadaiSel.value] || '1';
+      cs.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    syncTalaUi();
+  }
+
+  // Custom section: hide Western and Latin timing options that have no Carnatic meaning. The options stay in the page (hidden and disabled) so lessons, presets and share links that carry those values still load.
+  function hideWesternTimingOptions() {
+    const hideOptions = (name, values, resetTo) => {
+      const sel = talaUiField(name);
+      if (!sel || !sel.options) return;
+      Array.from(sel.options).forEach(o => { if (values.indexOf(o.value) !== -1) { o.hidden = true; o.disabled = true; } });
+      if (resetTo !== null && values.indexOf(sel.value) !== -1) sel.value = resetTo;
+    };
+    hideOptions('subdivision', ['gallop', 'reverse_gallop', 'herta_chug', 'skip_chug', 'snap', 'tresillo', 'son_clave', 'rumba_clave', 'habanera'], null);
+    hideOptions('keyCycle', ['circle_of_fifths', 'circle_of_fourths'], 'none');
   }
 
   // ── Meter-aware subdivision (Tier-1 fix, 2026-06-03 rhythm-meter panel) ──────
@@ -22555,6 +22676,7 @@
     if (!root) return;
     root.classList.toggle('maestro-pathway-mode', !!isPathway);
     syncModeBar();
+    syncTalaUi();
   }
 
   // Four-mode shell metadata: data-mode token → { label, the forward-compat vir-mode-*
@@ -27213,6 +27335,8 @@
       if (field.type === 'checkbox') field.checked = value === 'on' || value === true;
       else field.value = value;
     }
+    syncTalaUi();
+    hideWesternTimingOptions();
   }
   function encodeShareHash(state) {
     if (!state) return '';
@@ -27672,12 +27796,15 @@
       // re-renders on either meter or subdivision change. (Tier-1 rhythm fix.)
       if (name === 'meter') meterAwareSubdivisionBump();
       if (name === 'meter' || name === 'subdivision') syncDivisionHelp();
+      if (name === 'meter' || name === 'indianTala' || name === 'clickSubdiv') syncTalaUi();
       syncAdvancedMode();
       markPathwayModifiedIfApplicable(name);
       writeShareHash();
       if (activeBundle) onGenerate();
     });
     syncDivisionHelp();   // paint the Division pulse caption on first load
+    initTalaUi();
+    hideWesternTimingOptions();
     // Practice mute pills (Notes / Backing / Click) live in the stage view-bar but
     // are form-associated (form="maestro-controls"), so their change events do
     // NOT bubble to the #maestro-controls listener above — wire them directly to
