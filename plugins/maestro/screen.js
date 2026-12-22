@@ -31145,6 +31145,7 @@
     let seqUiTimers = [];
     let seqDelArm = '';
     let seqPickMode = '';
+    let seqAddAt = null;
     let seqTalaCycle = [];
     let nextSeqClickWhen = 0;
     let nextSeqClickBeat = 0;
@@ -31254,6 +31255,7 @@
       seqTalaCycle = buildTalaCycleFor(seqTalaId, seqJati);
     }
     function seqInsertAt() {
+      if (seqAddAt != null) return Math.max(0, Math.min(seqBlocks.length, seqAddAt));
       if (!seqBlocks.length) return 0;
       if (seqSel < 0 || seqSel >= seqBlocks.length) return seqBlocks.length;
       return seqSel + 1;
@@ -31449,7 +31451,27 @@
         btn.appendChild(n);
         btn.appendChild(s);
         btn.appendChild(m);
+        if (i === seqSel) {
+          const before = document.createElement('button');
+          before.type = 'button';
+          before.className = 'maestro-mrid-splus';
+          before.setAttribute('aria-label', 'Insert before');
+          before.title = 'Insert before';
+          before.dataset.mridSplus = 'insert';
+          before.textContent = '+';
+          seqTimeEl.appendChild(before);
+        }
         seqTimeEl.appendChild(btn);
+        if (i === seqSel) {
+          const after = document.createElement('button');
+          after.type = 'button';
+          after.className = 'maestro-mrid-splus';
+          after.setAttribute('aria-label', 'Append after');
+          after.title = 'Append after';
+          after.dataset.mridSplus = 'append';
+          after.textContent = '+';
+          seqTimeEl.appendChild(after);
+        }
       }
       syncSeqChrome();
       paintSeqLen();
@@ -31604,6 +31626,37 @@
       cancel.textContent = 'Cancel';
       seqPickList.appendChild(cancel);
     }
+    function openSeqSlotChoice(side) {
+      if (!seqPickEl || !seqPickList) return;
+      seqPickMode = 'slotchoice';
+      seqPickEl.hidden = false;
+      seqPickList.textContent = '';
+      const insert = side === 'insert';
+      if (seqPickH) seqPickH.textContent = insert ? 'Insert before' : 'Append after';
+      const choices = insert
+        ? [
+            { v: 'pat', t: 'Insert Pattern(s)' },
+            { v: 'kor', t: 'Insert Korvai' },
+            { v: 'seq', t: 'Insert Sequence' }
+          ]
+        : [
+            { v: 'pat', t: 'Append Pattern(s)' },
+            { v: 'kor', t: 'Append Korvai' },
+            { v: 'seq', t: 'Append Sequence' }
+          ];
+      for (let i = 0; i < choices.length; i++) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.dataset.mridSeqSlotchoice = choices[i].v;
+        btn.textContent = choices[i].t;
+        seqPickList.appendChild(btn);
+      }
+      const cancel = document.createElement('button');
+      cancel.type = 'button';
+      cancel.dataset.mridSeqSlotcancel = '1';
+      cancel.textContent = 'Cancel';
+      seqPickList.appendChild(cancel);
+    }
     function openSeqPick(mode) {
       seqPickMode = mode;
       if (!seqPickEl || !seqPickList) return;
@@ -31660,6 +31713,7 @@
           const at = seqInsertAt();
           for (let k = 0; k < extra.length; k++) seqBlocks.splice(at + k, 0, cloneSeqBlock(extra[k]));
           if (extra.length) seqSel = at + extra.length - 1;
+          if (seqAddAt != null && extra.length) seqAddAt = at + extra.length;
           paintSeqTimeline();
           return;
         }
@@ -31690,6 +31744,7 @@
       const at = seqInsertAt();
       seqBlocks.splice(at, 0, emptySeqBlock(id));
       seqSel = at;
+      if (seqAddAt != null) seqAddAt = at + 1;
       paintSeqTimeline();
     }
     function moveSeqBlock(dir) {
@@ -32678,6 +32733,7 @@
       const at = seqInsertAt();
       seqBlocks.splice(at, 0, emptySeqBlock(id));
       seqSel = at;
+      if (seqAddAt != null) seqAddAt = at + 1;
       paintSeqTimeline();
       const btn = korListEl && korListEl.querySelector('[data-kor-insert="' + idx + '"]');
       if (btn) {
@@ -32806,7 +32862,7 @@
     renderKorLib();
     rebuildSeqTala();
     host.addEventListener('click', function (e) {
-      if (seqPickEl && !seqPickEl.hidden && !e.target.closest('#maestro-mrid-seq-pick') && !e.target.closest('#maestro-mrid-seq-addseq') && !e.target.closest('#maestro-mrid-seq-replace')) {
+      if (seqPickEl && !seqPickEl.hidden && !e.target.closest('#maestro-mrid-seq-pick') && !e.target.closest('#maestro-mrid-seq-addseq') && !e.target.closest('#maestro-mrid-seq-replace') && !e.target.closest('.maestro-mrid-splus')) {
         hideSeqPick();
       }
       const tool = e.target.closest('[data-mrid-tool]');
@@ -32886,6 +32942,7 @@
           const at = seqInsertAt();
           seqBlocks.splice(at, 0, emptySeqBlock(id));
           seqSel = at;
+          if (seqAddAt != null) seqAddAt = at + 1;
           paintSeqTimeline();
           padd.textContent = 'Added';
           setTimeout(function () {
@@ -32929,12 +32986,38 @@
       if (openPat) { loadPatById(openPat.getAttribute('data-mrid-open-pat')); showPat(); return; }
       const openSeq = e.target.closest('[data-mrid-open-seq]');
       if (openSeq) { loadSeqById(openSeq.getAttribute('data-mrid-open-seq')); showSeq(); return; }
+      const splus = e.target.closest('[data-mrid-splus]');
+      if (splus) {
+        const side = splus.getAttribute('data-mrid-splus');
+        if (side === 'insert') { seqAddAt = seqSel; openSeqSlotChoice('insert'); }
+        else if (side === 'append') { seqAddAt = seqSel + 1; openSeqSlotChoice('append'); }
+        return;
+      }
       const sblock = e.target.closest('[data-mrid-sblock]');
       if (sblock) {
         const n = parseInt(sblock.getAttribute('data-mrid-sblock'), 10);
         if (Number.isFinite(n)) { seqSel = n; hideSeqPick(); paintSeqTimeline(); }
         return;
       }
+      const slotchoice = e.target.closest('[data-mrid-seq-slotchoice]');
+      if (slotchoice) {
+        const c = slotchoice.getAttribute('data-mrid-seq-slotchoice');
+        if (c === 'pat') {
+          hideSeqPick();
+          seqReplaceTarget = false;
+          seqPickReturn = true;
+          showPhraseLib();
+        } else if (c === 'kor') {
+          hideSeqPick();
+          seqReplaceTarget = false;
+          korInsertReturn = true;
+          showKorvai();
+        } else if (c === 'seq') {
+          openSeqPick('seq');
+        }
+        return;
+      }
+      if (e.target.closest('[data-mrid-seq-slotcancel]')) { hideSeqPick(); return; }
       const repchoice = e.target.closest('[data-mrid-seq-repchoice]');
       if (repchoice) {
         const c = repchoice.getAttribute('data-mrid-seq-repchoice');
@@ -33016,9 +33099,9 @@
     });
     if ($('maestro-mrid-seq-save')) $('maestro-mrid-seq-save').addEventListener('click', function () { saveSeq(); });
     if ($('maestro-mrid-seq-new')) $('maestro-mrid-seq-new').addEventListener('click', function () { newSeq(); });
-    if ($('maestro-mrid-seq-addpat')) $('maestro-mrid-seq-addpat').addEventListener('click', function () { hideSeqPick(); seqReplaceTarget = false; seqPickReturn = true; showPhraseLib(); });
-    if ($('maestro-mrid-seq-addkor')) $('maestro-mrid-seq-addkor').addEventListener('click', function () { hideSeqPick(); seqReplaceTarget = false; korInsertReturn = true; showKorvai(); });
-    if ($('maestro-mrid-seq-addseq')) $('maestro-mrid-seq-addseq').addEventListener('click', function () { openSeqPick('seq'); });
+    if ($('maestro-mrid-seq-addpat')) $('maestro-mrid-seq-addpat').addEventListener('click', function () { seqAddAt = null; hideSeqPick(); seqReplaceTarget = false; seqPickReturn = true; showPhraseLib(); });
+    if ($('maestro-mrid-seq-addkor')) $('maestro-mrid-seq-addkor').addEventListener('click', function () { seqAddAt = null; hideSeqPick(); seqReplaceTarget = false; korInsertReturn = true; showKorvai(); });
+    if ($('maestro-mrid-seq-addseq')) $('maestro-mrid-seq-addseq').addEventListener('click', function () { seqAddAt = null; openSeqPick('seq'); });
     if ($('maestro-mrid-seq-play')) $('maestro-mrid-seq-play').addEventListener('click', function () { startSeqPlay(false); });
     if ($('maestro-mrid-seq-play-sel')) $('maestro-mrid-seq-play-sel').addEventListener('click', function () { startSeqPlay(true); });
     if ($('maestro-mrid-seq-stop')) $('maestro-mrid-seq-stop').addEventListener('click', function () { stopSeqPlay(); });
