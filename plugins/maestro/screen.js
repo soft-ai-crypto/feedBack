@@ -5005,7 +5005,7 @@
         fretMax = resolved.resolved.fretMax;
       }
     }
-    return {
+    const cfgOut = {
       mode: practiceType,
       practiceType,
       advancedMode,
@@ -5167,6 +5167,8 @@
       walkFeel: data.get('walkFeel') || 'four',
       audio: { notes: data.get('audioNotes') === 'on', metronome: data.get('audioMetronome') === 'on', harmony: data.get('audioHarmony') === 'on', profile: data.get('audioProfile') || '', brightness: Math.max(0, Math.min(1, parseFloat(data.get('brightness')))) }
     };
+    cfgOut.mridSeq = pickSavedMridSeqSnapshot(cfgOut);
+    return cfgOut;
   }
 
   // ── Audio profiles — automated per-genre backing tone ─────────────────────
@@ -9535,7 +9537,7 @@
         fills: {},
       },
     },
-    // kit_mridangam: no patterns for now (new sample set, new patterns to come). Without a pattern the Mridangam choice plays the Tabla pattern and Fusion skips this layer.
+    // kit_mridangam: theka left empty on purpose; a matching Jam sequence on cfg.mridSeq is the pattern. Without a snapshot the Mixer Mridangam pick still falls back to Tabla, and Fusion still skips this layer.
     kit_mridangam: {},
     kit_kanjira: {
       eka: {
@@ -9925,6 +9927,109 @@
     }
     return events;
   }
+  function mridSeqClampSpd(v) {
+    const n = parseFloat(v);
+    return (n === 0.25 || n === 0.5 || n === 1 || n === 2 || n === 4) ? n : 1;
+  }
+  function mridSeqClampRep(v) {
+    const n = parseInt(v, 10);
+    if (!Number.isFinite(n)) return 1;
+    return Math.max(1, Math.min(64, n));
+  }
+  function mridSeqBlockNadai(b, seqNadai) {
+    const n = parseInt(b && b.nadai, 10);
+    if (n === 3 || n === 4 || n === 5 || n === 6 || n === 7 || n === 9) return n;
+    return seqNadai || 4;
+  }
+  function mridSeqPairedVoice(id, rr) {
+    if (!id || id === '-') return null;
+    const src = DRUMKIT_BANKS.mridangam && DRUMKIT_BANKS.mridangam.src;
+    const base = id.charAt(id.length - 1) === '2' ? id.slice(0, -1) : id;
+    if (src && src[base] && src[base + '2']) {
+      rr.n = (rr.n || 0) + 1;
+      return (rr.n % 2) ? base : (base + '2');
+    }
+    return (src && src[id]) ? id : ((src && src[base]) ? base : id);
+  }
+  // Expand a Jam sequence snapshot into cells timed in akshara beats (non-ending blocks).
+  // Cell length is 1 / (blockNadai x speed) of a beat; block nadai 0 uses the sequence nadai;
+  // repeat tiles the pattern; missing patterns are a rest of one cell times repeat.
+  function expandMridSeq(mridSeq) {
+    const cells = [];
+    let t = 0;
+    const seqNadai = (mridSeq && mridSeq.nadai) || 4;
+    const pats = (mridSeq && mridSeq.patterns) || {};
+    const blocks = (mridSeq && mridSeq.blocks) || [];
+    for (let i = 0; i < blocks.length; i++) {
+      const b = blocks[i];
+      if (!b || b.ending) continue;
+      const nd = mridSeqBlockNadai(b, seqNadai);
+      const sp = mridSeqClampSpd(b.speed);
+      const rep = mridSeqClampRep(b.repeat);
+      const cellDur = 1 / (nd * sp);
+      const recCells = pats[b.patternId];
+      if (!recCells) {
+        for (let r = 0; r < rep; r++) { cells.push({ start: t, hits: [] }); t += cellDur; }
+        continue;
+      }
+      for (let r = 0; r < rep; r++) {
+        for (let c = 0; c < recCells.length; c++) {
+          cells.push({ start: t, hits: (recCells[c] && recCells[c].hits) || [] });
+          t += cellDur;
+        }
+      }
+    }
+    return { cells: cells, beats: t };
+  }
+  function fitMridSeqToCycle(expanded, cycleBeats) {
+    const cells = (expanded && expanded.cells) ? expanded.cells.slice() : [];
+    const B = (expanded && expanded.beats) || 0;
+    if (!(cycleBeats > 0)) return { cells: cells, beats: B };
+    if (B <= 1e-9) return { cells: [], beats: cycleBeats };
+    const nWhole = Math.floor((B / cycleBeats) + 1e-9);
+    const whole = nWhole * cycleBeats;
+    const part = B - whole;
+    if (part < 1e-9) return { cells: cells, beats: B };
+    if (B < cycleBeats / 2 || part < cycleBeats / 2) {
+      if (nWhole < 1) return { cells: cells, beats: cycleBeats };
+      return { cells: cells.filter(function (c) { return c.start < whole - 1e-9; }), beats: whole };
+    }
+    return { cells: cells, beats: whole + cycleBeats };
+  }
+  function tablaCycleGate(cfg) {
+    const tabla = INDIAN_PERC_PATTERNS.kit_tabla && INDIAN_PERC_PATTERNS.kit_tabla[cfg.indianTala];
+    if (!tabla || !cfg.meter) return null;
+    if (cfg.meter.numerator !== tabla.beatsPerBar || cfg.meter.denominator !== 4) return null;
+    return tabla;
+  }
+  function buildMridSeqEvents(cfg, duration) {
+    const tabla = tablaCycleGate(cfg);
+    if (!tabla || !(duration > 0) || !cfg.mridSeq) return [];
+    const fitted = fitMridSeqToCycle(expandMridSeq(cfg.mridSeq), tabla.beatsPerBar * tabla.theka.length);
+    if (!(fitted.beats > 0)) return [];
+    const beatSec = (60 / cfg.bpm) * (4 / cfg.meter.denominator);
+    const loopSec = fitted.beats * beatSec;
+    const events = [];
+    const rr = { n: 0 };
+    for (let off = 0; off < duration - 1e-4; off += loopSec) {
+      for (let i = 0; i < fitted.cells.length; i++) {
+        const cell = fitted.cells[i];
+        const t = off + cell.start * beatSec;
+        if (t >= duration - 1e-4) continue;
+        const hits = cell.hits || [];
+        for (let h = 0; h < hits.length; h++) {
+          const hit = hits[h];
+          if (!hit || !hit.id || hit.id === '-') continue;
+          const voice = mridSeqPairedVoice(hit.id, rr);
+          if (!voice) continue;
+          const vel = Math.min(1, hit.lv != null ? Number(hit.lv) : 1);
+          events.push({ t: +t.toFixed(6), end: +(t + 0.1).toFixed(6), role: 'drums', voice: voice,
+            velocity: vel, accent: false, ghost: false, noSwing: true });
+        }
+      }
+    }
+    return events;
+  }
   // Fusion: the Tabla, Mridangam and Kanjira bars for the current tala, played together.
   // Each event carries its kit id and its velocity is scaled by that layer's level.
   function buildFusionEvents(cfg, duration) {
@@ -9932,21 +10037,28 @@
     const tala = cfg.indianTala || 'teental';
     const all = [];
     for (const [layerKitId, layerLevel] of layers) {
-      const pats = INDIAN_PERC_PATTERNS[layerKitId];
-      const pat = pats && pats[tala];
-      if (!pat || cfg.meter.numerator !== pat.beatsPerBar || cfg.meter.denominator !== 4) continue;
-      const evs = buildIndianPercEvents(cfg, duration, layerKitId);
+      let evs;
+      let layerPat = null;
+      if (layerKitId === 'kit_mridangam') {
+        if (!cfg.mridSeq || !tablaCycleGate(cfg)) continue;
+        evs = buildMridSeqEvents(cfg, duration);
+      } else {
+        const pats = INDIAN_PERC_PATTERNS[layerKitId];
+        layerPat = pats && pats[tala];
+        if (!layerPat || cfg.meter.numerator !== layerPat.beatsPerBar || cfg.meter.denominator !== 4) continue;
+        evs = buildIndianPercEvents(cfg, duration, layerKitId);
+      }
       // Fast tempo (121 and above): the Kanjira layer keeps only the first beat of each tala part, so the three layers do not clutter.
       let keepBeats = null;
-      if (layerKitId === 'kit_kanjira' && (Number(cfg.bpm) || 0) >= 121) {
-        const grp = (cfg.meter.grouping && cfg.meter.grouping.reduce((a, b) => a + b, 0) === pat.beatsPerBar) ? cfg.meter.grouping : [pat.beatsPerBar];
+      if (layerKitId === 'kit_kanjira' && layerPat && (Number(cfg.bpm) || 0) >= 121) {
+        const grp = (cfg.meter.grouping && cfg.meter.grouping.reduce((a, b) => a + b, 0) === layerPat.beatsPerBar) ? cfg.meter.grouping : [layerPat.beatsPerBar];
         keepBeats = new Set();
         let acc = 0;
         for (const g of grp) { keepBeats.add(acc); acc += g; }
       }
       const fusionBeatSec = (60 / cfg.bpm) * (4 / cfg.meter.denominator);
       for (const e of evs) {
-        if (keepBeats && !keepBeats.has(Math.round(e.t / fusionBeatSec) % pat.beatsPerBar)) continue;
+        if (keepBeats && !keepBeats.has(Math.round(e.t / fusionBeatSec) % layerPat.beatsPerBar)) continue;
         e.kit = layerKitId;
         e.velocity = +Math.min(1, e.velocity * layerLevel).toFixed(4);
         all.push(e);
@@ -9962,6 +10074,9 @@
     if (indianKitId === 'kit_fusion') {
       const fusionEvents = buildFusionEvents(cfg, duration);
       if (fusionEvents.length) return fusionEvents;
+    }
+    if (indianKitId === 'kit_mridangam' && cfg.mridSeq) {
+      return buildMridSeqEvents(cfg, duration);
     }
     const indianPats = INDIAN_PERC_PATTERNS[indianKitId];
     const indianPat = indianPats && (indianPats[cfg.indianTala] || indianPats.teental);
@@ -10040,6 +10155,7 @@
   //   cfg.indianFillEvery = bars between fills (default 16, rounded up to whole 4-bar cycles)
   //   cfg.indianFillBars  = fill length in bars (default 1; uses the longest available fill up to this)
   function buildIndianPercEvents(cfg, duration, kitId) {
+    if (kitId === 'kit_mridangam') return cfg.mridSeq ? buildMridSeqEvents(cfg, duration) : [];
     const kitPats = INDIAN_PERC_PATTERNS[kitId];
     const pat = kitPats && (kitPats[cfg.indianTala] || kitPats.teental);
     if (!pat || !(duration > 0)) return [];
@@ -17661,6 +17777,9 @@
     const MIXER_KITS_CARNATIC = [['','Auto'],['kit_tabla','Tabla'],['kit_mridangam','Mridangam'],['kit_kanjira','Kanjira'],['kit_fusion','Fusion']];
   const mixerKitsFor = (cfg) => (cfg && cfg.stringSetup === CARNATIC_SETUP) ? MIXER_KITS_CARNATIC : MIXER_KITS;
   const mixerState = {};
+  function drumsMridSeqId() {
+    return (mixerState.drums && mixerState.drums.mridSeqId) || '';
+  }
   let mixerBackingDim = false;
   let mixerMasterLevel = 1;   // multiplier over MASTER_TRIM (the headroom trim stays the engine's)
   MIXER_CHANNELS.forEach(c => { mixerState[c.key] = { level:1, pan:c.pan || 0, mute:false, solo:false, instrument:null, kit:null, amp:null }; });
@@ -17877,7 +17996,8 @@
     // fader + peak meter · dB readout · instrument label. (The old "Backing tone"
     // knob was dropped 2026-06-11; brightness stays auto-set per style.)
     const { personal, band, prof } = deriveMixerChannels();
-    const kitList = mixerKitsFor((activeBundle && activeBundle.config) || readConfig());
+    const mxCfg = (activeBundle && activeBundle.config) || readConfig();
+    const kitList = mixerKitsFor(mxCfg);
     // INSTRUMENT headline per band strip + a numeric chip ONLY when ambiguous (two
     // strips resolving to the same instrument, e.g. afrobeat's two guitars).
     const meta = {};
@@ -17895,7 +18015,7 @@
     const stripHtml = (c) => {
       const st = mixerState[c.key];
       const m = meta[c.key], headline = m ? m.headline : c.label, chip = m ? m.chip : '';
-      const selHtml = c.instr
+      let selHtml = c.instr
         ? `<select class="maestro-mixer-instr" data-k="${c.key}" title="${headline} instrument" aria-label="${headline} instrument">` +
             MIXER_INSTRUMENTS[c.instr].map(([v, l]) => `<option value="${v}"${(st.instrument || '') === v ? ' selected' : ''}>${l}</option>`).join('') +
           `</select>`
@@ -17904,6 +18024,26 @@
             kitList.map(([v, l]) => `<option value="${v}"${(st.kit || '') === v ? ' selected' : ''}>${l}</option>`).join('') +
           `</select>`
         : `<span class="maestro-mixer-instr-none" aria-hidden="true"></span>`;
+      if (c.kit && c.key === 'drums' && mxCfg && mxCfg.stringSetup === CARNATIC_SETUP) {
+        const pickedKit = st.kit || '';
+        if (pickedKit === 'kit_mridangam' || pickedKit === 'kit_fusion') {
+          const seqOpts = [['', 'Auto (last saved)']];
+          try {
+            const raw = JSON.parse(localStorage.getItem('maestro.mrid.sequences') || '[]');
+            if (Array.isArray(raw)) {
+              for (let i = 0; i < raw.length; i++) {
+                const s = raw[i];
+                if (!s || !s.id) continue;
+                seqOpts.push([String(s.id), String(s.name || s.id) + ' (' + s.tala + ', jati ' + s.jati + ', nadai ' + s.nadai + ')']);
+              }
+            }
+          } catch (_) {}
+          const curSeq = drumsMridSeqId();
+          selHtml += `<select class="maestro-mixer-kit" data-k="${c.key}" data-mrid-seq="1" title="${headline} sequence" aria-label="${headline} sequence">` +
+            seqOpts.map(([v, l]) => `<option value="${v}"${curSeq === v ? ' selected' : ''}>${l}</option>`).join('') +
+          `</select>`;
+        }
+      }
       // Amp insert row (Guide + Rhythm); other strips get a spacer so the
       // console rows stay aligned (design-in-context: one grid, no ragged strips).
       const ampHtml = c.amp
@@ -20917,8 +21057,15 @@
       // Carnatic mandolin: Auto means Tabla. A kit picked in the Mixer or Jam (for example Mridangam) is used
       // only if it has a pattern for the current tala; otherwise Tabla plays, so strokes and sounds always match.
       const pickedKit = mixerKitFor('drums');
-      const pickedPats = pickedKit && INDIAN_PERC_PATTERNS[pickedKit];
-      kitId = (pickedKit === 'kit_fusion' && INDIAN_PERC_PATTERNS.kit_tabla[cfg.indianTala || 'teental']) ? 'kit_fusion' : ((pickedPats && pickedPats[cfg.indianTala || 'teental']) ? pickedKit : 'kit_tabla');
+      const tala = cfg.indianTala || 'teental';
+      const tablaPat = INDIAN_PERC_PATTERNS.kit_tabla && INDIAN_PERC_PATTERNS.kit_tabla[tala];
+      const mridGate = !!(cfg.mridSeq && tablaPat && cfg.meter && cfg.meter.numerator === tablaPat.beatsPerBar && cfg.meter.denominator === 4);
+      if (pickedKit === 'kit_fusion' && tablaPat) kitId = 'kit_fusion';
+      else if (pickedKit === 'kit_mridangam' && mridGate) kitId = 'kit_mridangam';
+      else {
+        const pickedPats = pickedKit && INDIAN_PERC_PATTERNS[pickedKit];
+        kitId = (pickedPats && pickedPats[tala]) ? pickedKit : 'kit_tabla';
+      }
     } else {
       kitId = mixerKitFor('drums') || (profile && profile.drums && profile.drums.kit) || 'kit_909';
     }
@@ -22379,6 +22526,75 @@
     }
     if (indianTala === 'jhaptal' && meter === '5/4') return { tala: 'khanda_chapu', jati: 4 };
     return null;
+  }
+  function meterKeyForTalaUi(meter) {
+    if (typeof meter === 'string') return meter;
+    if (!meter || meter.numerator == null) return '4/4';
+    const n = meter.numerator, d = meter.denominator || 4;
+    const g = meter.grouping;
+    if (g && g.length && !(g.length === 1 && g[0] === n)) return n + '/' + d + ':' + g.join('+');
+    return n + '/' + d;
+  }
+  function clickSubdivToNadai(cs) {
+    const n = Math.max(1, Math.min(9, parseInt(cs, 10) || 1));
+    return (n === 3 || n === 5 || n === 7 || n === 9) ? n : 4;
+  }
+  function loadMridSeqPatStores() {
+    let seqs = [], pats = [];
+    try {
+      const raw = JSON.parse(localStorage.getItem('maestro.mrid.sequences') || '[]');
+      if (Array.isArray(raw)) seqs = raw.filter(function (s) { return s && s.id; });
+    } catch (_) {}
+    try {
+      const raw = JSON.parse(localStorage.getItem('maestro.mrid.patterns') || '[]');
+      if (Array.isArray(raw)) pats = raw.filter(function (p) { return p && p.id; });
+    } catch (_) {}
+    return { seqs: seqs, pats: pats };
+  }
+  function snapshotMridSeq(seq, pats) {
+    const byId = {};
+    const blocks = seq.blocks || [];
+    for (let i = 0; i < blocks.length; i++) {
+      const b = blocks[i];
+      if (!b || !b.patternId || byId[b.patternId]) continue;
+      let rec = null;
+      for (let p = 0; p < pats.length; p++) if (pats[p].id === b.patternId) { rec = pats[p]; break; }
+      if (rec && Array.isArray(rec.cells)) {
+        byId[b.patternId] = rec.cells.map(function (c) {
+          const hits = (c && c.hits) || [];
+          return { hits: hits.map(function (h) { return { id: h.id, lv: h.lv }; }) };
+        });
+      }
+    }
+    return {
+      id: seq.id,
+      tala: seq.tala,
+      jati: seq.jati,
+      nadai: seq.nadai,
+      blocks: blocks,
+      patterns: byId
+    };
+  }
+  function pickSavedMridSeq(seqs, pats, cfg, preferId) {
+    const meter = meterKeyForTalaUi(cfg && cfg.meter);
+    const hit = talaUiFind(String((cfg && cfg.indianTala) || 'teental'), meter);
+    if (!hit) return null;
+    const nadai = clickSubdivToNadai(cfg && cfg.clickSubdiv);
+    const matches = function (seq) {
+      return seq && seq.tala === hit.tala && Number(seq.jati) === hit.jati && Number(seq.nadai) === nadai;
+    };
+    if (preferId) {
+      for (let i = 0; i < seqs.length; i++) {
+        if (seqs[i].id === preferId && matches(seqs[i])) return snapshotMridSeq(seqs[i], pats);
+      }
+    }
+    let last = null;
+    for (let i = 0; i < seqs.length; i++) if (matches(seqs[i])) last = seqs[i];
+    return last ? snapshotMridSeq(last, pats) : null;
+  }
+  function pickSavedMridSeqSnapshot(cfg) {
+    const stores = loadMridSeqPatStores();
+    return pickSavedMridSeq(stores.seqs, stores.pats, cfg, drumsMridSeqId());
   }
   function talaUiField(name) {
     return document.querySelector('#maestro-controls [name="' + name + '"]') || document.querySelector('[form="maestro-controls"][name="' + name + '"]');
@@ -27208,6 +27424,9 @@
     const draft = _workoutDraft || baseSession;
     // Apply the opt-in length preset last (distributes targetSec across the blocks);
     // no-op when the draft has no preset ("As built"). interBlockBreak rides along.
+    const formMeter = document.querySelector('[name="meter"]')?.value || '4/4';
+    const formClickSubdivRaw = parseInt(document.querySelector('[name="clickSubdiv"]')?.value, 10);
+    const formClickSubdiv = Number.isFinite(formClickSubdivRaw) ? formClickSubdivRaw : 1;
     const session = applyLengthPreset(Object.assign({}, draft, {
       ...(inheritForm ? { stringSetup: formStringSetup } : {}),
       ...(inheritForm && formCustomOpenMidis ? { customOpenMidis: formCustomOpenMidis } : {}),
@@ -27216,6 +27435,20 @@
         Object.assign({}, seg, { config: Object.assign({}, seg.config, { audio }, tablaFill) })
       )
     }), draft.lengthPreset);
+    {
+      const stores = loadMridSeqPatStores();
+      const prefer = drumsMridSeqId();
+      session.segments = (session.segments || []).map(function (seg) {
+        const cfgLike = {
+          indianTala: (seg.config && seg.config.indianTala) || tablaFill.indianTala,
+          meter: (seg.config && seg.config.meter) || formMeter,
+          clickSubdiv: (seg.config && seg.config.clickSubdiv != null) ? seg.config.clickSubdiv : formClickSubdiv
+        };
+        const snap = pickSavedMridSeq(stores.seqs, stores.pats, cfgLike, prefer);
+        if (!snap) return seg;
+        return Object.assign({}, seg, { config: Object.assign({}, seg.config, { mridSeq: snap }) });
+      });
+    }
     try {
       if (btn) { btn.disabled = true; btn.textContent = 'Building…'; }
       if (playing) stopPlayback();
@@ -28238,10 +28471,16 @@
         return;
       }
       const kitSel = ev.target.closest && ev.target.closest('.maestro-mixer-kit');
+      if (kitSel && kitSel.getAttribute('data-mrid-seq')) {
+        if (mixerState.drums) mixerState.drums.mridSeqId = kitSel.value || '';
+        mixerSave();
+        return;
+      }
       const sel = kitSel || (ev.target.closest && ev.target.closest('.maestro-mixer-instr')); if (!sel) return;
       if (kitSel) mixerState[sel.dataset.k].kit = sel.value || null;
       else mixerState[sel.dataset.k].instrument = sel.value || null;
       mixerSave();
+      if (kitSel && sel.dataset.k === 'drums') renderMixer();
       commitLiveVoiceSwap(sel.dataset.k, !!kitSel);   // token-guarded + ready-gated + ducked (shared with the band strip)
     });
     // Mid-run downshift chip (beginner rungs): accept = close-and-arm the kinder
