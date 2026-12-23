@@ -10126,6 +10126,24 @@
     if (!named && cfg.meter.numerator === 4) return kit.teental;
     return null;
   }
+  // Swung-only tabla theka, keyed by the pattern object tablaPatFor actually
+  // returned (not cfg.indianTala). Same bar count as the straight theka.
+  const TABLA_THEKA_SWING = new Map([
+    [INDIAN_PERC_PATTERNS.kit_tabla.adi, [
+      ['dha', 'ti ta', 'dhin', 'na'],
+      ['ta', 'ti ta', 'dhin', 'na'],
+    ]],
+    [INDIAN_PERC_PATTERNS.kit_tabla.dadra, [
+      ['dha', 'dhin na', 'ti ta'],
+      ['ta', 'dhin na', 'ti ta'],
+    ]],
+    [INDIAN_PERC_PATTERNS.kit_tabla.rupak, [
+      ['tin', 'tin na', 'ti ta', 'dhin na', 'dha ge', 'dhin', 'ge na'],
+    ]],
+    [INDIAN_PERC_PATTERNS.kit_tabla.n16, [
+      ['dha', 'dhin', '.', 'dha', 'dha', 'dhin', '.', 'dha', 'dha', 'tin', '.', 'ta', 'ta', 'dhin', '.', 'dha'],
+    ]],
+  ]);
   function tablaCycleGate(cfg) {
     return tablaPatFor(cfg);
   }
@@ -10292,6 +10310,9 @@
     const kitPats = INDIAN_PERC_PATTERNS[kitId];
     const pat = kitId === 'kit_tabla' ? tablaPatFor(cfg) : (kitPats && (kitPats[cfg.indianTala] || kitPats.teental));
     if (!pat || !(duration > 0)) return [];
+    const swung = kitId === 'kit_tabla' && (cfg.swing === 'swing' || cfg.swing === 'shuffle');
+    const thekaAlt = swung ? TABLA_THEKA_SWING.get(pat) : null;
+    const thekaBars = thekaAlt || pat.theka;
     const beatSec = (60 / cfg.bpm) * (4 / cfg.meter.denominator);
     const barSec = pat.beatsPerBar * beatSec;
     const cycleBars = pat.theka.length;
@@ -10300,15 +10321,15 @@
     const nadai = Math.max(1, Math.min(9, Math.round(Number(cfg.clickSubdiv) || 1)));
     const NADAI_FILL = ['na', 'ti', 'ke'];
     const tierBpm = Number(cfg.bpm) || 0;
-    const slowTier = kitId === 'kit_tabla' && pullbackOn && tierBpm > 0 && tierBpm <= 70;
-    const fastTier = pullbackOn && tierBpm >= 121;
+    const slowTier = !swung && kitId === 'kit_tabla' && pullbackOn && tierBpm > 0 && tierBpm <= 70;
+    const fastTier = !swung && pullbackOn && tierBpm >= 121;
     const SLOW_FILL = ['na', 'ti'];
     let slowIdx = 0;
     const events = [];
     const mkEv = (voice, t, velocity, accent) => {
       if (t >= duration - 1e-4) return;
       events.push({ t: +t.toFixed(6), end: +(t + 0.1).toFixed(6), role: 'drums', voice,
-        velocity: Math.min(1, velocity), accent: !!accent, ghost: false, noSwing: true });
+        velocity: Math.min(1, velocity), accent: !!accent, ghost: false, noSwing: !swung });
     };
     // One beat string such as 'dha ge ti ke': strokes spread evenly across the beat; '.' is a rest.
     const emitBeat = (beatStart, beatStr, isSam, vm = 1, inFill = false) => {
@@ -10330,6 +10351,9 @@
       if (slowTier && !inFill && nadai === 1 && toks.length === 1 && toks[0] !== '.') {
         mkEv(SLOW_FILL[slowIdx % SLOW_FILL.length], beatStart + beatSec / 2, DRUM_VELOCITY.g * vm, false);
         slowIdx++;
+      }
+      if (swung && !thekaAlt && !inFill && nadai === 1 && toks.filter(tok => tok !== '.').length === 1) {
+        mkEv('na', beatStart + beatSec / 2, DRUM_VELOCITY.g * vm, false);
       }
     };
     const emitBar = (barStart, beats, barInCycle, opts) => {
@@ -10374,7 +10398,7 @@
         fill.forEach((beats, k) => emitBar(bs + k * barSec, beats, (inCycle + k) % cycleBars, { fill: true }));
         bar += fill.length - 1;   // the fill covers these bars
       } else {
-        emitBar(bs, pat.theka[inCycle], inCycle, { pull: pullbackOn && fillAt.has(bar + 1) });
+        emitBar(bs, thekaBars[inCycle], inCycle, { pull: pullbackOn && fillAt.has(bar + 1) });
       }
     }
     return humanizeDrums(events, cfg);
