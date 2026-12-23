@@ -9536,6 +9536,125 @@
         ],
         fills: {},
       },
+      n3: {
+        beatsPerBar: 3,
+        theka: [
+          ['dha', 'dhin', 'na'],
+        ],
+        fills: {},
+      },
+      n5: {
+        beatsPerBar: 5,
+        theka: [
+          ['dhin', 'na', 'dhin', 'dhin', 'na'],
+        ],
+        fills: {},
+      },
+      n6: {
+        beatsPerBar: 6,
+        theka: [
+          ['dha', 'dhin', 'na', 'dha', 'ti', 'na'],
+        ],
+        fills: {},
+      },
+      n7: {
+        beatsPerBar: 7,
+        theka: [
+          ['tin', 'tin', 'na', 'dhin', 'na', 'dhin', 'na'],
+        ],
+        fills: {},
+      },
+      n8: {
+        beatsPerBar: 8,
+        theka: [
+          ['dha', 'ge', 'na', 'ti', 'na', 'ke', 'dhin', 'na'],
+        ],
+        fills: {},
+      },
+      n9: {
+        beatsPerBar: 9,
+        theka: [
+          ['dha', 'ti ke', 'dhin', 'na', 'ti ke', 'tun', 'na', 'ke', 'ta'],
+        ],
+        fills: {},
+      },
+      n10: {
+        beatsPerBar: 10,
+        theka: [
+          ['dhin', 'na', 'dhin', 'dhin', 'na', 'tin', 'na', 'dhin', 'dhin', 'na'],
+        ],
+        fills: {},
+      },
+      n11: {
+        beatsPerBar: 11,
+        theka: [
+          ['dha', 'ta', 'dha', 'ti ke', 'dhin', 'na', 'ti ke', 'tun', 'na', 'ke', 'ta'],
+        ],
+        fills: {},
+      },
+      n12: {
+        beatsPerBar: 12,
+        theka: [
+          ['dhin', 'dhin', 'dha ge', 'ti ti ke ta', 'tun', 'na', 'ke', 'ta', 'dha ge', 'ti ti ke ta', 'dhin', 'na'],
+        ],
+        fills: {},
+      },
+      n13: {
+        beatsPerBar: 13,
+        theka: [
+          ['dha', 'ti ke', 'dhin', 'na', 'ke', 'ta', 'ti ke', 'ta', 'ti ke', 'dhin', 'na', 'dhin', 'na'],
+        ],
+        fills: {},
+      },
+      n16: {
+        beatsPerBar: 16,
+        theka: [
+          ['dha', 'dhin', 'dhin', 'dha', 'dha', 'dhin', 'dhin', 'dha', 'dha', 'tin', 'tin', 'ta', 'ta', 'dhin', 'dhin', 'dha'],
+        ],
+        fills: {},
+      },
+      n17: {
+        beatsPerBar: 17,
+        theka: [
+          ['dhin', 'na', 'dhin', 'dhin', 'na', 'dhin', 'ti ke', 'dhin', 'na', 'ti ke', 'dhin', 'dhin', 'na', 'ti ke', 'tun na', 'ke ta', 'ti ke'],
+        ],
+        fills: {},
+      },
+      n18: {
+        beatsPerBar: 18,
+        theka: [
+          ['dha', '.', 'ge', 'ta', 'na', 'ke', 'ge', 'ta', 'na', 'ke', 'ti', 'ti', 'ke', 'ta', 'ge', 'ti', 'ge', 'na'],
+        ],
+        fills: {},
+      },
+      n20: {
+        beatsPerBar: 20,
+        theka: [
+          ['dhin', 'na', 'dhin', 'dhin', 'na', 'tin', 'na', 'dhin', 'dhin', 'na', 'dhin', 'na', 'dhin', 'dhin', 'na', 'tin', 'na', 'dhin', 'dhin', 'na'],
+        ],
+        fills: {},
+      },
+      n22: {
+        beatsPerBar: 22,
+        theka: [
+          ['dha', '.', 'ke', 'ta', 'ta', 'ke', 'dhun', 'na', 'ke', 'ta', 'ta', 'ke', 'dhin', '.', 'ta', '.', 'ta', 'ke', 'dha', 'ti', 'ge', 'na'],
+        ],
+        fills: {},
+      },
+      n23: {
+        beatsPerBar: 23,
+        theka: [
+          ['dha', 'dhin', 'dhin', 'dha', 'dha', 'dhin', 'dhin', 'dha', 'dha', 'tin', 'tin', 'ta', 'ta', 'dhin', 'dhin', 'dha', 'tin', 'tin', 'na', 'dhin', 'na', 'dhin', 'na'],
+        ],
+        fills: {},
+      },
+      n29: {
+        beatsPerBar: 29,
+        theka: [
+          ['dha', 'dhin', 'dhin', 'dha', 'dha', 'dhin', 'dhin', 'dha', 'dha', 'tin', 'tin', 'ta', 'ta', 'dhin', 'dhin', 'dha', 'dha', 'ti ke', 'dhin', 'na', 'ke', 'ta', 'ti ke', 'ta', 'ti ke', 'dhin', 'na', 'dhin', 'na'],
+        ],
+        fills: {},
+      },
     },
     // kit_mridangam: theka left empty on purpose; a matching Jam sequence on cfg.mridSeq is the pattern. Without a snapshot the Mixer Mridangam pick still falls back to Tabla, and Fusion still skips this layer.
     kit_mridangam: {},
@@ -9996,11 +10115,19 @@
     }
     return { cells: cells, beats: whole + cycleBeats };
   }
+  function tablaPatFor(cfg) {
+    if (!cfg || !cfg.meter || cfg.meter.denominator !== 4) return null;
+    const kit = INDIAN_PERC_PATTERNS.kit_tabla;
+    if (!kit) return null;
+    const named = kit[cfg.indianTala || 'teental'];
+    if (named && named.beatsPerBar === cfg.meter.numerator) return named;
+    const byN = kit['n' + cfg.meter.numerator];
+    if (byN) return byN;
+    if (!named && cfg.meter.numerator === 4) return kit.teental;
+    return null;
+  }
   function tablaCycleGate(cfg) {
-    const tabla = INDIAN_PERC_PATTERNS.kit_tabla && INDIAN_PERC_PATTERNS.kit_tabla[cfg.indianTala];
-    if (!tabla || !cfg.meter) return null;
-    if (cfg.meter.numerator !== tabla.beatsPerBar || cfg.meter.denominator !== 4) return null;
-    return tabla;
+    return tablaPatFor(cfg);
   }
   function buildMridSeqEvents(cfg, duration) {
     const tabla = tablaCycleGate(cfg);
@@ -10042,6 +10169,10 @@
       if (layerKitId === 'kit_mridangam') {
         if (!cfg.mridSeq || !tablaCycleGate(cfg)) continue;
         evs = buildMridSeqEvents(cfg, duration);
+      } else if (layerKitId === 'kit_tabla') {
+        layerPat = tablaPatFor(cfg);
+        if (!layerPat) continue;
+        evs = buildIndianPercEvents(cfg, duration, layerKitId);
       } else {
         const pats = INDIAN_PERC_PATTERNS[layerKitId];
         layerPat = pats && pats[tala];
@@ -10079,8 +10210,10 @@
       return buildMridSeqEvents(cfg, duration);
     }
     const indianPats = INDIAN_PERC_PATTERNS[indianKitId];
-    const indianPat = indianPats && (indianPats[cfg.indianTala] || indianPats.teental);
-    if (indianPat && cfg.meter.numerator === indianPat.beatsPerBar && cfg.meter.denominator === 4) {
+    const indianPat = indianKitId === 'kit_tabla'
+      ? tablaPatFor(cfg)
+      : (indianPats && (indianPats[cfg.indianTala] || indianPats.teental));
+    if (indianPat && (indianKitId === 'kit_tabla' || (cfg.meter.numerator === indianPat.beatsPerBar && cfg.meter.denominator === 4))) {
       return buildIndianPercEvents(cfg, duration, indianKitId);
     }
     const groove = DRUM_GROOVES[grooveId];
@@ -10157,12 +10290,12 @@
   function buildIndianPercEvents(cfg, duration, kitId) {
     if (kitId === 'kit_mridangam') return cfg.mridSeq ? buildMridSeqEvents(cfg, duration) : [];
     const kitPats = INDIAN_PERC_PATTERNS[kitId];
-    const pat = kitPats && (kitPats[cfg.indianTala] || kitPats.teental);
+    const pat = kitId === 'kit_tabla' ? tablaPatFor(cfg) : (kitPats && (kitPats[cfg.indianTala] || kitPats.teental));
     if (!pat || !(duration > 0)) return [];
     const beatSec = (60 / cfg.bpm) * (4 / cfg.meter.denominator);
     const barSec = pat.beatsPerBar * beatSec;
     const cycleBars = pat.theka.length;
-    const samamOn = kitId === 'kit_tabla' && cfg.indianTala === 'rupak' && cfg.indianSamam !== false;
+    const samamOn = kitId === 'kit_tabla' && pat === INDIAN_PERC_PATTERNS.kit_tabla.rupak && cfg.indianSamam !== false;
     const pullbackOn = !!kitPats[cfg.indianTala] && cfg.indianTala !== 'teental' && cfg.indianTala !== 'adi';
     const nadai = Math.max(1, Math.min(9, Math.round(Number(cfg.clickSubdiv) || 1)));
     const NADAI_FILL = ['na', 'ti', 'ke'];
@@ -21058,13 +21191,14 @@
       // only if it has a pattern for the current tala; otherwise Tabla plays, so strokes and sounds always match.
       const pickedKit = mixerKitFor('drums');
       const tala = cfg.indianTala || 'teental';
-      const tablaPat = INDIAN_PERC_PATTERNS.kit_tabla && INDIAN_PERC_PATTERNS.kit_tabla[tala];
+      const tablaPat = tablaPatFor(cfg);
       const mridGate = !!(cfg.mridSeq && tablaPat && cfg.meter && cfg.meter.numerator === tablaPat.beatsPerBar && cfg.meter.denominator === 4);
       if (pickedKit === 'kit_fusion' && tablaPat) kitId = 'kit_fusion';
       else if (pickedKit === 'kit_mridangam' && mridGate) kitId = 'kit_mridangam';
       else {
         const pickedPats = pickedKit && INDIAN_PERC_PATTERNS[pickedKit];
-        kitId = (pickedPats && pickedPats[tala]) ? pickedKit : 'kit_tabla';
+        const pickedPat = pickedPats && pickedPats[tala];
+        kitId = (pickedPat && (!cfg.meter || pickedPat.beatsPerBar === cfg.meter.numerator)) ? pickedKit : 'kit_tabla';
       }
     } else {
       kitId = mixerKitFor('drums') || (profile && profile.drums && profile.drums.kit) || 'kit_909';
