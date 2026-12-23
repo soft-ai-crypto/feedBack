@@ -32175,6 +32175,21 @@
     let korCycles = 1;
     let korEduppu = 0;
     let korType = 'standard';
+    let korRateFilter = ['', '', ''];
+    const KOR_TIME_UNIT = 1260;
+    const KOR_KIND_OK = { standard: 1, muktaya: 1, trikala_speed: 1, trikala_jati: 1, progression: 1 };
+    const KOR_SPEED_RATES = [
+      { id: 'vilamba', name: 'Vilamba', num: 1, den: 2 },
+      { id: 'madhyama', name: 'Madhyama', num: 1, den: 1 },
+      { id: 'durita', name: 'Durita', num: 2, den: 1 }
+    ];
+    const KOR_JATI_RATES = [
+      { id: 'tisra', name: 'Tisra', n: 3 },
+      { id: 'chaturasra', name: 'Chaturasra', n: 4 },
+      { id: 'khanda', name: 'Khanda', n: 5 },
+      { id: 'misra', name: 'Misra', n: 7 },
+      { id: 'sankirna', name: 'Sankirna', n: 9 }
+    ];
     let korThomOn = true;
     let korClickOn = true;
     let korTalaCycle = [];
@@ -32200,6 +32215,107 @@
     function korTarget() {
       return korCycles * korCycleLen() - korEduppu;
     }
+    function korKindOf(v) {
+      return KOR_KIND_OK[v] ? v : 'standard';
+    }
+    function korIsTrikala(kind) {
+      return kind === 'trikala_speed' || kind === 'trikala_jati';
+    }
+    function korSpeedCellUnits(r) {
+      return (KOR_TIME_UNIT * r.den) / r.num;
+    }
+    function korJatiCellUnits(r) {
+      return (KOR_TIME_UNIT * (korNadai || 4)) / r.n;
+    }
+    function korRateValueText(kind, r) {
+      if (kind === 'trikala_speed') {
+        if (r.num === 1 && r.den === 2) return '0.5';
+        if (r.num === 1 && r.den === 1) return '1';
+        if (r.num === 2 && r.den === 1) return '2';
+        return String(r.num / r.den);
+      }
+      const nd = korNadai || 4;
+      if (r.n === nd) return '1';
+      if (r.n % nd === 0) return String(r.n / nd);
+      return r.n + '/' + nd;
+    }
+    function cloneKorRates(rates) {
+      const src = Array.isArray(rates) ? rates : [];
+      const out = [];
+      for (let i = 0; i < src.length; i++) {
+        const r = src[i];
+        if (!r) continue;
+        out.push({
+          id: String(r.id || ''),
+          name: String(r.name || ''),
+          n: parseInt(r.n, 10) || 0,
+          num: parseInt(r.num, 10) || 0,
+          den: parseInt(r.den, 10) || 0,
+          cellUnits: parseInt(r.cellUnits, 10) || 0
+        });
+      }
+      return out;
+    }
+    function sanitizeKorRates(kind, raw, nadai) {
+      const src = Array.isArray(raw) ? raw : [];
+      if (src.length !== 3) return null;
+      const table = kind === 'trikala_speed' ? KOR_SPEED_RATES : KOR_JATI_RATES;
+      const nd = NADAI_OK[nadai] ? nadai : 4;
+      const out = [];
+      for (let i = 0; i < 3; i++) {
+        const id = src[i] && src[i].id ? String(src[i].id) : '';
+        let found = null;
+        for (let j = 0; j < table.length; j++) if (table[j].id === id) found = table[j];
+        if (!found) return null;
+        const rec = {
+          id: found.id,
+          name: found.name,
+          n: found.n || 0,
+          num: found.num || 0,
+          den: found.den || 0,
+          cellUnits: 0
+        };
+        const cu = parseInt(src[i].cellUnits, 10);
+        rec.cellUnits = (Number.isFinite(cu) && cu > 0) ? cu : (kind === 'trikala_speed' ? korSpeedCellUnits(rec) : ((KOR_TIME_UNIT * nd) / rec.n));
+        out.push(rec);
+      }
+      return out;
+    }
+    function korTrikalaGap(target, x, rates) {
+      let sum = 0;
+      for (let i = 0; i < 3; i++) sum += x * rates[i].cellUnits;
+      const gUnits = target * KOR_TIME_UNIT - sum;
+      if (gUnits < 0 || gUnits % KOR_TIME_UNIT !== 0) return null;
+      return gUnits / KOR_TIME_UNIT;
+    }
+    function fillKorRateSelects() {
+      const row = $('maestro-mrid-kor-rates');
+      const tri = korIsTrikala(korType);
+      if (row) row.hidden = !tri;
+      if (!tri) return;
+      const table = korType === 'trikala_speed' ? KOR_SPEED_RATES : KOR_JATI_RATES;
+      const ids = ['maestro-mrid-kor-rate1', 'maestro-mrid-kor-rate2', 'maestro-mrid-kor-rate3'];
+      for (let i = 0; i < 3; i++) {
+        const sel = $(ids[i]);
+        if (!sel) continue;
+        const cur = korRateFilter[i] || '';
+        sel.textContent = '';
+        const any = document.createElement('option');
+        any.value = '';
+        any.textContent = 'Any';
+        sel.appendChild(any);
+        for (let j = 0; j < table.length; j++) {
+          const opt = document.createElement('option');
+          opt.value = table[j].id;
+          opt.textContent = table[j].name;
+          sel.appendChild(opt);
+        }
+        let ok = false;
+        for (let j = 0; j < table.length; j++) if (table[j].id === cur) ok = true;
+        sel.value = ok ? cur : '';
+        korRateFilter[i] = sel.value;
+      }
+    }
     function rebuildKorTala() {
       korTalaCycle = buildTalaCycleFor(korTalaId, korJati);
       const maxEd = Math.max(0, korCycleLen() - 1);
@@ -32219,6 +32335,7 @@
       if (korCycEl) korCycEl.value = String(korCycles);
       if (korEdEl) korEdEl.value = String(korEduppu);
       if (korTypeEl) korTypeEl.value = korType;
+      fillKorRateSelects();
       if (korThomEl) {
         korThomEl.classList.toggle('is-on', korThomOn);
         korThomEl.setAttribute('aria-pressed', korThomOn ? 'true' : 'false');
@@ -32303,8 +32420,8 @@
       const nn = parseInt(raw.nadai, 10);
       const cyc = parseInt(raw.cycles, 10);
       const ed = parseInt(raw.eduppu, 10);
-      const kind = raw.kind === 'muktaya' ? 'muktaya' : 'standard';
-      return {
+      const kind = korKindOf(raw.kind);
+      const rec = {
         id: id,
         name: (raw.name && String(raw.name).trim()) || 'Untitled',
         tala: tala,
@@ -32318,8 +32435,21 @@
         p: kind === 'standard' ? cloneKorPhrase(raw.p) : null,
         u: cloneKorPhrase(raw.u),
         k: kind === 'standard' ? Math.max(0, Math.min(8, parseInt(raw.k, 10) || 0)) : 0,
-        g: kind === 'muktaya' ? Math.max(0, parseInt(raw.g, 10) || 0) : 0
+        g: kind === 'standard' ? 0 : Math.max(0, parseInt(raw.g, 10) || 0)
       };
+      if (korIsTrikala(kind)) {
+        rec.rates = sanitizeKorRates(kind, raw.rates, rec.nadai);
+        if (!rec.rates) return null;
+      }
+      if (kind === 'progression') {
+        rec.p1 = cloneKorPhrase(raw.p1);
+        rec.p2 = cloneKorPhrase(raw.p2);
+        rec.p3 = cloneKorPhrase(raw.p3);
+        rec.l1 = Math.max(0, parseInt(raw.l1, 10) || 0);
+        rec.l2 = Math.max(0, parseInt(raw.l2, 10) || 0);
+        rec.l3 = Math.max(0, parseInt(raw.l3, 10) || 0);
+      }
+      return rec;
     }
     function renderKorLib() {
       if (!libKor) return;
@@ -32347,7 +32477,7 @@
       korJati = JATI_OK[rec.jati] ? rec.jati : 4;
       korNadai = NADAI_OK[rec.nadai] ? rec.nadai : 4;
       korCycles = (rec.cycles >= 1 && rec.cycles <= 8) ? rec.cycles : 1;
-      korType = rec.kind === 'muktaya' ? 'muktaya' : 'standard';
+      korType = korKindOf(rec.kind);
       korThomOn = rec.thom !== false;
       rebuildKorTala();
       const maxEd = Math.max(0, korCycleLen() - 1);
@@ -32359,7 +32489,105 @@
       if (combo.kind === 'muktaya') {
         return '{' + combo.g + ' gap} + (' + combo.uLen + '+' + combo.uLen + '+' + combo.uLen + ') = ' + korTarget();
       }
+      if (korIsTrikala(combo.kind) && combo.rates && combo.rates.length === 3) {
+        const r = combo.rates;
+        return '{' + combo.g + ' gap} + X=' + combo.uLen + ' · ' + r[0].name + ' ' + korRateValueText(combo.kind, r[0]) + ', ' + r[1].name + ' ' + korRateValueText(combo.kind, r[1]) + ', ' + r[2].name + ' ' + korRateValueText(combo.kind, r[2]) + ' = ' + korTarget();
+      }
+      if (combo.kind === 'progression') {
+        return '{' + combo.g + ' gap} + (' + combo.l1 + '+' + combo.l2 + '+' + combo.l3 + '+' + combo.uLen + '+' + combo.uLen + '+' + combo.uLen + ') = ' + korTarget();
+      }
       return '(' + combo.pLen + '+' + combo.uLen + '+' + combo.k + ') + (' + combo.pLen + '+' + combo.uLen + '+' + combo.k + ') + (' + combo.pLen + '+' + combo.uLen + ') = ' + korTarget();
+    }
+    function generateTrikalaKorvai(uList, target) {
+      const table = korType === 'trikala_speed' ? KOR_SPEED_RATES : KOR_JATI_RATES;
+      const uLens = uniqueLens(uList);
+      for (let i = 0; i < uLens.length; i++) {
+        const x = uLens[i];
+        for (let a = 0; a < table.length; a++) {
+          if (korRateFilter[0] && table[a].id !== korRateFilter[0]) continue;
+          for (let b = 0; b < table.length; b++) {
+            if (korRateFilter[1] && table[b].id !== korRateFilter[1]) continue;
+            for (let c = 0; c < table.length; c++) {
+              if (korRateFilter[2] && table[c].id !== korRateFilter[2]) continue;
+              const rates = [];
+              const src = [table[a], table[b], table[c]];
+              for (let ri = 0; ri < 3; ri++) {
+                const r = src[ri];
+                const rec = {
+                  id: r.id,
+                  name: r.name,
+                  n: r.n || 0,
+                  num: r.num || 0,
+                  den: r.den || 0,
+                  cellUnits: korType === 'trikala_speed' ? korSpeedCellUnits(r) : korJatiCellUnits(r)
+                };
+                rates.push(rec);
+              }
+              const g = korTrikalaGap(target, x, rates);
+              if (g == null) continue;
+              const row = {
+                kind: korType,
+                uLen: x,
+                g: g,
+                pLen: 0,
+                k: 0,
+                rates: rates
+              };
+              row.formula = korFormula(row);
+              korCombos.push(row);
+            }
+          }
+        }
+      }
+      korCombos.sort(function (a, b) {
+        if (a.g !== b.g) return a.g - b.g;
+        if (a.uLen !== b.uLen) return a.uLen - b.uLen;
+        const ra = a.rates;
+        const rb = b.rates;
+        for (let i = 0; i < 3; i++) {
+          if (ra[i].id < rb[i].id) return -1;
+          if (ra[i].id > rb[i].id) return 1;
+        }
+        return 0;
+      });
+    }
+    function generateProgressionKorvai(pList, uList, target) {
+      const pLens = uniqueLens(pList);
+      const uLens = uniqueLens(uList);
+      for (let i = 0; i < pLens.length; i++) {
+        for (let j = 0; j < pLens.length; j++) {
+          for (let k = 0; k < pLens.length; k++) {
+            const l1 = pLens[i];
+            const l2 = pLens[j];
+            const l3 = pLens[k];
+            if ((l2 - l1) !== (l3 - l2) || (l2 - l1) === 0) continue;
+            for (let ui = 0; ui < uLens.length; ui++) {
+              const uLen = uLens[ui];
+              const g = target - (l1 + l2 + l3 + 3 * uLen);
+              if (g < 0) continue;
+              const row = {
+                kind: 'progression',
+                uLen: uLen,
+                g: g,
+                pLen: 0,
+                k: 0,
+                l1: l1,
+                l2: l2,
+                l3: l3
+              };
+              row.formula = korFormula(row);
+              korCombos.push(row);
+            }
+          }
+        }
+      }
+      korCombos.sort(function (a, b) {
+        if (a.g !== b.g) return a.g - b.g;
+        if (a.uLen !== b.uLen) return a.uLen - b.uLen;
+        if (a.l1 !== b.l1) return a.l1 - b.l1;
+        if (a.l2 !== b.l2) return a.l2 - b.l2;
+        return a.l3 - b.l3;
+      });
     }
     function generateKorvai() {
       stopKorvaiPlay();
@@ -32370,7 +32598,7 @@
       const uList = phrasesOfPart('U');
       const target = korTarget();
       const missing = [];
-      if (korType === 'standard' && !pList.length) missing.push('Purvangam (P)');
+      if ((korType === 'standard' || korType === 'progression') && !pList.length) missing.push('Purvangam (P)');
       if (!uList.length) missing.push('Uttarangam (U)');
       korCombos = [];
       if (missing.length) {
@@ -32388,7 +32616,7 @@
           row.formula = korFormula(row);
           korCombos.push(row);
         }
-      } else {
+      } else if (korType === 'standard') {
         const pLens = uniqueLens(pList);
         const uLens = uniqueLens(uList);
         for (let pi = 0; pi < pLens.length; pi++) {
@@ -32402,6 +32630,10 @@
             }
           }
         }
+      } else if (korIsTrikala(korType)) {
+        generateTrikalaKorvai(uList, target);
+      } else if (korType === 'progression') {
+        generateProgressionKorvai(pList, uList, target);
       }
       if (!korCombos.length) {
         paintKorList('No combination of available phrase lengths fits this tala, cycles and eduppu.');
@@ -32463,21 +32695,23 @@
       const uAll = phrasesOfPart('U');
       const groups = [];
       const gmap = {};
+      const byGap = korCombos[0] && (korIsTrikala(korCombos[0].kind) || korCombos[0].kind === 'progression');
       for (let i = 0; i < korCombos.length; i++) {
-        const uLen = korCombos[i].uLen;
-        if (gmap[uLen] == null) {
-          gmap[uLen] = groups.length;
-          groups.push({ uLen: uLen, idxs: [] });
+        const key = byGap ? korCombos[i].g : korCombos[i].uLen;
+        if (gmap[key] == null) {
+          gmap[key] = groups.length;
+          groups.push({ key: key, uLen: korCombos[i].uLen, idxs: [] });
         }
-        groups[gmap[uLen]].idxs.push(i);
+        groups[gmap[key]].idxs.push(i);
       }
-      groups.sort(function (a, b) { return a.uLen - b.uLen; });
+      if (!byGap) groups.sort(function (a, b) { return a.uLen - b.uLen; });
+      else groups.sort(function (a, b) { return a.key - b.key; });
       for (let g = 0; g < groups.length; g++) {
         const box = document.createElement('div');
         box.className = 'maestro-mrid-kor-g';
         const gh = document.createElement('div');
         gh.className = 'maestro-mrid-kor-gh';
-        gh.textContent = 'U length ' + groups[g].uLen;
+        gh.textContent = byGap ? ('Gap ' + groups[g].key) : ('U length ' + groups[g].uLen);
         box.appendChild(gh);
         for (let n = 0; n < groups[g].idxs.length; n++) {
           const idx = groups[g].idxs[n];
@@ -32515,6 +32749,14 @@
         const pRec = pickPhrase(pOpts, pick.p);
         ph.appendChild(korMetaEl(pRec));
       }
+      if (combo.kind === 'progression') {
+        const p1 = pickPhrase(phrasesOfLen(pAll, combo.l1), null);
+        const p2 = pickPhrase(phrasesOfLen(pAll, combo.l2), null);
+        const p3 = pickPhrase(phrasesOfLen(pAll, combo.l3), null);
+        ph.appendChild(korMetaEl(p1));
+        ph.appendChild(korMetaEl(p2));
+        ph.appendChild(korMetaEl(p3));
+      }
       const uOpts = phrasesOfLen(uAll, combo.uLen);
       if (uOpts.length > 1) {
         const lab = document.createElement('label');
@@ -32544,7 +32786,7 @@
       save.textContent = 'Save';
       acts.appendChild(play);
       acts.appendChild(save);
-      if (korInsertReturn) {
+      if (korInsertReturn && !korIsTrikala(combo.kind)) {
         const ins = document.createElement('button');
         ins.type = 'button';
         ins.dataset.korInsert = String(idx);
@@ -32563,7 +32805,11 @@
       card.appendChild(form);
       const ph = document.createElement('div');
       ph.className = 'maestro-mrid-kor-ph';
-      if (rec.kind !== 'muktaya' && rec.p) ph.appendChild(korMetaEl(rec.p));
+      if (rec.kind === 'progression') {
+        if (rec.p1) ph.appendChild(korMetaEl(rec.p1));
+        if (rec.p2) ph.appendChild(korMetaEl(rec.p2));
+        if (rec.p3) ph.appendChild(korMetaEl(rec.p3));
+      } else if (rec.kind !== 'muktaya' && !korIsTrikala(rec.kind) && rec.p) ph.appendChild(korMetaEl(rec.p));
       if (rec.u) ph.appendChild(korMetaEl(rec.u));
       card.appendChild(ph);
       const acts = document.createElement('div');
@@ -32591,6 +32837,39 @@
       const uRec = pickPhrase(phrasesOfLen(phrasesOfPart('U'), combo.uLen), pick.u);
       if (combo.kind === 'standard' && !pRec) return null;
       if (!uRec) return null;
+      if (combo.kind === 'progression') {
+        const p1 = pickPhrase(phrasesOfLen(phrasesOfPart('P'), combo.l1), null);
+        const p2 = pickPhrase(phrasesOfLen(phrasesOfPart('P'), combo.l2), null);
+        const p3 = pickPhrase(phrasesOfLen(phrasesOfPart('P'), combo.l3), null);
+        if (!p1 || !p2 || !p3) return null;
+        return {
+          kind: combo.kind,
+          pLen: combo.pLen,
+          uLen: combo.uLen,
+          k: combo.k,
+          g: combo.g,
+          l1: combo.l1,
+          l2: combo.l2,
+          l3: combo.l3,
+          p: null,
+          p1: cloneKorPhrase(p1),
+          p2: cloneKorPhrase(p2),
+          p3: cloneKorPhrase(p3),
+          u: cloneKorPhrase(uRec)
+        };
+      }
+      if (korIsTrikala(combo.kind)) {
+        return {
+          kind: combo.kind,
+          pLen: combo.pLen,
+          uLen: combo.uLen,
+          k: combo.k,
+          g: combo.g,
+          p: null,
+          u: cloneKorPhrase(uRec),
+          rates: cloneKorRates(combo.rates)
+        };
+      }
       return {
         kind: combo.kind,
         pLen: combo.pLen,
@@ -32622,6 +32901,43 @@
         addPhrase(pPh); addPhrase(uPh);
       }
       return cells;
+    }
+    function korCellDur(cell) {
+      if (cell && typeof cell.dur === 'number' && cell.dur > 0) return cell.dur;
+      return 1;
+    }
+    function korCellsFromRec(rec) {
+      if (!rec) return [];
+      if (korIsTrikala(rec.kind)) {
+        const cells = [];
+        for (let i = 0; i < korEduppu; i++) cells.push({ hits: [] });
+        for (let i = 0; i < rec.g; i++) cells.push({ hits: [] });
+        const src = (rec.u && rec.u.cells) || [];
+        const rates = rec.rates || [];
+        for (let ri = 0; ri < 3; ri++) {
+          const r = rates[ri];
+          const dur = r && r.cellUnits ? (r.cellUnits / KOR_TIME_UNIT) : 1;
+          for (let i = 0; i < src.length; i++) cells.push({ hits: cloneHits(src[i] && src[i].hits), dur: dur });
+        }
+        return cells;
+      }
+      if (rec.kind === 'progression') {
+        const cells = [];
+        for (let i = 0; i < korEduppu; i++) cells.push({ hits: [] });
+        for (let i = 0; i < rec.g; i++) cells.push({ hits: [] });
+        function addPhrase(ph) {
+          const src = (ph && ph.cells) || [];
+          for (let i = 0; i < src.length; i++) cells.push({ hits: cloneHits(src[i] && src[i].hits) });
+        }
+        addPhrase(rec.p1);
+        addPhrase(rec.p2);
+        addPhrase(rec.p3);
+        addPhrase(rec.u);
+        addPhrase(rec.u);
+        addPhrase(rec.u);
+        return cells;
+      }
+      return korCellsFromParts(rec.kind, rec.p, rec.u, rec.k, rec.g);
     }
     function clearKorUiTimers() {
       for (let i = 0; i < korUiTimers.length; i++) clearTimeout(korUiTimers[i]);
@@ -32708,8 +33024,8 @@
           break;
         }
         scheduleKorCell(ctx, nextKorWhen, korQueue[korQi]);
+        nextKorWhen += pulseStep * korCellDur(korQueue[korQi]);
         korQi++;
-        nextKorWhen += pulseStep;
       }
     }
     function startKorPlay(key, cells) {
@@ -32744,11 +33060,11 @@
     function playKorCombo(idx) {
       const rec = resolvedCombo(idx);
       if (!rec) return;
-      startKorPlay('g' + idx, korCellsFromParts(rec.kind, rec.p, rec.u, rec.k, rec.g));
+      startKorPlay('g' + idx, korCellsFromRec(rec));
     }
     function playKorSaved(rec) {
       if (!rec) return;
-      startKorPlay('s' + rec.id, korCellsFromParts(rec.kind, rec.p, rec.u, rec.k, rec.g));
+      startKorPlay('s' + rec.id, korCellsFromRec(rec));
     }
     function saveKorCombo(idx) {
       const rec = resolvedCombo(idx);
@@ -32770,6 +33086,13 @@
         k: rec.k,
         g: rec.g
       };
+      if (rec.rates) item.rates = cloneKorRates(rec.rates);
+      if (rec.p1) item.p1 = rec.p1;
+      if (rec.p2) item.p2 = rec.p2;
+      if (rec.p3) item.p3 = rec.p3;
+      if (rec.l1 != null) item.l1 = rec.l1;
+      if (rec.l2 != null) item.l2 = rec.l2;
+      if (rec.l3 != null) item.l3 = rec.l3;
       const list = loadKorStore();
       list.push(item);
       saveKorStore(list);
@@ -32826,7 +33149,7 @@
     function insertKorCombo(idx) {
       const rc = resolvedCombo(idx);
       if (!rc) return;
-      const cells = korCellsFromParts(rc.kind, rc.p, rc.u, rc.k, rc.g);
+      const cells = korCellsFromRec(rc);
       if (!cells.length) return;
       const bits = [];
       function addKon(s) {
@@ -32834,6 +33157,14 @@
       }
       if (rc.kind === 'muktaya') {
         if (rc.g > 0) bits.push('Karvai(' + rc.g + ')');
+        addKon(rc.u && rc.u.konnakol);
+        addKon(rc.u && rc.u.konnakol);
+        addKon(rc.u && rc.u.konnakol);
+      } else if (rc.kind === 'progression') {
+        if (rc.g > 0) bits.push('Karvai(' + rc.g + ')');
+        addKon(rc.p1 && rc.p1.konnakol);
+        addKon(rc.p2 && rc.p2.konnakol);
+        addKon(rc.p3 && rc.p3.konnakol);
         addKon(rc.u && rc.u.konnakol);
         addKon(rc.u && rc.u.konnakol);
         addKon(rc.u && rc.u.konnakol);
@@ -32948,9 +33279,23 @@
         invalidateKorResults();
       });
       if (korTypeEl) korTypeEl.addEventListener('change', function () {
-        korType = korTypeEl.value === 'muktaya' ? 'muktaya' : 'standard';
+        const next = korKindOf(korTypeEl.value);
+        if (!korIsTrikala(next) || next !== korType) korRateFilter = ['', '', ''];
+        korType = next;
+        syncKorChrome();
         invalidateKorResults();
       });
+      const rateIds = ['maestro-mrid-kor-rate1', 'maestro-mrid-kor-rate2', 'maestro-mrid-kor-rate3'];
+      for (let ri = 0; ri < rateIds.length; ri++) {
+        (function (pos) {
+          const el = $(rateIds[pos]);
+          if (!el) return;
+          el.addEventListener('change', function () {
+            korRateFilter[pos] = el.value || '';
+            invalidateKorResults();
+          });
+        })(ri);
+      }
       if (korThomEl) korThomEl.addEventListener('click', function () {
         korThomOn = !korThomOn;
         syncKorChrome();
