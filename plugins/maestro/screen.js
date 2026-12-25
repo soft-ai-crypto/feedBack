@@ -32786,7 +32786,7 @@
       save.textContent = 'Save';
       acts.appendChild(play);
       acts.appendChild(save);
-      if (korInsertReturn && !korIsTrikala(combo.kind)) {
+      if (korInsertReturn) {
         const ins = document.createElement('button');
         ins.type = 'button';
         ins.dataset.korInsert = String(idx);
@@ -33149,6 +33149,113 @@
     function insertKorCombo(idx) {
       const rc = resolvedCombo(idx);
       if (!rc) return;
+      if (korIsTrikala(rc.kind)) {
+        const uSrc = (rc.u && rc.u.cells) || [];
+        if (!uSrc.length) return;
+        const rates = rc.rates || [];
+        if (rates.length !== 3) return;
+        const nn = parseInt(korNadai, 10);
+        const nadai = (nn >= 3 && nn <= 9) ? nn : 4;
+        function saveOrReuseKorPat(rec) {
+          const list = loadPatStore();
+          const cellJson = JSON.stringify(rec.cells);
+          let id = rec.id;
+          let found = false;
+          for (let i = 0; i < list.length; i++) {
+            const old = list[i];
+            if (old && old.name === rec.name && old.category === rec.category && JSON.stringify(old.cells) === cellJson) {
+              id = old.id;
+              found = true;
+              break;
+            }
+          }
+          if (!found) {
+            list.push(rec);
+            savePatStore(list);
+            renderPatLib();
+            paintPhraseLib();
+          }
+          return id;
+        }
+        const uKon = (rc.u && rc.u.konnakol) || '';
+        const formula = (korCombos[idx] && korCombos[idx].formula) || korFormula(korCombos[idx]);
+        const uHead = uKon ? uKon.split(' ').slice(0, 3).join(' ') : formula;
+        const uCells = [];
+        for (let i = 0; i < uSrc.length; i++) uCells.push({ hits: cloneHits(uSrc[i] && uSrc[i].hits) });
+        const uId = saveOrReuseKorPat({
+          id: 'p' + Date.now(),
+          name: uHead + '... (' + uCells.length + ' Sb)',
+          category: 'Generated Korvai Blocks',
+          part: '',
+          konnakol: uKon,
+          cols: Math.min(16, Math.max(4, Math.ceil(uCells.length / 16))),
+          nadai: nadai,
+          cells: uCells
+        });
+        const restN = (korEduppu || 0) + (rc.g || 0);
+        let restId = '';
+        if (restN > 0) {
+          const restCells = [];
+          for (let i = 0; i < restN; i++) restCells.push({ hits: [] });
+          restId = saveOrReuseKorPat({
+            id: 'p' + (Date.now() + 1),
+            name: 'Karvai(' + restN + ')... (' + restN + ' Sb)',
+            category: 'Generated Korvai Blocks',
+            part: '',
+            konnakol: '',
+            cols: Math.min(16, Math.max(4, Math.ceil(restN / 16))),
+            nadai: nadai,
+            cells: restCells
+          });
+        }
+        const blocks = [];
+        if (restId) {
+          const rb = emptySeqBlock(restId);
+          rb.nadai = nadai;
+          rb.speed = 1;
+          blocks.push(rb);
+        }
+        for (let ri = 0; ri < 3; ri++) {
+          const r = rates[ri];
+          const ub = emptySeqBlock(uId);
+          if (rc.kind === 'trikala_speed') {
+            ub.nadai = nadai;
+            if (r.num === 1 && r.den === 2) ub.speed = 0.5;
+            else if (r.num === 2 && r.den === 1) ub.speed = 2;
+            else ub.speed = 1;
+          } else {
+            ub.speed = 1;
+            const jn = parseInt(r.n, 10);
+            ub.nadai = (jn === 3 || jn === 4 || jn === 5 || jn === 7 || jn === 9) ? jn : nadai;
+          }
+          ub.note = r.name || '';
+          blocks.push(ub);
+        }
+        if (seqReplaceTarget && seqBlocks[seqSel]) {
+          seqBlocks.splice(seqSel, 1);
+          for (let i = 0; i < blocks.length; i++) seqBlocks.splice(seqSel + i, 0, blocks[i]);
+          seqSel = seqSel + blocks.length - 1;
+          if (seqAddAt != null) seqAddAt = seqSel + 1;
+          seqReplaceTarget = false;
+          korInsertReturn = false;
+          stopKorvaiPlay();
+          showSeq();
+          return;
+        }
+        const at = seqInsertAt();
+        for (let i = 0; i < blocks.length; i++) seqBlocks.splice(at + i, 0, blocks[i]);
+        seqSel = at + blocks.length - 1;
+        if (seqAddAt != null) seqAddAt = seqSel + 1;
+        paintSeqTimeline();
+        const btn = korListEl && korListEl.querySelector('[data-kor-insert="' + idx + '"]');
+        if (btn) {
+          btn.textContent = 'Inserted';
+          setTimeout(function () {
+            if (btn.isConnected) btn.textContent = 'Insert';
+          }, 1000);
+        }
+        return;
+      }
       const cells = korCellsFromRec(rc);
       if (!cells.length) return;
       const bits = [];
