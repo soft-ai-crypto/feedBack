@@ -33149,6 +33149,11 @@
     function insertKorCombo(idx) {
       const rc = resolvedCombo(idx);
       if (!rc) return;
+      function korNamedHead(ph, spoken, formula) {
+        if (spoken) return spoken.split(' ').slice(0, 3).join(' ');
+        const n = (ph && ph.name && String(ph.name).trim()) || '';
+        return (n && n !== 'Untitled') ? n : formula;
+      }
       if (korIsTrikala(rc.kind)) {
         const uSrc = (rc.u && rc.u.cells) || [];
         if (!uSrc.length) return;
@@ -33179,7 +33184,7 @@
         }
         const uKon = (rc.u && rc.u.konnakol) || '';
         const formula = (korCombos[idx] && korCombos[idx].formula) || korFormula(korCombos[idx]);
-        const uHead = uKon ? uKon.split(' ').slice(0, 3).join(' ') : formula;
+        const uHead = korNamedHead(rc.u, uKon, formula);
         const uCells = [];
         for (let i = 0; i < uSrc.length; i++) uCells.push({ hits: cloneHits(uSrc[i] && uSrc[i].hits) });
         const uId = saveOrReuseKorPat({
@@ -33287,7 +33292,8 @@
       }
       const konnakol = bits.join(' ');
       const formula = (korCombos[idx] && korCombos[idx].formula) || korFormula(korCombos[idx]);
-      const head = konnakol ? konnakol.split(' ').slice(0, 3).join(' ') : formula;
+      const namedPh = rc.kind === 'muktaya' ? rc.u : (rc.kind === 'progression' ? rc.p1 : rc.p);
+      const head = korNamedHead(namedPh, konnakol, formula);
       const name = head + '... (' + cells.length + ' Sb)';
       const nn = parseInt(korNadai, 10);
       const rec = {
