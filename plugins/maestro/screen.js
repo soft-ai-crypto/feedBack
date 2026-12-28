@@ -32472,6 +32472,219 @@
         libKor.appendChild(btn);
       }
     }
+    function setMridLibMsg(text) {
+      const el = $('maestro-mrid-lib-msg');
+      if (el) el.textContent = text || '';
+    }
+    function mridLibDateStamp() {
+      const d = new Date();
+      const y = d.getFullYear();
+      const m = d.getMonth() + 1;
+      const day = d.getDate();
+      return y + '-' + (m < 10 ? '0' : '') + m + '-' + (day < 10 ? '0' : '') + day;
+    }
+    function mridLibHasId(list, id) {
+      for (let i = 0; i < list.length; i++) {
+        if (list[i] && list[i].id === id) return true;
+      }
+      return false;
+    }
+    function mridLibIdSet(list) {
+      const seen = {};
+      for (let i = 0; i < list.length; i++) {
+        if (list[i] && list[i].id) seen[list[i].id] = 1;
+      }
+      return seen;
+    }
+    function mridLivePageEmpty(page) {
+      const pads = page && page.pads;
+      if (!Array.isArray(pads)) return true;
+      for (let i = 0; i < pads.length; i++) {
+        if (pads[i]) return false;
+      }
+      return true;
+    }
+    function mridLivePadCount(page) {
+      let n = 0;
+      const pads = page && page.pads;
+      if (!Array.isArray(pads)) return 0;
+      for (let i = 0; i < pads.length; i++) {
+        if (pads[i]) n++;
+      }
+      return n;
+    }
+    function mridCopyLivePage(src) {
+      const pads = emptyLivePads();
+      const padsIn = (src && Array.isArray(src.pads)) ? src.pads : [];
+      for (let p = 0; p < 15; p++) pads[p] = sanitizeLivePad(padsIn[p]);
+      const nn = parseInt(src && src.nadai, 10);
+      const jn = parseInt(src && src.jati, 10);
+      return {
+        nadai: NADAI_OK[nn] ? nn : 4,
+        jati: JATI_OK[jn] ? jn : 4,
+        pads: pads
+      };
+    }
+    function mridLibCountLabel(n, one, many) {
+      return n + ' ' + (n === 1 ? one : many);
+    }
+    function resetMridLibFile() {
+      const inp = $('maestro-mrid-lib-file');
+      if (inp) inp.value = '';
+    }
+    function exportMridLib() {
+      const payload = {
+        app: 'maestro-mridangam',
+        v: 1,
+        exportedAt: new Date().toISOString(),
+        patterns: loadPatStore(),
+        sequences: loadSeqStore(),
+        korvai: loadKorStore(),
+        livepad: Object.assign({}, loadLiveStore(), { v: LIVE_STORE_V })
+      };
+      const blob = new Blob([JSON.stringify(payload)], { type: 'application/json' });
+      const name = 'mridangam-library-' + mridLibDateStamp() + '.json';
+      import('/static/js/blob-io.js').then(function (mod) {
+        mod.downloadBlob(blob, name);
+        setMridLibMsg('Exported ' + name);
+      }).catch(function () {
+        setMridLibMsg('Export failed');
+      });
+    }
+    function importMridLibFile(file) {
+      if (!file) { resetMridLibFile(); return; }
+      file.text().then(function (text) {
+        let data;
+        try { data = JSON.parse(text); }
+        catch (_) {
+          setMridLibMsg('Not valid JSON');
+          resetMridLibFile();
+          return;
+        }
+        if (!data || typeof data !== 'object' || data.app !== 'maestro-mridangam' || data.v !== 1) {
+          setMridLibMsg('Not a Mridangam library file');
+          resetMridLibFile();
+          return;
+        }
+        const addPatIds = [];
+        let skipPat = 0;
+        const patList = loadPatStore();
+        const patSeen = mridLibIdSet(patList);
+        const patsIn = Array.isArray(data.patterns) ? data.patterns : [];
+        for (let i = 0; i < patsIn.length; i++) {
+          const rec = patsIn[i];
+          if (!rec || typeof rec !== 'object' || !rec.id || !Array.isArray(rec.cells)) {
+            skipPat++;
+            continue;
+          }
+          const id = String(rec.id);
+          if (!id || patSeen[id]) { skipPat++; continue; }
+          patSeen[id] = 1;
+          patList.push(rec);
+          addPatIds.push(id);
+        }
+        savePatStore(patList);
+        const addSeqIds = [];
+        let skipSeq = 0;
+        const seqList = loadSeqStore();
+        const seqSeen = mridLibIdSet(seqList);
+        const seqsIn = Array.isArray(data.sequences) ? data.sequences : [];
+        for (let i = 0; i < seqsIn.length; i++) {
+          const raw = seqsIn[i];
+          if (!raw || typeof raw !== 'object' || !raw.id) { skipSeq++; continue; }
+          const rec = sanitizeSeq(raw);
+          if (!rec || seqSeen[rec.id]) { skipSeq++; continue; }
+          seqSeen[rec.id] = 1;
+          seqList.push(rec);
+          addSeqIds.push(rec.id);
+        }
+        saveSeqStore(seqList);
+        const addKorIds = [];
+        let skipKor = 0;
+        const korList = loadKorStore();
+        const korSeen = mridLibIdSet(korList);
+        const korsIn = Array.isArray(data.korvai) ? data.korvai : [];
+        for (let i = 0; i < korsIn.length; i++) {
+          const raw = korsIn[i];
+          if (!raw || typeof raw !== 'object' || !raw.id) { skipKor++; continue; }
+          const rec = sanitizeKor(raw);
+          if (!rec || korSeen[rec.id]) { skipKor++; continue; }
+          korSeen[rec.id] = 1;
+          korList.push(rec);
+          addKorIds.push(rec.id);
+        }
+        saveKorStore(korList);
+        const addLiveIds = [];
+        let skipLive = 0;
+        const expectedLive = {};
+        liveStore = loadLiveStore();
+        const lp = data.livepad;
+        if (lp && typeof lp === 'object') {
+          const lpVer = parseInt(lp.v, 10);
+          for (let i = 0; i < LIVE_PAGES.length; i++) {
+            const id = LIVE_PAGES[i];
+            if (!lp[id] || typeof lp[id] !== 'object') continue;
+            if (lpVer !== LIVE_STORE_V) { skipLive++; continue; }
+            if (mridLivePageEmpty(lp[id])) continue;
+            if (!mridLivePageEmpty(liveStore[id])) { skipLive++; continue; }
+            const copied = mridCopyLivePage(lp[id]);
+            liveStore[id] = copied;
+            expectedLive[id] = copied;
+            addLiveIds.push(id);
+          }
+          if (addLiveIds.length) saveLiveStore();
+        }
+        const afterPat = loadPatStore();
+        const afterSeq = loadSeqStore();
+        const afterKor = loadKorStore();
+        liveStore = loadLiveStore();
+        let wrote = true;
+        for (let i = 0; i < addPatIds.length; i++) {
+          if (!mridLibHasId(afterPat, addPatIds[i])) { wrote = false; break; }
+        }
+        if (wrote) {
+          for (let i = 0; i < addSeqIds.length; i++) {
+            if (!mridLibHasId(afterSeq, addSeqIds[i])) { wrote = false; break; }
+          }
+        }
+        if (wrote) {
+          for (let i = 0; i < addKorIds.length; i++) {
+            if (!mridLibHasId(afterKor, addKorIds[i])) { wrote = false; break; }
+          }
+        }
+        if (wrote) {
+          for (let i = 0; i < addLiveIds.length; i++) {
+            const id = addLiveIds[i];
+            if (mridLivePadCount(liveStore[id]) < mridLivePadCount(expectedLive[id])) {
+              wrote = false;
+              break;
+            }
+          }
+        }
+        if (!wrote) {
+          setMridLibMsg('Import failed: browser storage could not be written');
+          resetMridLibFile();
+          return;
+        }
+        renderPatLib();
+        renderSeqLib();
+        renderKorLib();
+        setMridLibMsg(
+          'Added ' + mridLibCountLabel(addPatIds.length, 'pattern', 'patterns') + ', ' +
+          mridLibCountLabel(addSeqIds.length, 'sequence', 'sequences') + ', ' +
+          mridLibCountLabel(addKorIds.length, 'korvai', 'korvai') + ', ' +
+          mridLibCountLabel(addLiveIds.length, 'Live Pad page', 'Live Pad pages') +
+          '. Skipped ' + mridLibCountLabel(skipPat, 'pattern', 'patterns') + ', ' +
+          mridLibCountLabel(skipSeq, 'sequence', 'sequences') + ', ' +
+          mridLibCountLabel(skipKor, 'korvai', 'korvai') + ', ' +
+          mridLibCountLabel(skipLive, 'Live Pad page', 'Live Pad pages') + '.'
+        );
+        resetMridLibFile();
+      }).catch(function () {
+        setMridLibMsg('Could not read file');
+        resetMridLibFile();
+      });
+    }
     function applyKorSettings(rec) {
       korTalaId = rec.tala && TALA_IDS[rec.tala] ? rec.tala : 'adi';
       korJati = JATI_OK[rec.jati] ? rec.jati : 4;
@@ -33476,6 +33689,17 @@
     renderPatLib();
     renderSeqLib();
     renderKorLib();
+    const libExportBtn = $('maestro-mrid-lib-export');
+    const libImportBtn = $('maestro-mrid-lib-import');
+    const libFileEl = $('maestro-mrid-lib-file');
+    if (libExportBtn) libExportBtn.addEventListener('click', exportMridLib);
+    if (libImportBtn) libImportBtn.addEventListener('click', function () {
+      if (libFileEl) libFileEl.click();
+    });
+    if (libFileEl) libFileEl.addEventListener('change', function () {
+      const f = libFileEl.files && libFileEl.files[0];
+      importMridLibFile(f);
+    });
     rebuildSeqTala();
     host.addEventListener('click', function (e) {
       if (seqPickEl && !seqPickEl.hidden && !e.target.closest('#maestro-mrid-seq-pick') && !e.target.closest('#maestro-mrid-seq-addseq') && !e.target.closest('#maestro-mrid-seq-replace') && !e.target.closest('.maestro-mrid-splus')) {
