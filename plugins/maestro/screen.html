@@ -2992,6 +2992,36 @@
   }
   .maestro-mrid-pkey:active { filter: brightness(1.18); }
   .maestro-mrid-live { position: relative; }
+  .maestro-mrid-live-tabs {
+    display: flex;
+    gap: 6px;
+    flex: 0 0 auto;
+    margin-bottom: 6px;
+  }
+  .maestro-mrid-live-tabs button {
+    border: 0;
+    border-radius: 10px;
+    background: #4338ca;
+    color: #ffffff;
+    font-weight: 800;
+    font-size: 12px;
+    padding: 6px 14px;
+    cursor: pointer;
+  }
+  .maestro-mrid-live-tabs button.is-on { background: #db2777; box-shadow: 0 0 0 2px #ffffff; }
+  .maestro-mrid-live-tabpanel {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .maestro-mrid-live-tabpanel[hidden] { display: none; }
+  .maestro-mrid-live-lib-search {
+    margin-bottom: 6px;
+    width: 100%;
+    box-sizing: border-box;
+  }
+  .maestro-mrid-live-lib-list tbody tr { cursor: pointer; }
   .maestro-mrid-live .maestro-mrid-padbar {
     gap: 8px;
     flex-wrap: wrap;
@@ -3075,6 +3105,56 @@
     text-overflow: ellipsis;
     white-space: nowrap;
   }
+  .maestro-mrid-live-menuwrap {
+    position: relative;
+    flex: 0 0 auto;
+    display: flex;
+    align-items: stretch;
+  }
+  .maestro-mrid-live-more {
+    width: 44px;
+    border: 0;
+    border-radius: 14px;
+    background: #312e81;
+    color: #ffffff;
+    font-weight: 800;
+    font-size: 20px;
+    letter-spacing: 0.06em;
+    cursor: pointer;
+  }
+  .maestro-mrid-live-menu {
+    position: absolute;
+    right: 0;
+    top: calc(100% + 4px);
+    z-index: 16;
+    min-width: 220px;
+    background: #1e1b4b;
+    border: 2px solid #a5b4fc;
+    border-radius: 10px;
+    padding: 4px;
+    box-shadow: 0 8px 20px rgba(0,0,0,0.4);
+  }
+  .maestro-mrid-live-menu[hidden] { display: none; }
+  .maestro-mrid-live-menu button {
+    width: 100%;
+    text-align: left;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: #ffffff;
+    font: inherit;
+    font-weight: 800;
+    font-size: 12px;
+    padding: 8px 10px;
+    cursor: pointer;
+  }
+  .maestro-mrid-live-menu button:hover { background: #4338ca; }
+  #maestro-mrid-live-pg-beats { color: #fde68a; font-size: 16px; }
+  .maestro-mrid-live-cfg-step button:disabled {
+    opacity: 0.4;
+    cursor: default;
+  }
+  #maestro-mrid-live-pgcfg .maestro-mrid-live-cfg-bot { justify-content: flex-end; }
   .maestro-mrid-live-main {
     flex: 1;
     min-height: 0;
@@ -5609,20 +5689,14 @@
         <div class="maestro-mrid-grid" id="maestro-mrid-grid"></div>
       </div>
       <div class="maestro-mrid-live" id="maestro-mrid-live" hidden>
+        <div class="maestro-mrid-live-tabs" role="tablist">
+          <button type="button" class="is-on" data-mrid-live-tab="pads">Pads</button>
+          <button type="button" data-mrid-live-tab="lib">Page Library</button>
+        </div>
+        <div class="maestro-mrid-live-tabpanel" id="maestro-mrid-live-pads-panel">
         <div class="maestro-mrid-padbar">
           <label class="maestro-mrid-live-field">Tala
-            <select id="maestro-mrid-live-tala" aria-label="Live pad tala">
-              <option value="adi" selected>Adi</option>
-              <option value="rupaka">Rupaka</option>
-              <option value="misra_chapu">Misra Chapu</option>
-              <option value="khanda_chapu">Khanda Chapu</option>
-              <option value="dhruva">Dhruva</option>
-              <option value="matya">Matya</option>
-              <option value="sapta_rupaka">Rupaka</option>
-              <option value="jhampa">Jhampa</option>
-              <option value="triputa">Triputa</option>
-              <option value="ata">Ata</option>
-              <option value="eka">Eka</option>
+            <select id="maestro-mrid-live-tala" aria-label="Tala">
             </select>
           </label>
           <label class="maestro-mrid-live-field" id="maestro-mrid-live-jati-wrap" hidden>Jati
@@ -5650,10 +5724,27 @@
           <div class="maestro-mrid-live-beat" id="maestro-mrid-live-beat">Beat 1 / 8 - Cycle 1</div>
           <div class="maestro-mrid-live-stat is-play">Playing <b id="maestro-mrid-live-now">--</b></div>
           <div class="maestro-mrid-live-stat is-queue">Queued <b id="maestro-mrid-live-next">--</b></div>
+          <div class="maestro-mrid-live-menuwrap" id="maestro-mrid-live-morewrap">
+            <button type="button" class="maestro-mrid-live-more" id="maestro-mrid-live-more" aria-label="Page menu" aria-expanded="false" aria-haspopup="true">...</button>
+            <div class="maestro-mrid-live-menu" id="maestro-mrid-live-menu" hidden>
+              <button type="button" id="maestro-mrid-live-add-page">Add New Page</button>
+              <button type="button" id="maestro-mrid-live-edit-page">Edit Page Tala</button>
+              <button type="button" id="maestro-mrid-live-import-page">Import Pad Page (.pad)</button>
+              <button type="button" id="maestro-mrid-live-export-page">Export Current Page (.pad)</button>
+              <button type="button" id="maestro-mrid-live-restore-preset">Restore Factory Preset</button>
+            </div>
+            <input type="file" id="maestro-mrid-live-pad-file" accept=".pad,application/json" hidden>
+          </div>
         </div>
+        <div class="maestro-mrid-live-cfg-msg" id="maestro-mrid-live-pad-msg" hidden></div>
         <div class="maestro-mrid-live-main">
           <div class="maestro-mrid-live-grid" id="maestro-mrid-live-grid"></div>
           <button type="button" class="maestro-mrid-live-stop" id="maestro-mrid-live-stop">Stop</button>
+        </div>
+        </div>
+        <div class="maestro-mrid-live-tabpanel" id="maestro-mrid-live-lib-panel" hidden>
+          <input type="search" class="maestro-mrid-live-cfg-search maestro-mrid-live-lib-search" id="maestro-mrid-live-lib-search" placeholder="Search pages..." aria-label="Search pages">
+          <div class="maestro-mrid-phrase-list maestro-mrid-live-lib-list" id="maestro-mrid-live-lib-list"></div>
         </div>
         <div class="maestro-mrid-live-cfg" id="maestro-mrid-live-cfg" hidden>
           <div class="maestro-mrid-live-cfg-card">
@@ -5701,6 +5792,55 @@
               <button type="button" class="maestro-mrid-live-cfg-clear" id="maestro-mrid-live-cfg-clear">Clear Pad</button>
               <button type="button" id="maestro-mrid-live-cfg-cancel">Cancel</button>
               <button type="button" id="maestro-mrid-live-cfg-save">Save</button>
+            </div>
+          </div>
+        </div>
+        <div class="maestro-mrid-live-cfg" id="maestro-mrid-live-pgcfg" hidden>
+          <div class="maestro-mrid-live-cfg-card">
+            <div class="maestro-mrid-live-cfg-top">
+              <div class="maestro-mrid-live-cfg-h">Page & Tala Setup</div>
+            </div>
+            <label class="maestro-mrid-live-cfg-lab">Page Name
+              <input type="text" id="maestro-mrid-live-pg-name" aria-label="Page name">
+            </label>
+            <div class="maestro-mrid-live-cfg-lab">Total Beats
+              <span id="maestro-mrid-live-pg-beats">8</span>
+              <span class="maestro-mrid-live-cfg-edu-read">Linked to Tala</span>
+            </div>
+            <div class="maestro-mrid-live-cfg-lab">Sub-beats
+              <div class="maestro-mrid-live-cfg-step">
+                <button type="button" id="maestro-mrid-live-pg-nd-minus">-</button>
+                <span id="maestro-mrid-live-pg-nd-val">4</span>
+                <button type="button" id="maestro-mrid-live-pg-nd-plus">+</button>
+              </div>
+            </div>
+            <div class="maestro-mrid-live-cfg-lab">Kalai Multiplier
+              <div class="maestro-mrid-live-cfg-step">
+                <button type="button" id="maestro-mrid-live-pg-kl-minus">-</button>
+                <span id="maestro-mrid-live-pg-kl-val">1</span>
+                <button type="button" id="maestro-mrid-live-pg-kl-plus">+</button>
+              </div>
+            </div>
+            <div class="maestro-mrid-live-cfg-lab">Select a Tala</div>
+            <div class="maestro-mrid-live-cfg-tabs">
+              <button type="button" class="maestro-mrid-live-cfg-tab is-on" data-mrid-pg-tab="common">Common</button>
+              <button type="button" class="maestro-mrid-live-cfg-tab" data-mrid-pg-tab="chapu">Chapu</button>
+              <button type="button" class="maestro-mrid-live-cfg-tab" data-mrid-pg-tab="sapta">Sapta Talas</button>
+            </div>
+            <div class="maestro-mrid-live-cfg-list" id="maestro-mrid-live-pg-talas"></div>
+            <div id="maestro-mrid-live-pg-jatiwrap" hidden>
+              <div class="maestro-mrid-live-cfg-lab">Jati</div>
+              <div class="maestro-mrid-live-cfg-pills">
+                <button type="button" data-mrid-pg-jati="3">3</button>
+                <button type="button" data-mrid-pg-jati="4">4</button>
+                <button type="button" data-mrid-pg-jati="5">5</button>
+                <button type="button" data-mrid-pg-jati="7">7</button>
+                <button type="button" data-mrid-pg-jati="9">9</button>
+              </div>
+            </div>
+            <div class="maestro-mrid-live-cfg-bot">
+              <button type="button" id="maestro-mrid-live-pg-cancel">Cancel</button>
+              <button type="button" id="maestro-mrid-live-pg-apply">Apply</button>
             </div>
           </div>
         </div>

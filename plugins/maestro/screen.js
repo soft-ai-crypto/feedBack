@@ -30407,6 +30407,17 @@
     const LIVE_TYPE_OK = { looper: 1, filler: 1, muktaya: 1 };
     const LIVE_SPD_OK = { 0.25: '1/4x', 0.5: '1/2x', 1: '1x', 2: '2x', 4: '4x' };
     const LIVE_TYPE_COLOR = { looper: '#059669', filler: '#0284c7', muktaya: '#e11d48' };
+    const LIVE_TALA_NAMES = {
+      adi: 'Adi', rupaka: 'Rupaka', misra_chapu: 'Misra Chapu', khanda_chapu: 'Khanda Chapu',
+      dhruva: 'Dhruva', matya: 'Matya', sapta_rupaka: 'Rupaka (Sapta)', jhampa: 'Jhampa',
+      triputa: 'Triputa', ata: 'Ata', eka: 'Eka'
+    };
+    const LIVE_PG_TABS = {
+      common: ['adi', 'rupaka', 'misra_chapu', 'khanda_chapu'],
+      chapu: ['misra_chapu', 'khanda_chapu'],
+      sapta: ['dhruva', 'matya', 'sapta_rupaka', 'jhampa', 'triputa', 'ata', 'eka']
+    };
+    const LIVE_NADAI_STEPS = [3, 4, 5, 7, 9];
     const liveTalaEl = $('maestro-mrid-live-tala');
     const liveJatiWrap = $('maestro-mrid-live-jati-wrap');
     const liveJatiEl = $('maestro-mrid-live-jati');
@@ -30426,6 +30437,24 @@
     const liveCfgEduVal = $('maestro-mrid-live-cfg-edu-val');
     const liveCfgEduRead = $('maestro-mrid-live-cfg-edu-read');
     const liveCfgMsgEl = $('maestro-mrid-live-cfg-msg');
+    const liveMoreBtn = $('maestro-mrid-live-more');
+    const livePageMenuEl = $('maestro-mrid-live-menu');
+    const liveAddPageBtn = $('maestro-mrid-live-add-page');
+    const liveEditPageBtn = $('maestro-mrid-live-edit-page');
+    const liveImportPageBtn = $('maestro-mrid-live-import-page');
+    const liveExportPageBtn = $('maestro-mrid-live-export-page');
+    const liveRestorePresetBtn = $('maestro-mrid-live-restore-preset');
+    const livePadFileEl = $('maestro-mrid-live-pad-file');
+    const livePadMsgEl = $('maestro-mrid-live-pad-msg');
+    const livePgCfgEl = $('maestro-mrid-live-pgcfg');
+    const livePgNameEl = $('maestro-mrid-live-pg-name');
+    const livePgBeatsEl = $('maestro-mrid-live-pg-beats');
+    const livePgNdVal = $('maestro-mrid-live-pg-nd-val');
+    const livePgKlMinus = $('maestro-mrid-live-pg-kl-minus');
+    const livePgKlVal = $('maestro-mrid-live-pg-kl-val');
+    const livePgKlPlus = $('maestro-mrid-live-pg-kl-plus');
+    const livePgTalasEl = $('maestro-mrid-live-pg-talas');
+    const livePgJatiWrap = $('maestro-mrid-live-pg-jatiwrap');
     let liveStore = null;
     let livePage = 'adi';
     let liveNadai = 4;
@@ -30448,7 +30477,15 @@
     let liveHeardPulse = 0;
     let liveUiTimers = [];
     let livePadBtns = [];
-    function liveBeats() { return buildTalaCycleFor(livePage, liveJati).length || 8; }
+    let livePgDraft = null;
+    let livePgTab = 'common';
+    let livePadTab = 'pads';
+    let livePageDelArm = '';
+    const livePadsPanel = $('maestro-mrid-live-pads-panel');
+    const liveLibPanel = $('maestro-mrid-live-lib-panel');
+    const livePageLibSearchEl = $('maestro-mrid-live-lib-search');
+    const livePageLibListEl = $('maestro-mrid-live-lib-list');
+    function liveBeats() { return (buildTalaCycleFor(liveTalaId(), liveJati).length || 8) * liveKalai(); }
     function liveCycleLen() { return liveBeats() * (liveNadai || 4); }
     function liveStep() { return (60 / bpm) / (liveNadai || 4); }
     function liveEduUnit(id) {
@@ -30463,7 +30500,7 @@
     function emptyLiveStore() {
       const out = { v: LIVE_STORE_V };
       for (let i = 0; i < LIVE_PAGES.length; i++) {
-        out[LIVE_PAGES[i]] = { nadai: 4, jati: 4, pads: emptyLivePads() };
+        out[LIVE_PAGES[i]] = { nadai: 4, jati: 4, kalai: 1, pads: emptyLivePads() };
       }
       return out;
     }
@@ -30517,6 +30554,9 @@
           if (NADAI_OK[nn]) base[id].nadai = nn;
           const jn = parseInt(src.jati, 10);
           if (JATI_OK[jn]) base[id].jati = jn;
+          if (parseInt(src.kalai, 10) === 2) base[id].kalai = 2;
+          if (typeof src.name === 'string') base[id].name = src.name;
+          if (src.tala && TALA_IDS[src.tala]) base[id].tala = src.tala;
           const padsIn = Array.isArray(src.pads) ? src.pads : [];
           for (let p = 0; p < 15; p++) {
             let padRaw = padsIn[p];
@@ -30533,6 +30573,32 @@
             base[id].pads[p] = sanitizeLivePad(padRaw);
           }
         }
+        const rawKeys = Object.keys(raw);
+        for (let i = 0; i < rawKeys.length; i++) {
+          const id = rawKeys[i];
+          if (id.indexOf('pg_') !== 0) continue;
+          const src = raw[id];
+          if (!src || typeof src !== 'object') continue;
+          if (!TALA_IDS[src.tala]) continue;
+          const rec = {
+            name: typeof src.name === 'string' ? src.name : '',
+            tala: src.tala,
+            nadai: 4,
+            jati: 4,
+            kalai: 1,
+            pads: emptyLivePads()
+          };
+          const nn = parseInt(src.nadai, 10);
+          if (NADAI_OK[nn]) rec.nadai = nn;
+          const jn = parseInt(src.jati, 10);
+          if (JATI_OK[jn]) rec.jati = jn;
+          if (parseInt(src.kalai, 10) === 2) rec.kalai = 2;
+          const padsIn = Array.isArray(src.pads) ? src.pads : [];
+          for (let p = 0; p < 15; p++) {
+            rec.pads[p] = sanitizeLivePad(padsIn[p]);
+          }
+          base[id] = rec;
+        }
         if (needConv) dirty = true;
       } catch (_) {}
       if (dirty) {
@@ -30545,6 +30611,373 @@
     }
     function livePageRec() {
       return liveStore[livePage] || liveStore.adi;
+    }
+    function liveTalaId() {
+      if (!liveStore) return livePage;
+      const t = livePageRec().tala;
+      return (t && TALA_IDS[t]) ? t : livePage;
+    }
+    function liveKalaiAllowed(talaId) {
+      return talaId === 'adi' || talaId === 'rupaka' || !!SAPTA_ANGAS[talaId];
+    }
+    function liveKalai() {
+      if (!liveStore) return 1;
+      return (livePageRec().kalai === 2 && liveKalaiAllowed(liveTalaId())) ? 2 : 1;
+    }
+    function liveTalaDisplayName(id) {
+      return LIVE_TALA_NAMES[id] || id || '';
+    }
+    function livePageKeys() {
+      const keys = [];
+      if (!liveStore) return keys;
+      const all = Object.keys(liveStore);
+      for (let i = 0; i < all.length; i++) {
+        if (all[i].indexOf('pg_') === 0) keys.push(all[i]);
+      }
+      for (let i = 0; i < LIVE_PAGES.length; i++) {
+        const id = LIVE_PAGES[i];
+        const rec = liveStore[id];
+        if (!rec) continue;
+        const named = typeof rec.name === 'string' && rec.name;
+        if (named || mridLivePadCount(rec) > 0) keys.push(id);
+      }
+      return keys;
+    }
+    function livePageOptionText(id) {
+      const rec = liveStore && liveStore[id];
+      if (rec && typeof rec.name === 'string' && rec.name) return rec.name;
+      const tala = rec && rec.tala && TALA_IDS[rec.tala] ? rec.tala : (TALA_IDS[id] ? id : '');
+      return liveTalaDisplayName(tala) || id;
+    }
+    function setLivePadTab(tab) {
+      livePadTab = tab === 'lib' ? 'lib' : 'pads';
+      closeLivePageMenu();
+      if (livePadTab !== 'lib') livePageDelArm = '';
+      const tabs = liveScr ? liveScr.querySelectorAll('[data-mrid-live-tab]') : [];
+      for (let i = 0; i < tabs.length; i++) {
+        tabs[i].classList.toggle('is-on', tabs[i].getAttribute('data-mrid-live-tab') === livePadTab);
+      }
+      if (livePadsPanel) livePadsPanel.hidden = livePadTab !== 'pads';
+      if (liveLibPanel) liveLibPanel.hidden = livePadTab !== 'lib';
+      if (livePadTab === 'lib') paintLivePageLib();
+    }
+    function livePageTalaId(id) {
+      const rec = liveStore && liveStore[id];
+      const t = rec && rec.tala;
+      if (t && TALA_IDS[t]) return t;
+      return TALA_IDS[id] ? id : 'adi';
+    }
+    function livePageLibRow(id) {
+      const rec = (liveStore && liveStore[id]) || {};
+      const tala = livePageTalaId(id);
+      const jati = JATI_OK[rec.jati] ? rec.jati : 4;
+      const nadai = NADAI_OK[rec.nadai] ? rec.nadai : 4;
+      const kalai = rec.kalai === 2 ? 2 : 1;
+      const beats = livePgBeats(tala, jati, kalai);
+      return {
+        id: id,
+        name: livePageOptionText(id),
+        tala: tala,
+        talaName: liveTalaDisplayName(tala) || tala,
+        beats: beats,
+        subs: nadai,
+        pads: mridLivePadCount(rec),
+        custom: id.indexOf('pg_') === 0
+      };
+    }
+    function paintLivePageLib() {
+      if (!livePageLibListEl) return;
+      const q = livePageLibSearchEl ? String(livePageLibSearchEl.value || '').trim().toLowerCase() : '';
+      const keys = livePageKeys();
+      const rows = [];
+      for (let i = 0; i < keys.length; i++) {
+        const row = livePageLibRow(keys[i]);
+        if (q) {
+          const hay = (row.name + ' ' + row.talaName + ' ' + row.id).toLowerCase();
+          if (hay.indexOf(q) < 0) continue;
+        }
+        rows.push(row);
+      }
+      livePageLibListEl.textContent = '';
+      if (!rows.length) {
+        const empty = document.createElement('div');
+        empty.className = 'maestro-mrid-lib-empty';
+        empty.textContent = keys.length ? 'No matching pages.' : 'No saved pages yet';
+        livePageLibListEl.appendChild(empty);
+        return;
+      }
+      const tbl = document.createElement('table');
+      tbl.className = 'maestro-mrid-phrase-tbl';
+      const thead = document.createElement('thead');
+      const hr = document.createElement('tr');
+      const heads = ['Name', 'Tala', 'Beats', 'Sub-beats', 'Pads', ''];
+      for (let i = 0; i < heads.length; i++) {
+        const th = document.createElement('th');
+        th.textContent = heads[i];
+        hr.appendChild(th);
+      }
+      thead.appendChild(hr);
+      tbl.appendChild(thead);
+      const tbody = document.createElement('tbody');
+      for (let i = 0; i < rows.length; i++) {
+        const rec = rows[i];
+        const tr = document.createElement('tr');
+        tr.dataset.mridLivePage = rec.id;
+        const nameTd = document.createElement('td');
+        nameTd.textContent = rec.name;
+        const talaTd = document.createElement('td');
+        talaTd.textContent = rec.talaName;
+        const beatTd = document.createElement('td');
+        beatTd.textContent = String(rec.beats);
+        const subTd = document.createElement('td');
+        subTd.textContent = String(rec.subs);
+        const padTd = document.createElement('td');
+        padTd.textContent = String(rec.pads);
+        const actTd = document.createElement('td');
+        const acts = document.createElement('div');
+        acts.className = 'maestro-mrid-phrase-acts';
+        const editBtn = document.createElement('button');
+        editBtn.type = 'button';
+        editBtn.dataset.mridLivePgEdit = rec.id;
+        editBtn.textContent = 'Edit';
+        acts.appendChild(editBtn);
+        if (rec.custom) {
+          const delBtn = document.createElement('button');
+          delBtn.type = 'button';
+          delBtn.dataset.mridLivePgDel = rec.id;
+          delBtn.textContent = livePageDelArm === rec.id ? 'Confirm' : 'Delete';
+          if (livePageDelArm === rec.id) delBtn.classList.add('is-warn');
+          acts.appendChild(delBtn);
+        }
+        actTd.appendChild(acts);
+        tr.appendChild(nameTd);
+        tr.appendChild(talaTd);
+        tr.appendChild(beatTd);
+        tr.appendChild(subTd);
+        tr.appendChild(padTd);
+        tr.appendChild(actTd);
+        tbody.appendChild(tr);
+      }
+      tbl.appendChild(tbody);
+      livePageLibListEl.appendChild(tbl);
+    }
+    function pickLivePageFromLib(id) {
+      applyLivePage(id);
+      setLivePadTab('pads');
+    }
+    function editLivePageFromLib(id) {
+      applyLivePage(id);
+      setLivePadTab('pads');
+      openLivePgCfg();
+    }
+    function deleteLivePage(id) {
+      if (!id || id.indexOf('pg_') !== 0) return;
+      if (!liveStore || !liveStore[id]) return;
+      stopLivePad();
+      closeLivePgCfg();
+      setLiveEdit(false);
+      liveSwapFrom = null;
+      const wasCurrent = livePage === id;
+      delete liveStore[id];
+      saveLiveStore();
+      livePageDelArm = '';
+      if (wasCurrent) applyLivePage('adi');
+      else {
+        fillLivePageSelect();
+        paintLivePageLib();
+      }
+    }
+    function restoreLiveFactoryPreset() {
+      closeLivePageMenu();
+      setLivePadFileMsg('No factory preset yet');
+    }
+    function fillLivePageSelect() {
+      if (!liveTalaEl || !liveStore) return;
+      liveTalaEl.textContent = '';
+      if (livePage.indexOf('pg_') === 0 && liveStore[livePage]) {
+        const opt = document.createElement('option');
+        opt.value = livePage;
+        opt.textContent = livePageOptionText(livePage) + ' (' + liveTalaDisplayName(liveTalaId()) + ')';
+        liveTalaEl.appendChild(opt);
+      }
+      for (let i = 0; i < LIVE_PAGES.length; i++) {
+        const id = LIVE_PAGES[i];
+        const opt = document.createElement('option');
+        opt.value = id;
+        opt.textContent = liveTalaDisplayName(id);
+        liveTalaEl.appendChild(opt);
+      }
+      liveTalaEl.value = livePage;
+    }
+    function closeLivePageMenu() {
+      if (livePageMenuEl) livePageMenuEl.hidden = true;
+      if (liveMoreBtn) liveMoreBtn.setAttribute('aria-expanded', 'false');
+    }
+    function toggleLivePageMenu() {
+      if (!livePageMenuEl) return;
+      const open = livePageMenuEl.hidden;
+      livePageMenuEl.hidden = !open;
+      if (liveMoreBtn) liveMoreBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    }
+    function livePgBeats(tala, jati, kalai) {
+      const n = (buildTalaCycleFor(tala, jati).length || 8);
+      const k = (liveKalaiAllowed(tala) && kalai === 2) ? 2 : 1;
+      return n * k;
+    }
+    function paintLivePgCfg() {
+      if (!livePgDraft) return;
+      const tala = livePgDraft.tala;
+      const jati = JATI_OK[livePgDraft.jati] ? livePgDraft.jati : 4;
+      const nadai = NADAI_OK[livePgDraft.nadai] ? livePgDraft.nadai : 4;
+      const kalaiOk = liveKalaiAllowed(tala);
+      const kalai = (kalaiOk && livePgDraft.kalai === 2) ? 2 : 1;
+      livePgDraft.nadai = nadai;
+      livePgDraft.jati = jati;
+      livePgDraft.kalai = kalai;
+      if (livePgBeatsEl) livePgBeatsEl.textContent = String(livePgBeats(tala, jati, kalai));
+      if (livePgNdVal) livePgNdVal.textContent = String(nadai);
+      if (livePgKlVal) livePgKlVal.textContent = String(kalai);
+      if (livePgKlMinus) livePgKlMinus.disabled = !kalaiOk;
+      if (livePgKlPlus) livePgKlPlus.disabled = !kalaiOk;
+      const tabs = livePgCfgEl ? livePgCfgEl.querySelectorAll('[data-mrid-pg-tab]') : [];
+      for (let i = 0; i < tabs.length; i++) {
+        tabs[i].classList.toggle('is-on', tabs[i].getAttribute('data-mrid-pg-tab') === livePgTab);
+      }
+      if (livePgJatiWrap) livePgJatiWrap.hidden = livePgTab !== 'sapta';
+      const jatiBtns = livePgCfgEl ? livePgCfgEl.querySelectorAll('[data-mrid-pg-jati]') : [];
+      for (let i = 0; i < jatiBtns.length; i++) {
+        jatiBtns[i].classList.toggle('is-on', parseInt(jatiBtns[i].getAttribute('data-mrid-pg-jati'), 10) === jati);
+      }
+      if (livePgTalasEl) {
+        livePgTalasEl.textContent = '';
+        const ids = LIVE_PG_TABS[livePgTab] || LIVE_PG_TABS.common;
+        for (let i = 0; i < ids.length; i++) {
+          const tid = ids[i];
+          const row = document.createElement('button');
+          row.type = 'button';
+          row.className = 'maestro-mrid-live-cfg-row' + (tid === tala ? ' is-on' : '');
+          row.setAttribute('data-mrid-pg-tala', tid);
+          const nm = document.createElement('b');
+          nm.textContent = liveTalaDisplayName(tid);
+          const bt = document.createElement('em');
+          bt.textContent = String(buildTalaCycleFor(tid, jati).length || 8);
+          row.appendChild(nm);
+          row.appendChild(bt);
+          livePgTalasEl.appendChild(row);
+        }
+      }
+    }
+    function newLivePgKey() {
+      let n = Date.now();
+      let id = 'pg_' + n.toString(36);
+      while (liveStore && liveStore[id]) {
+        n += 1;
+        id = 'pg_' + n.toString(36);
+      }
+      return id;
+    }
+    function openLivePgCfg(createNew) {
+      closeLiveCfg();
+      closeLivePageMenu();
+      if (createNew) {
+        livePgTab = 'common';
+        livePgDraft = { name: 'New Page', tala: 'adi', jati: 4, nadai: 4, kalai: 1, createNew: true };
+      } else {
+        const rec = livePageRec();
+        const tala = liveTalaId();
+        livePgTab = SAPTA_ANGAS[tala] ? 'sapta' : ((tala === 'misra_chapu' || tala === 'khanda_chapu') ? 'chapu' : 'common');
+        livePgDraft = {
+          name: rec && typeof rec.name === 'string' ? rec.name : '',
+          tala: tala,
+          jati: JATI_OK[liveJati] ? liveJati : 4,
+          nadai: NADAI_OK[liveNadai] ? liveNadai : 4,
+          kalai: liveKalai()
+        };
+      }
+      if (livePgNameEl) livePgNameEl.value = livePgDraft.name;
+      if (livePgCfgEl) livePgCfgEl.hidden = false;
+      paintLivePgCfg();
+    }
+    function closeLivePgCfg() {
+      livePgDraft = null;
+      if (livePgCfgEl) livePgCfgEl.hidden = true;
+    }
+    function applyLivePgCfg() {
+      if (!livePgDraft || !liveStore) return;
+      const tala = livePgDraft.tala;
+      if (!TALA_IDS[tala]) return;
+      const name = livePgNameEl ? String(livePgNameEl.value) : String(livePgDraft.name || '');
+      const jati = JATI_OK[livePgDraft.jati] ? livePgDraft.jati : 4;
+      const nadai = NADAI_OK[livePgDraft.nadai] ? livePgDraft.nadai : 4;
+      const kalai = (liveKalaiAllowed(tala) && livePgDraft.kalai === 2) ? 2 : 1;
+      if (livePgDraft.createNew) {
+        const id = newLivePgKey();
+        livePageRec().nadai = liveNadai;
+        livePageRec().jati = liveJati;
+        liveStore[id] = {
+          name: name,
+          tala: tala,
+          jati: jati,
+          nadai: nadai,
+          kalai: kalai,
+          pads: emptyLivePads()
+        };
+        livePage = id;
+        liveNadai = nadai;
+        liveJati = jati;
+      } else if (livePage.indexOf('pg_') !== 0 && tala !== livePage) {
+        const src = livePageRec();
+        const pads = emptyLivePads();
+        const padsIn = (src && Array.isArray(src.pads)) ? src.pads : [];
+        for (let p = 0; p < 15; p++) pads[p] = sanitizeLivePad(padsIn[p]);
+        const id = newLivePgKey();
+        liveStore[id] = {
+          name: name,
+          tala: tala,
+          jati: jati,
+          nadai: nadai,
+          kalai: kalai,
+          pads: pads
+        };
+        livePage = id;
+        liveNadai = nadai;
+        liveJati = jati;
+      } else {
+        const rec = livePageRec();
+        rec.name = name;
+        rec.tala = tala;
+        rec.jati = jati;
+        rec.nadai = nadai;
+        rec.kalai = kalai;
+        liveNadai = rec.nadai;
+        liveJati = rec.jati;
+      }
+      saveLiveStore();
+      closeLivePgCfg();
+      stopLivePad();
+      setLiveEdit(false);
+      liveSwapFrom = null;
+      syncLiveChrome();
+      paintLiveGrid();
+      paintLiveBanner(1, 1);
+      paintLivePageLib();
+    }
+    function bumpLivePgNadai(dir) {
+      if (!livePgDraft) return;
+      let i = LIVE_NADAI_STEPS.indexOf(livePgDraft.nadai);
+      if (i < 0) i = LIVE_NADAI_STEPS.indexOf(4);
+      i += dir;
+      if (i < 0 || i >= LIVE_NADAI_STEPS.length) return;
+      livePgDraft.nadai = LIVE_NADAI_STEPS[i];
+      paintLivePgCfg();
+    }
+    function bumpLivePgKalai(dir) {
+      if (!livePgDraft || !liveKalaiAllowed(livePgDraft.tala)) return;
+      const n = livePgDraft.kalai === 2 ? 2 : 1;
+      const next = n + dir;
+      if (next !== 1 && next !== 2) return;
+      livePgDraft.kalai = next;
+      paintLivePgCfg();
     }
     function findPatRec(id) {
       if (!id) return null;
@@ -30715,7 +31148,7 @@
       return n + '/' + d;
     }
     function liveEduBeatsTxt(units) {
-      const den = (livePage === 'misra_chapu' || livePage === 'khanda_chapu') ? 2 : 4;
+      const den = (liveTalaId() === 'misra_chapu' || liveTalaId() === 'khanda_chapu') ? 2 : 4;
       const n = units | 0;
       const w = Math.floor(n / den);
       const r = n % den;
@@ -30873,7 +31306,7 @@
       for (let i = 0; i < kindBtns.length; i++) {
         kindBtns[i].classList.toggle('is-on', kindBtns[i].getAttribute('data-mrid-cfg-kind') === liveCfgKind);
       }
-      if (liveCfgSpdWrap) liveCfgSpdWrap.hidden = !liveCfgDraft.patternId;
+      if (liveCfgSpdWrap) liveCfgSpdWrap.hidden = liveCfgKind !== 'pat';
       const spdBtns = liveCfgEl ? liveCfgEl.querySelectorAll('[data-mrid-cfg-spd]') : [];
       for (let i = 0; i < spdBtns.length; i++) {
         const v = parseFloat(spdBtns[i].getAttribute('data-mrid-cfg-spd'));
@@ -30982,9 +31415,10 @@
       paintLiveClasses();
     }
     function syncLiveChrome() {
+      fillLivePageSelect();
       if (liveTalaEl) liveTalaEl.value = livePage;
       if (liveJatiEl) liveJatiEl.value = String(liveJati);
-      if (liveJatiWrap) liveJatiWrap.hidden = !SAPTA_ANGAS[livePage];
+      if (liveJatiWrap) liveJatiWrap.hidden = !SAPTA_ANGAS[liveTalaId()];
       if (liveNadaiEl) liveNadaiEl.value = String(liveNadai);
       if (liveEditBtn) {
         liveEditBtn.classList.toggle('is-on', liveEdit);
@@ -30996,7 +31430,7 @@
       }
     }
     function applyLivePage(id) {
-      if (!TALA_IDS[id]) return;
+      if (!liveStore || !liveStore[id] || typeof liveStore[id] !== 'object') return;
       livePageRec().nadai = liveNadai;
       livePageRec().jati = liveJati;
       livePage = id;
@@ -31009,6 +31443,7 @@
       syncLiveChrome();
       paintLiveGrid();
       paintLiveBanner(1, 1);
+      paintLivePageLib();
     }
     function applyLiveJati(n) {
       if (!JATI_OK[n]) return;
@@ -31194,7 +31629,7 @@
       const from = liveOn ? livePulse : 0;
       let offset = 0;
       if (type === 'filler') {
-        const offBeats = (job.eduppu || 0) * liveEduUnit(livePage);
+        const offBeats = (job.eduppu || 0) * liveEduUnit(liveTalaId());
         offset = Math.round(offBeats * (liveNadai || 4));
         offset = offset % C;
         if (offset < 0) offset += C;
@@ -31248,6 +31683,7 @@
       seqScr.hidden = true;
       phraseScr.hidden = true;
       korScr.hidden = true;
+      setLivePadTab('pads');
       syncLiveChrome();
       paintLiveGrid();
       paintLiveBanner(1, 1);
@@ -32685,6 +33121,164 @@
         resetMridLibFile();
       });
     }
+    function setLivePadFileMsg(text) {
+      if (!livePadMsgEl) return;
+      livePadMsgEl.textContent = text || '';
+      livePadMsgEl.hidden = !text;
+    }
+    function resetLivePadFile() {
+      if (livePadFileEl) livePadFileEl.value = '';
+    }
+    function livePadDownloadName(name) {
+      const raw = String(name || '').trim() || 'page';
+      const safe = raw.replace(/[<>:"/\\|?*]+/g, '_').replace(/\.+$/g, '');
+      return (safe || 'page') + '.pad';
+    }
+    function livePadUsedLists(pads) {
+      const wantSeq = {};
+      const wantPat = {};
+      const padsIn = Array.isArray(pads) ? pads : [];
+      for (let i = 0; i < 15; i++) {
+        const pad = padsIn[i];
+        if (!pad) continue;
+        if (pad.sequenceId) wantSeq[String(pad.sequenceId)] = 1;
+        if (pad.patternId) wantPat[String(pad.patternId)] = 1;
+      }
+      const sequences = [];
+      const seqList = loadSeqStore();
+      for (let i = 0; i < seqList.length; i++) {
+        const rec = seqList[i];
+        if (!rec || !wantSeq[rec.id]) continue;
+        sequences.push(rec);
+        const blocks = rec.blocks || [];
+        for (let b = 0; b < blocks.length; b++) {
+          if (blocks[b] && blocks[b].patternId) wantPat[String(blocks[b].patternId)] = 1;
+        }
+      }
+      const patterns = [];
+      const patList = loadPatStore();
+      for (let i = 0; i < patList.length; i++) {
+        const rec = patList[i];
+        if (rec && wantPat[rec.id]) patterns.push(rec);
+      }
+      return { patterns: patterns, sequences: sequences };
+    }
+    function exportLivePadPage() {
+      closeLivePageMenu();
+      if (!liveStore) return;
+      const rec = livePageRec();
+      const pads = emptyLivePads();
+      const padsIn = (rec && Array.isArray(rec.pads)) ? rec.pads : [];
+      for (let p = 0; p < 15; p++) pads[p] = sanitizeLivePad(padsIn[p]);
+      const tala = liveTalaId();
+      const pageName = (rec && typeof rec.name === 'string' && rec.name) ? rec.name : livePageOptionText(livePage);
+      const used = livePadUsedLists(pads);
+      const payload = {
+        app: 'maestro-mridangam-pad',
+        v: 1,
+        page: {
+          name: typeof rec.name === 'string' ? rec.name : pageName,
+          tala: tala,
+          jati: JATI_OK[rec.jati] ? rec.jati : 4,
+          nadai: NADAI_OK[rec.nadai] ? rec.nadai : 4,
+          kalai: rec.kalai === 2 ? 2 : 1,
+          pads: pads
+        },
+        patterns: used.patterns,
+        sequences: used.sequences
+      };
+      const blob = new Blob([JSON.stringify(payload)], { type: 'application/json' });
+      const name = livePadDownloadName(pageName);
+      import('/static/js/blob-io.js').then(function (mod) {
+        mod.downloadBlob(blob, name);
+        setLivePadFileMsg('');
+      }).catch(function () {
+        setLivePadFileMsg('Export failed');
+      });
+    }
+    function importLivePadPageFile(file) {
+      closeLivePageMenu();
+      if (!file) { resetLivePadFile(); return; }
+      file.text().then(function (text) {
+        let data;
+        try { data = JSON.parse(text); }
+        catch (_) {
+          setLivePadFileMsg('Not valid JSON');
+          resetLivePadFile();
+          return;
+        }
+        if (!data || typeof data !== 'object' || data.app !== 'maestro-mridangam-pad' || data.v !== 1) {
+          setLivePadFileMsg('Not a Maestro pad page file');
+          resetLivePadFile();
+          return;
+        }
+        const page = data.page;
+        if (!page || typeof page !== 'object' || !TALA_IDS[page.tala]) {
+          setLivePadFileMsg('Not a valid pad page tala');
+          resetLivePadFile();
+          return;
+        }
+        const patList = loadPatStore();
+        const patSeen = mridLibIdSet(patList);
+        const patsIn = Array.isArray(data.patterns) ? data.patterns : [];
+        for (let i = 0; i < patsIn.length; i++) {
+          const rec = patsIn[i];
+          if (!rec || typeof rec !== 'object' || !rec.id || !Array.isArray(rec.cells)) continue;
+          const id = String(rec.id);
+          if (!id || patSeen[id]) continue;
+          patSeen[id] = 1;
+          patList.push(rec);
+        }
+        savePatStore(patList);
+        const seqList = loadSeqStore();
+        const seqSeen = mridLibIdSet(seqList);
+        const seqsIn = Array.isArray(data.sequences) ? data.sequences : [];
+        for (let i = 0; i < seqsIn.length; i++) {
+          const raw = seqsIn[i];
+          if (!raw || typeof raw !== 'object' || !raw.id) continue;
+          const rec = sanitizeSeq(raw);
+          if (!rec || seqSeen[rec.id]) continue;
+          seqSeen[rec.id] = 1;
+          seqList.push(rec);
+        }
+        saveSeqStore(seqList);
+        if (!liveStore) liveStore = loadLiveStore();
+        const pads = emptyLivePads();
+        const padsIn = Array.isArray(page.pads) ? page.pads : [];
+        for (let p = 0; p < 15; p++) pads[p] = sanitizeLivePad(padsIn[p]);
+        const nn = parseInt(page.nadai, 10);
+        const jn = parseInt(page.jati, 10);
+        const id = newLivePgKey();
+        livePageRec().nadai = liveNadai;
+        livePageRec().jati = liveJati;
+        liveStore[id] = {
+          name: typeof page.name === 'string' ? page.name : '',
+          tala: page.tala,
+          nadai: NADAI_OK[nn] ? nn : 4,
+          jati: JATI_OK[jn] ? jn : 4,
+          kalai: parseInt(page.kalai, 10) === 2 ? 2 : 1,
+          pads: pads
+        };
+        livePage = id;
+        liveNadai = liveStore[id].nadai;
+        liveJati = liveStore[id].jati;
+        saveLiveStore();
+        renderPatLib();
+        renderSeqLib();
+        stopLivePad();
+        setLiveEdit(false);
+        liveSwapFrom = null;
+        syncLiveChrome();
+        paintLiveGrid();
+        paintLiveBanner(1, 1);
+        paintLivePageLib();
+        setLivePadFileMsg('');
+        resetLivePadFile();
+      }).catch(function () {
+        setLivePadFileMsg('Could not read file');
+        resetLivePadFile();
+      });
+    }
     function applyKorSettings(rec) {
       korTalaId = rec.tala && TALA_IDS[rec.tala] ? rec.tala : 'adi';
       korJati = JATI_OK[rec.jati] ? rec.jati : 4;
@@ -33999,6 +34593,98 @@
     });
     if (liveEditBtn) liveEditBtn.addEventListener('click', function () { setLiveEdit(!liveEdit); });
     if (liveSwapBtn) liveSwapBtn.addEventListener('click', function () { setLiveSwap(!liveSwap); });
+    if (liveMoreBtn) liveMoreBtn.addEventListener('click', function (e) {
+      e.stopPropagation();
+      toggleLivePageMenu();
+    });
+    if (liveAddPageBtn) liveAddPageBtn.addEventListener('click', function (e) {
+      e.stopPropagation();
+      openLivePgCfg(true);
+    });
+    if (liveEditPageBtn) liveEditPageBtn.addEventListener('click', function (e) {
+      e.stopPropagation();
+      openLivePgCfg();
+    });
+    if (liveImportPageBtn) liveImportPageBtn.addEventListener('click', function (e) {
+      e.stopPropagation();
+      closeLivePageMenu();
+      if (livePadFileEl) livePadFileEl.click();
+    });
+    if (liveExportPageBtn) liveExportPageBtn.addEventListener('click', function (e) {
+      e.stopPropagation();
+      exportLivePadPage();
+    });
+    if (liveRestorePresetBtn) liveRestorePresetBtn.addEventListener('click', function (e) {
+      e.stopPropagation();
+      restoreLiveFactoryPreset();
+    });
+    if (livePageLibSearchEl) livePageLibSearchEl.addEventListener('input', function () {
+      livePageDelArm = '';
+      paintLivePageLib();
+    });
+    if (liveScr) liveScr.addEventListener('click', function (e) {
+      const tabBtn = e.target.closest('[data-mrid-live-tab]');
+      if (tabBtn && liveScr.contains(tabBtn)) {
+        const tab = tabBtn.getAttribute('data-mrid-live-tab');
+        if (tab === 'pads' || tab === 'lib') setLivePadTab(tab);
+        return;
+      }
+      const pgDel = e.target.closest('[data-mrid-live-pg-del]');
+      if (pgDel) {
+        const id = pgDel.getAttribute('data-mrid-live-pg-del');
+        if (livePageDelArm === id) deleteLivePage(id);
+        else { livePageDelArm = id; paintLivePageLib(); }
+        return;
+      }
+      const pgEdit = e.target.closest('[data-mrid-live-pg-edit]');
+      if (pgEdit) {
+        editLivePageFromLib(pgEdit.getAttribute('data-mrid-live-pg-edit'));
+        return;
+      }
+      const pgRow = e.target.closest('[data-mrid-live-page]');
+      if (pgRow) pickLivePageFromLib(pgRow.getAttribute('data-mrid-live-page'));
+    });
+    if (livePadFileEl) livePadFileEl.addEventListener('change', function () {
+      const f = livePadFileEl.files && livePadFileEl.files[0];
+      importLivePadPageFile(f);
+    });
+    document.addEventListener('click', function (e) {
+      if (!livePageMenuEl || livePageMenuEl.hidden) return;
+      if (e.target.closest('#maestro-mrid-live-morewrap')) return;
+      closeLivePageMenu();
+    });
+    if (livePgNameEl) livePgNameEl.addEventListener('input', function () {
+      if (livePgDraft) livePgDraft.name = livePgNameEl.value;
+    });
+    if (livePgCfgEl) livePgCfgEl.addEventListener('click', function (e) {
+      if (e.target.closest('#maestro-mrid-live-pg-cancel')) { closeLivePgCfg(); return; }
+      if (e.target.closest('#maestro-mrid-live-pg-apply')) { applyLivePgCfg(); return; }
+      if (e.target.closest('#maestro-mrid-live-pg-nd-minus')) { bumpLivePgNadai(-1); return; }
+      if (e.target.closest('#maestro-mrid-live-pg-nd-plus')) { bumpLivePgNadai(1); return; }
+      if (e.target.closest('#maestro-mrid-live-pg-kl-minus')) { bumpLivePgKalai(-1); return; }
+      if (e.target.closest('#maestro-mrid-live-pg-kl-plus')) { bumpLivePgKalai(1); return; }
+      const tabBtn = e.target.closest('[data-mrid-pg-tab]');
+      if (tabBtn && livePgDraft) {
+        const tab = tabBtn.getAttribute('data-mrid-pg-tab');
+        if (LIVE_PG_TABS[tab]) { livePgTab = tab; paintLivePgCfg(); }
+        return;
+      }
+      const talaBtn = e.target.closest('[data-mrid-pg-tala]');
+      if (talaBtn && livePgDraft) {
+        const tid = talaBtn.getAttribute('data-mrid-pg-tala');
+        if (TALA_IDS[tid]) {
+          livePgDraft.tala = tid;
+          if (!liveKalaiAllowed(tid)) livePgDraft.kalai = 1;
+          paintLivePgCfg();
+        }
+        return;
+      }
+      const jatiBtn = e.target.closest('[data-mrid-pg-jati]');
+      if (jatiBtn && livePgDraft) {
+        const n = parseInt(jatiBtn.getAttribute('data-mrid-pg-jati'), 10);
+        if (JATI_OK[n]) { livePgDraft.jati = n; paintLivePgCfg(); }
+      }
+    });
     if (liveCfgEl) liveCfgEl.addEventListener('click', function (e) {
       if (e.target.closest('#maestro-mrid-live-cfg-x') || e.target.closest('#maestro-mrid-live-cfg-cancel')) {
         closeLiveCfg();
