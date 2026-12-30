@@ -2518,6 +2518,23 @@
     cursor: pointer;
   }
   .maestro-mrid-tala-field select:disabled { opacity: 0.45; cursor: default; }
+  .maestro-mrid-tala { position: relative; }
+  .maestro-mrid-tala-pick {
+    font: inherit;
+    font-weight: 800;
+    color: #ffffff;
+    background: #312e81;
+    border: 0;
+    border-radius: 10px;
+    padding: 7px 8px;
+    cursor: pointer;
+    text-align: left;
+    line-height: 1.25;
+    width: 100%;
+  }
+  #maestro-mrid-tala-beats { color: #fde68a; font-size: 16px; }
+  #maestro-mrid-tala-setup .maestro-mrid-live-cfg-bot { justify-content: flex-end; }
+  #maestro-mrid-tala-setup .maestro-mrid-live-cfg-list { max-height: min(36vh, 280px); }
   .maestro-mrid-sound {
     display: flex;
     gap: 6px;
@@ -5849,41 +5866,7 @@
         <div class="maestro-mrid-tala-body">
           <div class="maestro-mrid-tala-left">
             <label class="maestro-mrid-tala-field">Tala
-              <select id="maestro-mrid-tala-sel" aria-label="Tala">
-                <optgroup label="Common">
-                  <option value="adi" selected>Adi</option>
-                  <option value="rupaka">Rupaka</option>
-                  <option value="misra_chapu">Misra Chapu</option>
-                  <option value="khanda_chapu">Khanda Chapu</option>
-                </optgroup>
-                <optgroup label="Sapta Talas">
-                  <option value="dhruva">Dhruva</option>
-                  <option value="matya">Matya</option>
-                  <option value="sapta_rupaka">Rupaka</option>
-                  <option value="jhampa">Jhampa</option>
-                  <option value="triputa">Triputa</option>
-                  <option value="ata">Ata</option>
-                  <option value="eka">Eka</option>
-                </optgroup>
-              </select>
-            </label>
-            <label class="maestro-mrid-tala-field">Jati
-              <select id="maestro-mrid-jati" aria-label="Jati" disabled>
-                <option value="3">Tisra 3</option>
-                <option value="4" selected>Chatusra 4</option>
-                <option value="5">Khanda 5</option>
-                <option value="7">Misra 7</option>
-                <option value="9">Sankeerna 9</option>
-              </select>
-            </label>
-            <label class="maestro-mrid-tala-field">Nadai
-              <select id="maestro-mrid-nadai" aria-label="Nadai">
-                <option value="3">3</option>
-                <option value="4" selected>4</option>
-                <option value="5">5</option>
-                <option value="7">7</option>
-                <option value="9">9</option>
-              </select>
+              <button type="button" class="maestro-mrid-tala-pick" id="maestro-mrid-tala-btn" aria-label="Tala" aria-haspopup="dialog" aria-expanded="false" aria-controls="maestro-mrid-tala-setup">Adi - Chatusra Nadai</button>
             </label>
             <div class="maestro-mrid-sound" id="maestro-mrid-sound" role="group" aria-label="Metronome sound">
               <button type="button" data-mrid-sound="digital" class="is-on">Digital</button>
@@ -5899,6 +5882,35 @@
             </div>
             <div class="maestro-mrid-tala-count" id="maestro-mrid-tala-beat">Beat 1 of 8</div>
             <div class="maestro-mrid-tala-dots" id="maestro-mrid-tala-dots" aria-hidden="true"></div>
+          </div>
+        </div>
+        <div class="maestro-mrid-live-cfg" id="maestro-mrid-tala-setup" hidden>
+          <div class="maestro-mrid-live-cfg-card">
+            <div class="maestro-mrid-live-cfg-top">
+              <div class="maestro-mrid-live-cfg-h">Tala Setup</div>
+            </div>
+            <div class="maestro-mrid-live-cfg-lab">Total Beats
+              <span id="maestro-mrid-tala-beats">8</span>
+              <span class="maestro-mrid-live-cfg-edu-read">Linked to Tala</span>
+            </div>
+            <div class="maestro-mrid-live-cfg-lab">Sub-beats
+              <div class="maestro-mrid-live-cfg-step">
+                <button type="button" id="maestro-mrid-tala-nd-minus">-</button>
+                <span id="maestro-mrid-tala-nd-val">4</span>
+                <button type="button" id="maestro-mrid-tala-nd-plus">+</button>
+              </div>
+            </div>
+            <div class="maestro-mrid-live-cfg-lab">Select a Tala</div>
+            <div class="maestro-mrid-live-cfg-tabs">
+              <button type="button" class="maestro-mrid-live-cfg-tab is-on" data-mrid-tala-tab="common">Common</button>
+              <button type="button" class="maestro-mrid-live-cfg-tab" data-mrid-tala-tab="chapu">Chapu</button>
+              <button type="button" class="maestro-mrid-live-cfg-tab" data-mrid-tala-tab="sapta">Sapta Talas</button>
+            </div>
+            <div class="maestro-mrid-live-cfg-list" id="maestro-mrid-tala-list"></div>
+            <div class="maestro-mrid-live-cfg-bot">
+              <button type="button" id="maestro-mrid-tala-cancel">Cancel</button>
+              <button type="button" id="maestro-mrid-tala-apply">Apply</button>
+            </div>
           </div>
         </div>
       </div>

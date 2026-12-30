@@ -28936,6 +28936,17 @@
     };
     const JATI_OK = { 3: 1, 4: 1, 5: 1, 7: 1, 9: 1 };
     const NADAI_OK = { 3: 1, 4: 1, 5: 1, 7: 1, 9: 1 };
+    const MRID_NADAI_STEPS = [3, 4, 5, 7, 9];
+    const MRID_TALA_TABS = {
+      common: ['adi', 'rupaka', 'misra_chapu', 'khanda_chapu'],
+      chapu: ['khanda_chapu', 'misra_chapu'],
+      sapta: ['dhruva', 'matya', 'sapta_rupaka', 'jhampa', 'triputa', 'ata', 'eka']
+    };
+    const MRID_TALA_NAMES = {
+      adi: 'Adi', rupaka: 'Rupaka', misra_chapu: 'Misra Chapu', khanda_chapu: 'Khanda Chapu',
+      dhruva: 'Dhruva', matya: 'Matya', sapta_rupaka: 'Rupaka', jhampa: 'Jhampa',
+      triputa: 'Triputa', ata: 'Ata', eka: 'Eka'
+    };
     const SOUND_OK = { digital: 1, claps: 1, mridangam: 1 };
     const LAGHU_FINGERS = ['little', 'ring', 'middle', 'index', 'little', 'ring', 'middle', 'index'];
     const FINGER_LABEL = { little: 'LITTLE', ring: 'RING', middle: 'MIDDLE', index: 'INDEX', thumb: 'THUMB' };
@@ -28970,8 +28981,17 @@
     const beatLabel = $('maestro-mrid-beat-label');
     const beatDots = $('maestro-mrid-dots');
     const talaSel = $('maestro-mrid-tala-sel');
-    const jatiEl = $('maestro-mrid-jati');
-    const nadaiEl = $('maestro-mrid-nadai');
+    const talaBtn = $('maestro-mrid-tala-btn');
+    const talaSetupEl = $('maestro-mrid-tala-setup');
+    const talaBeatsEl = $('maestro-mrid-tala-beats');
+    const talaNdVal = $('maestro-mrid-tala-nd-val');
+    const talaNdMinus = $('maestro-mrid-tala-nd-minus');
+    const talaNdPlus = $('maestro-mrid-tala-nd-plus');
+    const talaListEl = $('maestro-mrid-tala-list');
+    const talaCancel = $('maestro-mrid-tala-cancel');
+    const talaApply = $('maestro-mrid-tala-apply');
+    let talaSetupDraft = null;
+    let talaSetupTab = 'common';
     const soundHost = $('maestro-mrid-sound');
     const talaGo = $('maestro-mrid-tala-go');
     const circleEl = $('maestro-mrid-circle');
@@ -29139,12 +29159,7 @@
         talaGo.textContent = taalOn ? 'Stop' : 'Start';
         talaGo.classList.toggle('is-on', taalOn);
       }
-      if (talaSel) talaSel.value = talaId;
-      if (jatiEl) {
-        jatiEl.value = String(jati);
-        jatiEl.disabled = !SAPTA_ANGAS[talaId];
-      }
-      if (nadaiEl) nadaiEl.value = String(nadai);
+      syncTalaBtn();
       if (soundHost) {
         const btns = soundHost.querySelectorAll('[data-mrid-sound]');
         for (let i = 0; i < btns.length; i++) {
@@ -29248,6 +29263,125 @@
       talaCycle = buildTalaCycle();
       fillDotHost(beatDots);
       fillDotHost(talaDots);
+    }
+    function mridJatiName(n) {
+      if (n === 3) return 'Tisra';
+      if (n === 5) return 'Khanda';
+      if (n === 7) return 'Misra';
+      if (n === 9) return 'Sankeerna';
+      return 'Chatusra';
+    }
+    function mridTalaName(id) {
+      return MRID_TALA_NAMES[id] || id || '';
+    }
+    function mridTalaBtnLabel(tid, jv, nv) {
+      const nadaiName = mridJatiName(nv) + ' Nadai';
+      if (SAPTA_ANGAS[tid]) return mridJatiName(jv) + ' Jathi ' + mridTalaName(tid) + ' - ' + nadaiName;
+      return mridTalaName(tid) + ' - ' + nadaiName;
+    }
+    function syncTalaBtn() {
+      if (talaBtn) talaBtn.textContent = mridTalaBtnLabel(talaId, jati, nadai);
+    }
+    function talaSetupTabFor(id) {
+      if (SAPTA_ANGAS[id]) return 'sapta';
+      if (id === 'misra_chapu' || id === 'khanda_chapu') return 'chapu';
+      return 'common';
+    }
+    function paintTalaSetup() {
+      if (!talaSetupDraft) return;
+      const tid = talaSetupDraft.tala;
+      const jv = JATI_OK[talaSetupDraft.jati] ? talaSetupDraft.jati : 4;
+      const nv = NADAI_OK[talaSetupDraft.nadai] ? talaSetupDraft.nadai : 4;
+      talaSetupDraft.jati = jv;
+      talaSetupDraft.nadai = nv;
+      if (talaBeatsEl) talaBeatsEl.textContent = String(buildTalaCycleFor(tid, jv).length || 0);
+      if (talaNdVal) talaNdVal.textContent = String(nv);
+      let ni = MRID_NADAI_STEPS.indexOf(nv);
+      if (ni < 0) ni = MRID_NADAI_STEPS.indexOf(4);
+      if (talaNdMinus) talaNdMinus.disabled = ni <= 0;
+      if (talaNdPlus) talaNdPlus.disabled = ni < 0 || ni >= MRID_NADAI_STEPS.length - 1;
+      const tabs = talaSetupEl ? talaSetupEl.querySelectorAll('[data-mrid-tala-tab]') : [];
+      for (let i = 0; i < tabs.length; i++) {
+        tabs[i].classList.toggle('is-on', tabs[i].getAttribute('data-mrid-tala-tab') === talaSetupTab);
+      }
+      if (!talaListEl) return;
+      talaListEl.textContent = '';
+      if (talaSetupTab === 'sapta') {
+        const ids = MRID_TALA_TABS.sapta;
+        for (let t = 0; t < ids.length; t++) {
+          const sid = ids[t];
+          const head = document.createElement('div');
+          head.className = 'maestro-mrid-live-cfg-gh';
+          head.textContent = mridTalaName(sid);
+          talaListEl.appendChild(head);
+          for (let k = 0; k < MRID_NADAI_STEPS.length; k++) {
+            const sj = MRID_NADAI_STEPS[k];
+            const row = document.createElement('button');
+            row.type = 'button';
+            row.className = 'maestro-mrid-live-cfg-row' + (sid === tid && sj === jv ? ' is-on' : '');
+            row.setAttribute('data-mrid-setup-tala', sid);
+            row.setAttribute('data-mrid-setup-jati', String(sj));
+            const nm = document.createElement('b');
+            nm.textContent = mridJatiName(sj) + ' Jathi ' + mridTalaName(sid);
+            const bt = document.createElement('em');
+            bt.textContent = String(buildTalaCycleFor(sid, sj).length || 0) + ' B';
+            row.appendChild(nm);
+            row.appendChild(bt);
+            talaListEl.appendChild(row);
+          }
+        }
+        return;
+      }
+      const ids = MRID_TALA_TABS[talaSetupTab] || MRID_TALA_TABS.common;
+      for (let i = 0; i < ids.length; i++) {
+        const sid = ids[i];
+        const row = document.createElement('button');
+        row.type = 'button';
+        row.className = 'maestro-mrid-live-cfg-row' + (sid === tid ? ' is-on' : '');
+        row.setAttribute('data-mrid-setup-tala', sid);
+        const nm = document.createElement('b');
+        nm.textContent = mridTalaName(sid);
+        const bt = document.createElement('em');
+        bt.textContent = String(buildTalaCycleFor(sid, jv).length || 0) + ' B';
+        row.appendChild(nm);
+        row.appendChild(bt);
+        talaListEl.appendChild(row);
+      }
+    }
+    function openTalaSetup() {
+      talaSetupDraft = { tala: talaId, jati: jati, nadai: nadai };
+      talaSetupTab = talaSetupTabFor(talaId);
+      if (talaSetupEl) talaSetupEl.hidden = false;
+      if (talaBtn) talaBtn.setAttribute('aria-expanded', 'true');
+      paintTalaSetup();
+    }
+    function closeTalaSetup() {
+      talaSetupDraft = null;
+      if (talaSetupEl) talaSetupEl.hidden = true;
+      if (talaBtn) talaBtn.setAttribute('aria-expanded', 'false');
+    }
+    function applyTalaSetup() {
+      if (!talaSetupDraft) return;
+      const tid = talaSetupDraft.tala;
+      if (!TALA_IDS[tid]) return;
+      talaId = tid;
+      if (SAPTA_ANGAS[tid] && JATI_OK[talaSetupDraft.jati]) jati = talaSetupDraft.jati;
+      if (NADAI_OK[talaSetupDraft.nadai]) nadai = talaSetupDraft.nadai;
+      closeTalaSetup();
+      rebuildTalaUi();
+      saveMridPrefs();
+      syncStrip();
+      if (taalOn) startTaal();
+      else setBeatUi(1);
+    }
+    function bumpTalaSetupNadai(dir) {
+      if (!talaSetupDraft) return;
+      let i = MRID_NADAI_STEPS.indexOf(talaSetupDraft.nadai);
+      if (i < 0) i = MRID_NADAI_STEPS.indexOf(4);
+      i += dir;
+      if (i < 0 || i >= MRID_NADAI_STEPS.length) return;
+      talaSetupDraft.nadai = MRID_NADAI_STEPS[i];
+      paintTalaSetup();
     }
     function setBeatUi(beat) {
       const n = talaCycle.length || 1;
@@ -34826,30 +34960,31 @@
     if (talaGo) talaGo.addEventListener('click', function () {
       toggleTaal();
     });
-    if (talaSel) talaSel.addEventListener('change', function () {
-      const v = talaSel.value;
+    if (talaBtn) talaBtn.addEventListener('click', function () {
+      if (talaSetupEl && !talaSetupEl.hidden) closeTalaSetup();
+      else openTalaSetup();
+    });
+    if (talaCancel) talaCancel.addEventListener('click', function () { closeTalaSetup(); });
+    if (talaApply) talaApply.addEventListener('click', function () { applyTalaSetup(); });
+    if (talaNdMinus) talaNdMinus.addEventListener('click', function () { bumpTalaSetupNadai(-1); });
+    if (talaNdPlus) talaNdPlus.addEventListener('click', function () { bumpTalaSetupNadai(1); });
+    if (talaSetupEl) talaSetupEl.addEventListener('click', function (e) {
+      const tabBtn = e.target.closest('[data-mrid-tala-tab]');
+      if (tabBtn && talaSetupEl.contains(tabBtn)) {
+        const tab = tabBtn.getAttribute('data-mrid-tala-tab');
+        if (MRID_TALA_TABS[tab]) { talaSetupTab = tab; paintTalaSetup(); }
+        return;
+      }
+      const row = e.target.closest('[data-mrid-setup-tala]');
+      if (!row || !talaSetupDraft || !talaListEl.contains(row)) return;
+      const v = row.getAttribute('data-mrid-setup-tala');
       if (!TALA_IDS[v]) return;
-      talaId = v;
-      rebuildTalaUi();
-      saveMridPrefs();
-      syncStrip();
-      if (taalOn) startTaal();
-      else setBeatUi(1);
-    });
-    if (jatiEl) jatiEl.addEventListener('change', function () {
-      const n = parseInt(jatiEl.value, 10);
-      if (!JATI_OK[n]) return;
-      jati = n;
-      rebuildTalaUi();
-      saveMridPrefs();
-      if (taalOn) startTaal();
-      else setBeatUi(1);
-    });
-    if (nadaiEl) nadaiEl.addEventListener('change', function () {
-      const n = parseInt(nadaiEl.value, 10);
-      if (!NADAI_OK[n]) return;
-      nadai = n;
-      saveMridPrefs();
+      talaSetupDraft.tala = v;
+      if (row.hasAttribute('data-mrid-setup-jati')) {
+        const n = parseInt(row.getAttribute('data-mrid-setup-jati'), 10);
+        if (JATI_OK[n]) talaSetupDraft.jati = n;
+      }
+      paintTalaSetup();
     });
     if (soundHost) soundHost.addEventListener('click', function (e) {
       const btn = e.target.closest('[data-mrid-sound]');
