@@ -2677,7 +2677,7 @@
     position: relative;
   }
   .maestro-mrid-pat-setup {
-    margin-left: 0;
+    margin-left: auto;
     display: flex;
     align-items: center;
     gap: 8px;
@@ -2730,19 +2730,21 @@
     border-radius: 8px;
     padding: 4px 6px;
   }
-  .maestro-mrid-pat-ctrl .maestro-mrid-pat-combine {
+  .maestro-mrid-pkeys .maestro-mrid-pat-combine {
     border: 0;
-    border-radius: 8px;
-    background: #4338ca;
+    border-radius: 16px;
+    background: #dc2626;
     color: #ffffff;
     font-weight: 800;
-    font-size: 11px;
-    padding: 4px 8px;
+    font-size: 13px;
+    padding: 4px;
     cursor: pointer;
-    width: auto;
-    margin-left: auto;
+    width: 100%;
+    height: 100%;
+    min-width: 0;
+    min-height: 28px;
   }
-  .maestro-mrid-pat-ctrl .maestro-mrid-pat-combine.is-on { background: #16a34a; }
+  .maestro-mrid-pkeys .maestro-mrid-pat-combine.is-on { background: #16a34a; }
   .maestro-mrid-pat-tools { display: flex; flex-wrap: wrap; gap: 4px; flex: 0 0 auto; justify-content: space-between; }
   .maestro-mrid-pat-tools-l, .maestro-mrid-pat-tools-r { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
   .maestro-mrid-pat-tools button {
@@ -5915,9 +5917,6 @@
         </div>
       </div>
       <div class="maestro-mrid-pat" id="maestro-mrid-pat" hidden>
-        <div class="maestro-mrid-padbar">
-          <div class="maestro-mrid-title">Pattern Editor</div>
-        </div>
         <div class="maestro-mrid-pat-body">
           <div class="maestro-mrid-pat-left">
             <div class="maestro-mrid-pat-ctrl">
@@ -5929,7 +5928,6 @@
               <button type="button" data-mrid-pat-nadai="7">7</button>
               <button type="button" data-mrid-pat-nadai="8">8</button>
               <button type="button" data-mrid-pat-nadai="9">9</button>
-              <button type="button" class="maestro-mrid-pat-combine" id="maestro-mrid-combine" aria-pressed="false">Combine: Off</button>
               <button type="button" class="maestro-mrid-pat-setup" id="maestro-mrid-pat-setup" aria-expanded="false">
                 <span class="maestro-mrid-pat-setup-copy">
                   <span id="maestro-mrid-pat-setup-rc">4 Rows &#183; 8 Cols</span>
@@ -5966,7 +5964,9 @@
               <button type="button" data-mrid-pat-ktab="gumki">gumki+</button>
               <button type="button" data-mrid-pat-ktab="tha">tha+</button>
             </div>
-            <div class="maestro-mrid-pkeys" id="maestro-mrid-pkeys"></div>
+            <div class="maestro-mrid-pkeys" id="maestro-mrid-pkeys">
+              <button type="button" class="maestro-mrid-pad maestro-mrid-pat-combine" id="maestro-mrid-combine" aria-pressed="false">Combine: Off</button>
+            </div>
             <button type="button" class="maestro-mrid-phrase-open" id="maestro-mrid-phrase-lib">Library</button>
           </div>
           <div class="maestro-mrid-pat-right">

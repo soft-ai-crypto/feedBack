@@ -30468,6 +30468,7 @@
           const id = PAT_SINGLE_IDS[i];
           addPatKeyBtn(id, patLabel(id), '');
         }
+        if (combineEl) pkeys.appendChild(combineEl);
         return;
       }
       const base = patKeyTab;
@@ -30475,6 +30476,7 @@
         const pid = PAT_PARTNER_LIST[i];
         addPatKeyBtn(base, padLabel(base) + ' + ' + padLabel(pid), base + ',' + pid);
       }
+      if (combineEl) pkeys.appendChild(combineEl);
     }
     function buildPatKeys() {
       paintPatKeys();
@@ -34622,6 +34624,7 @@
         }
         return;
       }
+      if (e.target.closest('#maestro-mrid-combine')) return;
       const ppair = e.target.closest('[data-mrid-pkey-pair]');
       if (ppair) {
         const parts = (ppair.getAttribute('data-mrid-pkey-pair') || '').split(',');
