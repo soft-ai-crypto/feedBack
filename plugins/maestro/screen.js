@@ -29757,7 +29757,7 @@
       stopSeqPlay();
       stopKorvaiPlay();
       seqPickReturn = false;
-      korInsertReturn = false;
+      setKorInsertReturn(false);
       patEditReturn = false;
       seqReplaceTarget = false;
       setMridTopBack(false);
@@ -32381,11 +32381,6 @@
         btn.textContent = choices[i].t;
         seqPickList.appendChild(btn);
       }
-      const cancel = document.createElement('button');
-      cancel.type = 'button';
-      cancel.dataset.mridSeqSlotcancel = '1';
-      cancel.textContent = 'Cancel';
-      seqPickList.appendChild(cancel);
     }
     function openSeqPick(mode) {
       seqPickMode = mode;
@@ -32744,6 +32739,52 @@
     let korTalaId = 'adi';
     let korJati = 4;
     let korNadai = 4;
+    let korMeterLocked = false;
+    let korOwnTalaId = 'adi';
+    let korOwnJati = 4;
+    let korOwnNadai = 4;
+    let korGenTalaId = '';
+    let korGenJati = 0;
+    let korGenNadai = 0;
+    function setKorTalaId(v) {
+      if (korMeterLocked) return;
+      korTalaId = v;
+    }
+    function setKorJati(n) {
+      if (korMeterLocked) return;
+      korJati = n;
+    }
+    function setKorNadai(n) {
+      if (korMeterLocked) return;
+      korNadai = n;
+    }
+    function korMeterDiffersFromGen() {
+      if (!korGenTalaId) return false;
+      return korTalaId !== korGenTalaId || korJati !== korGenJati || korNadai !== korGenNadai;
+    }
+    function syncKorSeqMeterLock() {
+      if (korInsertReturn) {
+        if (!korMeterLocked) {
+          korOwnTalaId = korTalaId;
+          korOwnJati = korJati;
+          korOwnNadai = korNadai;
+          korMeterLocked = true;
+        }
+        korTalaId = seqTalaId;
+        korJati = seqJati;
+        korNadai = seqNadai;
+      } else if (korMeterLocked) {
+        korMeterLocked = false;
+        korTalaId = korOwnTalaId;
+        korJati = korOwnJati;
+        korNadai = korOwnNadai;
+      }
+      if (korMeterDiffersFromGen()) invalidateKorResults();
+    }
+    function setKorInsertReturn(on) {
+      korInsertReturn = !!on;
+      syncKorSeqMeterLock();
+    }
     let korCycles = 1;
     let korEduppu = 0;
     let korType = 'standard';
@@ -32898,12 +32939,36 @@
       }
     }
     function syncKorChrome() {
-      if (korTalaEl) korTalaEl.value = korTalaId;
+      const meterEdit = $('maestro-mrid-kor-meter-edit');
+      const meterLock = $('maestro-mrid-kor-lock');
+      const lockName = $('maestro-mrid-kor-lock-name');
+      const lockSb = $('maestro-mrid-kor-lock-sb');
+      if (meterEdit) meterEdit.hidden = !!korInsertReturn;
+      if (meterLock) meterLock.hidden = !korInsertReturn;
+      if (korInsertReturn) {
+        if (lockName) {
+          lockName.textContent = SAPTA_ANGAS[korTalaId]
+            ? (mridJatiName(korJati) + ' Jathi ' + mridTalaName(korTalaId))
+            : mridTalaName(korTalaId);
+        }
+        if (lockSb) {
+          const beats = korTalaCycle.length || buildTalaCycleFor(korTalaId, korJati).length || 1;
+          const nd = korNadai || 4;
+          lockSb.textContent = beats + ' B x ' + nd + ' = ' + (beats * nd) + ' Sb';
+        }
+      }
+      if (korTalaEl) {
+        korTalaEl.value = korTalaId;
+        korTalaEl.disabled = !!korInsertReturn;
+      }
       if (korJatiEl) {
         korJatiEl.value = String(korJati);
-        korJatiEl.disabled = !SAPTA_ANGAS[korTalaId];
+        korJatiEl.disabled = !!korInsertReturn || !SAPTA_ANGAS[korTalaId];
       }
-      if (korNadaiEl) korNadaiEl.value = String(korNadai);
+      if (korNadaiEl) {
+        korNadaiEl.value = String(korNadai);
+        korNadaiEl.disabled = !!korInsertReturn;
+      }
       if (korCycEl) korCycEl.value = String(korCycles);
       if (korEdEl) korEdEl.value = String(korEduppu);
       if (korTypeEl) korTypeEl.value = korType;
@@ -33416,9 +33481,9 @@
       });
     }
     function applyKorSettings(rec) {
-      korTalaId = rec.tala && TALA_IDS[rec.tala] ? rec.tala : 'adi';
-      korJati = JATI_OK[rec.jati] ? rec.jati : 4;
-      korNadai = NADAI_OK[rec.nadai] ? rec.nadai : 4;
+      setKorTalaId(rec.tala && TALA_IDS[rec.tala] ? rec.tala : 'adi');
+      setKorJati(JATI_OK[rec.jati] ? rec.jati : 4);
+      setKorNadai(NADAI_OK[rec.nadai] ? rec.nadai : 4);
       korCycles = (rec.cycles >= 1 && rec.cycles <= 8) ? rec.cycles : 1;
       korType = korKindOf(rec.kind);
       korThomOn = rec.thom !== false;
@@ -33534,6 +33599,9 @@
     }
     function generateKorvai() {
       stopKorvaiPlay();
+      korGenTalaId = korTalaId;
+      korGenJati = korJati;
+      korGenNadai = korNadai;
       korSaved = null;
       korDelArm = '';
       korPick = {};
@@ -34056,10 +34124,10 @@
       let rec = null;
       for (let i = 0; i < list.length; i++) if (list[i].id === id) rec = list[i];
       if (!rec) return;
+      setKorInsertReturn(false);
       applyKorSettings(rec);
       korSaved = rec;
       korCombos = [];
-      korInsertReturn = false;
       showKorvai();
       paintKorList('');
     }
@@ -34071,6 +34139,7 @@
       stopSeqPlay();
       stopTaal();
       stopKorvaiPlay();
+      syncKorSeqMeterLock();
       setMridTopBack(true);
       home.hidden = true;
       pads.hidden = true;
@@ -34185,7 +34254,7 @@
           seqSel = seqSel + blocks.length - 1;
           if (seqAddAt != null) seqAddAt = seqSel + 1;
           seqReplaceTarget = false;
-          korInsertReturn = false;
+          setKorInsertReturn(false);
           stopKorvaiPlay();
           showSeq();
           return;
@@ -34270,7 +34339,7 @@
       if (seqReplaceTarget && seqBlocks[seqSel]) {
         seqBlocks[seqSel].patternId = id;
         seqReplaceTarget = false;
-        korInsertReturn = false;
+        setKorInsertReturn(false);
         stopKorvaiPlay();
         showSeq();
         return;
@@ -34298,25 +34367,28 @@
     }
     function bindKorSettings() {
       if (korTalaEl) korTalaEl.addEventListener('change', function () {
+        if (korMeterLocked) return;
         const v = korTalaEl.value;
         if (!TALA_IDS[v]) return;
-        korTalaId = v;
+        setKorTalaId(v);
         rebuildKorTala();
         syncKorChrome();
         invalidateKorResults();
       });
       if (korJatiEl) korJatiEl.addEventListener('change', function () {
+        if (korMeterLocked) return;
         const n = parseInt(korJatiEl.value, 10);
         if (!JATI_OK[n]) return;
-        korJati = n;
+        setKorJati(n);
         rebuildKorTala();
         syncKorChrome();
         invalidateKorResults();
       });
       if (korNadaiEl) korNadaiEl.addEventListener('change', function () {
+        if (korMeterLocked) return;
         const n = parseInt(korNadaiEl.value, 10);
         if (!NADAI_OK[n]) return;
-        korNadai = n;
+        setKorNadai(n);
         rebuildKorTala();
         syncKorChrome();
         invalidateKorResults();
@@ -34441,7 +34513,7 @@
       if (tool && tool.getAttribute('data-mrid-tool') === 'tala') { showTala(); return; }
       if (tool && tool.getAttribute('data-mrid-tool') === 'pat') { seqReplaceTarget = false; patEditReturn = false; showPat(); return; }
       if (tool && tool.getAttribute('data-mrid-tool') === 'seq') { showSeq(); return; }
-      if (tool && tool.getAttribute('data-mrid-tool') === 'korvai') { seqReplaceTarget = false; korInsertReturn = false; showKorvai(); return; }
+      if (tool && tool.getAttribute('data-mrid-tool') === 'korvai') { seqReplaceTarget = false; setKorInsertReturn(false); showKorvai(); return; }
       if (e.target.closest('#maestro-mrid-topback')) {
         if (!phraseScr.hidden) {
           stopPhrasePlay();
@@ -34451,7 +34523,7 @@
         else if (!korScr.hidden && korInsertReturn) {
           stopKorvaiPlay();
           seqReplaceTarget = false;
-          korInsertReturn = false;
+          setKorInsertReturn(false);
           showSeq();
         }
         else if (!patScr.hidden && patEditReturn) {
@@ -34580,7 +34652,7 @@
         } else if (c === 'kor') {
           hideSeqPick();
           seqReplaceTarget = false;
-          korInsertReturn = true;
+          setKorInsertReturn(true);
           showKorvai();
         } else if (c === 'seq') {
           openSeqPick('seq');
@@ -34599,7 +34671,7 @@
         } else if (c === 'kor') {
           hideSeqPick();
           seqReplaceTarget = true;
-          korInsertReturn = true;
+          setKorInsertReturn(true);
           showKorvai();
         } else if (c === 'seq') {
           openSeqPick('seqrep');
@@ -34671,7 +34743,7 @@
     if ($('maestro-mrid-seq-save')) $('maestro-mrid-seq-save').addEventListener('click', function () { saveSeq(); });
     if ($('maestro-mrid-seq-new')) $('maestro-mrid-seq-new').addEventListener('click', function () { newSeq(); });
     if ($('maestro-mrid-seq-addpat')) $('maestro-mrid-seq-addpat').addEventListener('click', function () { seqAddAt = null; hideSeqPick(); seqReplaceTarget = false; seqPickReturn = true; showPhraseLib(); });
-    if ($('maestro-mrid-seq-addkor')) $('maestro-mrid-seq-addkor').addEventListener('click', function () { seqAddAt = null; hideSeqPick(); seqReplaceTarget = false; korInsertReturn = true; showKorvai(); });
+    if ($('maestro-mrid-seq-addkor')) $('maestro-mrid-seq-addkor').addEventListener('click', function () { seqAddAt = null; hideSeqPick(); seqReplaceTarget = false; setKorInsertReturn(true); showKorvai(); });
     if ($('maestro-mrid-seq-addseq')) $('maestro-mrid-seq-addseq').addEventListener('click', function () { seqAddAt = null; openSeqPick('seq'); });
     if ($('maestro-mrid-seq-play')) $('maestro-mrid-seq-play').addEventListener('click', function () { startSeqPlay(false); });
     if ($('maestro-mrid-seq-play-sel')) $('maestro-mrid-seq-play-sel').addEventListener('click', function () { startSeqPlay(true); });

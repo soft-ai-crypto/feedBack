@@ -3764,6 +3764,24 @@
   }
   .maestro-mrid-kor-row button.is-on { box-shadow: 0 0 0 2px #ffffff; filter: brightness(1.12); }
   .maestro-mrid-kor-row[hidden] { display: none; }
+  #maestro-mrid-kor-meter-edit { display: contents; }
+  #maestro-mrid-kor-meter-edit[hidden] { display: none; }
+  .maestro-mrid-kor-lock {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex: 1 1 100%;
+    min-width: 0;
+    background: #312e81;
+    color: #ffffff;
+    font-weight: 800;
+    font-size: 12px;
+    padding: 5px 8px;
+    border-radius: 8px;
+  }
+  .maestro-mrid-kor-lock[hidden] { display: none; }
+  .maestro-mrid-kor-lock-sb { color: #fde68a; white-space: nowrap; }
   .maestro-mrid-kor-go { background: #059669 !important; }
   .maestro-mrid-kor-stop { background: #e11d48 !important; }
   .maestro-mrid-kor-math {
@@ -6101,7 +6119,6 @@
           <div class="maestro-mrid-seq-time" id="maestro-mrid-seq-time"></div>
         </div>
         <div class="maestro-mrid-seq-tile-sel" id="maestro-mrid-seq-sel">
-          <div class="maestro-mrid-seq-tile-h">Selected block</div>
           <div class="maestro-mrid-seq-selhint" id="maestro-mrid-seq-selhint">Select a block in the timeline.</div>
           <div class="maestro-mrid-seq-selbody" id="maestro-mrid-seq-selbody" hidden>
             <div class="maestro-mrid-seq-sellab">
@@ -6160,6 +6177,7 @@
           <div class="maestro-mrid-title">Korvai Generator</div>
         </div>
         <div class="maestro-mrid-kor-row">
+          <span id="maestro-mrid-kor-meter-edit">
           <label>Tala
             <select id="maestro-mrid-kor-tala" aria-label="Korvai tala">
               <optgroup label="Common">
@@ -6197,6 +6215,11 @@
               <option value="9">9</option>
             </select>
           </label>
+          </span>
+          <div class="maestro-mrid-kor-lock" id="maestro-mrid-kor-lock" hidden>
+            <span id="maestro-mrid-kor-lock-name"></span>
+            <span class="maestro-mrid-kor-lock-sb" id="maestro-mrid-kor-lock-sb"></span>
+          </div>
           <label>Cycles
             <select id="maestro-mrid-kor-cyc" aria-label="Korvai cycles">
               <option value="1" selected>1</option>
