@@ -10060,6 +10060,11 @@
     if (n === 3 || n === 4 || n === 5 || n === 6 || n === 7 || n === 9) return n;
     return seqNadai || 4;
   }
+  function mridSeqTimingNadai(nadai) {
+    const n = parseInt(nadai, 10);
+    if (n === 6) return { n: 16, d: 3 };
+    return { n: (n > 0 ? n : 4), d: 1 };
+  }
   function mridSeqPairedVoice(id, rr) {
     if (!id || id === '-') return null;
     const src = DRUMKIT_BANKS.mridangam && DRUMKIT_BANKS.mridangam.src;
@@ -10085,7 +10090,8 @@
       const nd = mridSeqBlockNadai(b, seqNadai);
       const sp = mridSeqClampSpd(b.speed);
       const rep = mridSeqClampRep(b.repeat);
-      const cellDur = 1 / (nd * sp);
+      const tf = mridSeqTimingNadai(nd);
+      const cellDur = tf.d / (tf.n * sp);
       const recCells = pats[b.patternId];
       if (!recCells) {
         for (let r = 0; r < rep; r++) { cells.push({ start: t, hits: [] }); t += cellDur; }
@@ -31221,6 +31227,9 @@
         };
         if (!fit.ok) { job.unfit = fit.reason; return job; }
         job.speed = clampLiveSpd(fit.speed);
+        const padNd = liveNadai || 4;
+        const tf = mridSeqTimingNadai(padNd);
+        job.speed = job.speed * tf.n / (tf.d * padNd);
         job.cells = liveSeqCells(rec);
         if (!job.cells.length) job.unfit = 'The sequence is empty.';
         return job;
@@ -31866,6 +31875,10 @@
     const seqPickH = $('maestro-mrid-seq-pick-h');
     const seqPickList = $('maestro-mrid-seq-pick-list');
     const seqLoopEl = $('maestro-mrid-seq-loop');
+    const seqSrepEl = $('maestro-mrid-seq-srep');
+    const seqSrepMinus = $('maestro-mrid-seq-srep-minus');
+    const seqSrepPlus = $('maestro-mrid-seq-srep-plus');
+    const seqSrepWrap = $('maestro-mrid-seq-srepwrap');
     const seqClickEl = $('maestro-mrid-seq-click');
     const seqBeatsEl = $('maestro-mrid-seq-beats');
     const seqSubsEl = $('maestro-mrid-seq-subs');
@@ -31892,6 +31905,7 @@
     let seqBlocks = [];
     let seqSel = 0;
     let seqLoop = false;
+    let seqRepeat = 1;
     let seqClickOn = false;
     let seqOn = false;
     let seqStripOn = false;
@@ -31909,6 +31923,12 @@
     let nextSeqClickBeat = 0;
     let nextSeqClickSub = 0;
     let seqRunLoop = false;
+    let seqPassLeft = 1;
+    function clampSeqPlayRep(v) {
+      const n = parseInt(v, 10);
+      if (!Number.isFinite(n)) return 1;
+      return Math.max(1, Math.min(99, n));
+    }
     function igcd(a, b) {
       a = Math.abs(a | 0); b = Math.abs(b | 0);
       while (b) { const t = a % b; a = b; b = t; }
@@ -32149,8 +32169,9 @@
       const strokes = rec && Array.isArray(rec.cells) ? rec.cells.length : 0;
       const sp = seqSpdFrac(clampSeqSpd(b.speed));
       const nd = seqBlockNadai(b);
+      const tf = mridSeqTimingNadai(nd);
       const rep = clampSeqRep(b.repeat);
-      return frac(strokes * rep * sp.d, nd * sp.n);
+      return frac(strokes * rep * sp.d * tf.d, tf.n * sp.n);
     }
     function seqTotals() {
       let beats = frac(0, 1);
@@ -32161,7 +32182,8 @@
       const cycLen = seqTalaCycle.length || 1;
       const subs = fmul(beats, frac(seqNadai || 4, 1));
       const cyc = frac(beats.n, beats.d * cycLen);
-      const samam = beats.n > 0 && (beats.n % (beats.d * cycLen) === 0);
+      const unit = beats.d * cycLen;
+      const samam = beats.n > 0 && unit > 0 && Math.abs(beats.n / unit - Math.round(beats.n / unit)) < 1e-9;
       return { beats: beats, subs: subs, cyc: cyc, samam: samam };
     }
     function paintSeqLen() {
@@ -32206,7 +32228,8 @@
     }
     function seqRateFracTxt(nadai, spd) {
       const sp = seqSpdFrac(spd);
-      const f = frac((nadai || 4) * sp.n, 4 * sp.d);
+      const tf = mridSeqTimingNadai(nadai || 4);
+      const f = frac(tf.n * sp.n, 4 * tf.d * sp.d);
       if (!f || !f.n) return '0';
       if (f.d === 1) return String(f.n);
       return f.n + '/' + f.d;
@@ -32226,16 +32249,21 @@
         for (let i = 0; i < spds.length; i++) {
           const o = document.createElement('option');
           o.value = storeNadai + ':' + spds[i];
-          o.textContent = seqRateOptLabel(dispNadai, spds[i], native);
+          if (dispNadai === 6) {
+            const sixTxt = seqSpdName(spds[i]) + ' ' + seqRateFracTxt(6, spds[i]) + 'x';
+            o.textContent = native ? ('Native: ' + sixTxt) : sixTxt;
+          } else {
+            o.textContent = seqRateOptLabel(dispNadai, spds[i], native);
+          }
           g.appendChild(o);
         }
         seqBSpdEl.appendChild(g);
       }
-      addGroup('Native: ' + seqNadaiName(main), 0, main, true);
+      addGroup('Native: ' + (main === 6 ? 'Chaturasra Tisra' : seqNadaiName(main)), 0, main, true);
       const others = [3, 4, 5, 6, 7, 9];
       for (let i = 0; i < others.length; i++) {
         if (others[i] === main) continue;
-        addGroup(seqNadaiName(others[i]), others[i], others[i], false);
+        addGroup(others[i] === 6 ? 'Chaturasra Tisra' : seqNadaiName(others[i]), others[i], others[i], false);
       }
     }
     function syncSeqChrome() {
@@ -32243,7 +32271,13 @@
       if (seqLoopEl) {
         seqLoopEl.classList.toggle('is-on', seqLoop);
         seqLoopEl.setAttribute('aria-pressed', seqLoop ? 'true' : 'false');
+        seqLoopEl.checked = seqLoop;
       }
+      seqRepeat = clampSeqPlayRep(seqRepeat);
+      if (seqSrepEl) seqSrepEl.textContent = String(seqRepeat);
+      if (seqSrepMinus) seqSrepMinus.disabled = seqLoop;
+      if (seqSrepPlus) seqSrepPlus.disabled = seqLoop;
+      if (seqSrepWrap) seqSrepWrap.setAttribute('aria-disabled', seqLoop ? 'true' : 'false');
       if (seqClickEl) {
         seqClickEl.classList.toggle('is-on', seqClickOn);
         seqClickEl.setAttribute('aria-pressed', seqClickOn ? 'true' : 'false');
@@ -32286,7 +32320,8 @@
       if (seqInfoEl) {
         const strokes = rec && Array.isArray(rec.cells) ? rec.cells.length : 0;
         const masterSubs = fmul(blockBeats(b), frac(seqNadai || 4, 1));
-        const rate = (seqBlockNadai(b) / 4) * clampSeqSpd(b.speed);
+        const tf = mridSeqTimingNadai(seqBlockNadai(b));
+        const rate = (tf.n / tf.d / 4) * clampSeqSpd(b.speed);
         seqInfoEl.textContent = strokes + ' strokes - ' + ftxt(masterSubs) + ' master sub-beats @ ' + rate.toFixed(2) + 'x';
       }
       const kon = rec && rec.konnakol ? String(rec.konnakol) : '';
@@ -32475,6 +32510,7 @@
       seqKalai = 1;
       seqBlocks = [];
       seqSel = 0;
+      seqRepeat = 1;
       if (seqNameEl) seqNameEl.value = '';
       rebuildSeqTala();
       paintSeqTimeline();
@@ -32771,6 +32807,9 @@
         if (seqQi >= seqQueue.length) {
           if (seqRunLoop && seqQueue.length) {
             seqQi = 0;
+          } else if (!seqRunLoop && seqPassLeft > 1 && seqQueue.length) {
+            seqPassLeft -= 1;
+            seqQi = 0;
           } else {
             const endWhen = nextSeqWhen;
             const id = setTimeout(function () { stopSeqPlay(); }, Math.max(0, (endWhen - ctx.currentTime) * 1000 + 20));
@@ -32779,7 +32818,8 @@
           }
         }
         const ev = seqQueue[seqQi];
-        const step = (60 / bpm) / (ev.nadai * ev.speed);
+        const tf = mridSeqTimingNadai(ev.nadai);
+        const step = (60 / bpm) * tf.d / (tf.n * ev.speed);
         scheduleSeqCell(ctx, nextSeqWhen, ev);
         seqQi++;
         nextSeqWhen += step;
@@ -32807,6 +32847,7 @@
       clearSeqUiTimers();
       seqOn = true;
       seqRunLoop = seqLoop;
+      seqPassLeft = seqLoop ? 1 : clampSeqPlayRep(seqRepeat);
       seqQi = 0;
       seqPlayIdx = -1;
       nextSeqWhen = ctx.currentTime + 0.04;
@@ -32845,6 +32886,7 @@
       clearSeqUiTimers();
       seqOn = true;
       seqRunLoop = false;
+      seqPassLeft = 1;
       seqQi = 0;
       nextSeqWhen = ctx.currentTime + 0.04;
       nextSeqClickWhen = nextSeqWhen;
@@ -34908,6 +34950,16 @@
     if ($('maestro-mrid-seq-play-sel')) $('maestro-mrid-seq-play-sel').addEventListener('click', function () { startSeqPlay(true); });
     if ($('maestro-mrid-seq-stop')) $('maestro-mrid-seq-stop').addEventListener('click', function () { stopSeqPlay(); });
     if (seqLoopEl) seqLoopEl.addEventListener('click', function () { seqLoop = !seqLoop; syncSeqChrome(); });
+    if (seqSrepMinus) seqSrepMinus.addEventListener('click', function () {
+      if (seqLoop) return;
+      seqRepeat = clampSeqPlayRep(seqRepeat - 1);
+      syncSeqChrome();
+    });
+    if (seqSrepPlus) seqSrepPlus.addEventListener('click', function () {
+      if (seqLoop) return;
+      seqRepeat = clampSeqPlayRep(seqRepeat + 1);
+      syncSeqChrome();
+    });
     if (seqClickEl) seqClickEl.addEventListener('click', function () {
       seqClickOn = !seqClickOn;
       syncSeqChrome();

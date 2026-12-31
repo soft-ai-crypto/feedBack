@@ -3489,6 +3489,14 @@
   .maestro-mrid-seq-row button.is-on { box-shadow: 0 0 0 2px #ffffff; filter: brightness(1.12); }
   .maestro-mrid-seq-play { background: #059669 !important; }
   .maestro-mrid-seq-stop { background: #e11d48 !important; }
+  .maestro-mrid-seq-playbar { flex: 0 0 auto; margin-top: 8px; }
+  .maestro-mrid-seq-playbar .maestro-mrid-seq-play,
+  .maestro-mrid-seq-playbar .maestro-mrid-seq-stop {
+    font-size: 14px;
+    padding: 12px 18px;
+  }
+  .maestro-mrid-seq-playbar .maestro-mrid-seq-play { flex: 1 1 auto; }
+  .maestro-mrid-seq-srepwrap[aria-disabled="true"] { opacity: 0.4; pointer-events: none; }
   .maestro-mrid-seq-banner {
     flex: 0 0 auto;
     display: flex;
@@ -6078,11 +6086,6 @@
           <button type="button" id="maestro-mrid-seq-addpat">+ Pattern</button>
           <button type="button" id="maestro-mrid-seq-addkor">+ Korvai</button>
           <button type="button" id="maestro-mrid-seq-addseq">+ Sequence</button>
-          <button type="button" class="maestro-mrid-seq-play" id="maestro-mrid-seq-play">Play from start</button>
-          <button type="button" class="maestro-mrid-seq-play" id="maestro-mrid-seq-play-sel">Play from selected</button>
-          <button type="button" class="maestro-mrid-seq-stop" id="maestro-mrid-seq-stop">Stop</button>
-          <button type="button" id="maestro-mrid-seq-loop" aria-pressed="false">Loop</button>
-          <button type="button" id="maestro-mrid-seq-click" aria-pressed="false">Tala click</button>
         </div>
         <div class="maestro-mrid-seq-banner" id="maestro-mrid-seq-banner">
           <span>Total length</span>
@@ -6182,6 +6185,22 @@
               <button type="button" id="maestro-mrid-seq-tala-cancel">Cancel</button>
               <button type="button" id="maestro-mrid-seq-tala-apply">Apply</button>
             </div>
+          </div>
+        </div>
+        <div class="maestro-mrid-seq-playbar">
+          <div class="maestro-mrid-seq-row">
+            <label><input type="checkbox" id="maestro-mrid-seq-loop"> Loop</label>
+            <span id="maestro-mrid-seq-srepwrap">or Repeat:
+              <button type="button" id="maestro-mrid-seq-srep-minus" title="Decrease repeat">-</button>
+              <span id="maestro-mrid-seq-srep">1</span>
+              <button type="button" id="maestro-mrid-seq-srep-plus" title="Increase repeat">+</button>
+            </span>
+            <button type="button" id="maestro-mrid-seq-click" aria-pressed="false">Tala click</button>
+          </div>
+          <div class="maestro-mrid-seq-row">
+            <button type="button" class="maestro-mrid-seq-play" id="maestro-mrid-seq-play">PLAY (START)</button>
+            <button type="button" class="maestro-mrid-seq-play" id="maestro-mrid-seq-play-sel">PLAY (from Selected)</button>
+            <button type="button" class="maestro-mrid-seq-stop" id="maestro-mrid-seq-stop">Stop</button>
           </div>
         </div>
       </div>
