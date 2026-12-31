@@ -2532,9 +2532,11 @@
     line-height: 1.25;
     width: 100%;
   }
-  #maestro-mrid-tala-beats { color: #fde68a; font-size: 16px; }
+  #maestro-mrid-tala-beats, #maestro-mrid-seq-tala-beats { color: #fde68a; font-size: 16px; }
   #maestro-mrid-tala-setup .maestro-mrid-live-cfg-bot { justify-content: flex-end; }
   #maestro-mrid-tala-setup .maestro-mrid-live-cfg-list { max-height: min(36vh, 280px); }
+  #maestro-mrid-seq-tala-setup .maestro-mrid-live-cfg-bot { justify-content: flex-end; }
+  #maestro-mrid-seq-tala-setup .maestro-mrid-live-cfg-list { max-height: min(36vh, 280px); }
   .maestro-mrid-sound {
     display: flex;
     gap: 6px;
@@ -3474,6 +3476,15 @@
     font-size: 11px;
     padding: 5px 8px;
     cursor: pointer;
+  }
+  .maestro-mrid-seq-row #maestro-mrid-seq-tala-btn {
+    background: #312e81;
+    border-radius: 10px;
+    padding: 7px 8px;
+    font-size: 12px;
+    text-align: left;
+    line-height: 1.25;
+    width: auto;
   }
   .maestro-mrid-seq-row button.is-on { box-shadow: 0 0 0 2px #ffffff; filter: brightness(1.12); }
   .maestro-mrid-seq-play { background: #059669 !important; }
@@ -6056,42 +6067,8 @@
           <div class="maestro-mrid-title">Sequence Editor</div>
         </div>
         <div class="maestro-mrid-seq-row">
-          <label>Tala
-            <select id="maestro-mrid-seq-tala" aria-label="Sequence tala">
-              <optgroup label="Common">
-                <option value="adi" selected>Adi</option>
-                <option value="rupaka">Rupaka</option>
-                <option value="misra_chapu">Misra Chapu</option>
-                <option value="khanda_chapu">Khanda Chapu</option>
-              </optgroup>
-              <optgroup label="Sapta Talas">
-                <option value="dhruva">Dhruva</option>
-                <option value="matya">Matya</option>
-                <option value="sapta_rupaka">Rupaka</option>
-                <option value="jhampa">Jhampa</option>
-                <option value="triputa">Triputa</option>
-                <option value="ata">Ata</option>
-                <option value="eka">Eka</option>
-              </optgroup>
-            </select>
-          </label>
-          <label>Jati
-            <select id="maestro-mrid-seq-jati" aria-label="Sequence jati" disabled>
-              <option value="3">Tisra 3</option>
-              <option value="4" selected>Chatusra 4</option>
-              <option value="5">Khanda 5</option>
-              <option value="7">Misra 7</option>
-              <option value="9">Sankeerna 9</option>
-            </select>
-          </label>
-          <label>Nadai
-            <select id="maestro-mrid-seq-nadai" aria-label="Sequence nadai">
-              <option value="3">3</option>
-              <option value="4" selected>4</option>
-              <option value="5">5</option>
-              <option value="7">7</option>
-              <option value="9">9</option>
-            </select>
+          <label class="maestro-mrid-tala-field">Tala
+            <button type="button" class="maestro-mrid-tala-pick" id="maestro-mrid-seq-tala-btn" aria-label="Tala" aria-haspopup="dialog" aria-expanded="false" aria-controls="maestro-mrid-seq-tala-setup">Adi - Chatusra Nadai</button>
           </label>
           <input type="text" id="maestro-mrid-seq-name" placeholder="Name" aria-label="Sequence name">
           <button type="button" id="maestro-mrid-seq-save">Save</button>
@@ -6108,6 +6085,7 @@
           <button type="button" id="maestro-mrid-seq-click" aria-pressed="false">Tala click</button>
         </div>
         <div class="maestro-mrid-seq-banner" id="maestro-mrid-seq-banner">
+          <span>Total length</span>
           <span>Beats <b id="maestro-mrid-seq-beats">0</b></span>
           <span>Sub-beats <b id="maestro-mrid-seq-subs">0</b></span>
           <span>Cycles <b id="maestro-mrid-seq-cyc">0</b></span>
@@ -6169,6 +6147,42 @@
         <div class="maestro-mrid-seq-pick" id="maestro-mrid-seq-pick" hidden>
           <div class="maestro-mrid-seq-pick-h" id="maestro-mrid-seq-pick-h">Choose</div>
           <div id="maestro-mrid-seq-pick-list"></div>
+        </div>
+        <div class="maestro-mrid-live-cfg" id="maestro-mrid-seq-tala-setup" hidden>
+          <div class="maestro-mrid-live-cfg-card">
+            <div class="maestro-mrid-live-cfg-top">
+              <div class="maestro-mrid-live-cfg-h">Tala Setup</div>
+            </div>
+            <div class="maestro-mrid-live-cfg-lab">Total Beats
+              <span id="maestro-mrid-seq-tala-beats">8</span>
+              <span class="maestro-mrid-live-cfg-edu-read">Linked to Tala</span>
+            </div>
+            <div class="maestro-mrid-live-cfg-lab">Sub-beats
+              <div class="maestro-mrid-live-cfg-step">
+                <button type="button" id="maestro-mrid-seq-tala-nd-minus">-</button>
+                <span id="maestro-mrid-seq-tala-nd-val">4</span>
+                <button type="button" id="maestro-mrid-seq-tala-nd-plus">+</button>
+              </div>
+            </div>
+            <div class="maestro-mrid-live-cfg-lab">Kalai Multiplier
+              <div class="maestro-mrid-live-cfg-step">
+                <button type="button" id="maestro-mrid-seq-tala-kl-minus">-</button>
+                <span id="maestro-mrid-seq-tala-kl-val">1</span>
+                <button type="button" id="maestro-mrid-seq-tala-kl-plus">+</button>
+              </div>
+            </div>
+            <div class="maestro-mrid-live-cfg-lab">Select a Tala</div>
+            <div class="maestro-mrid-live-cfg-tabs">
+              <button type="button" class="maestro-mrid-live-cfg-tab is-on" data-mrid-seq-tala-tab="common">Common</button>
+              <button type="button" class="maestro-mrid-live-cfg-tab" data-mrid-seq-tala-tab="chapu">Chapu</button>
+              <button type="button" class="maestro-mrid-live-cfg-tab" data-mrid-seq-tala-tab="sapta">Sapta Talas</button>
+            </div>
+            <div class="maestro-mrid-live-cfg-list" id="maestro-mrid-seq-tala-list"></div>
+            <div class="maestro-mrid-live-cfg-bot">
+              <button type="button" id="maestro-mrid-seq-tala-cancel">Cancel</button>
+              <button type="button" id="maestro-mrid-seq-tala-apply">Apply</button>
+            </div>
+          </div>
         </div>
       </div>
       <div class="maestro-mrid-korvai" id="maestro-mrid-korvai" hidden>
