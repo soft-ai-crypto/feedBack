@@ -28900,8 +28900,9 @@
     const liveScr = $('maestro-mrid-live');
     const seqScr = $('maestro-mrid-seq');
     const phraseScr = $('maestro-mrid-phrase');
+    const patLibScr = $('maestro-mrid-patlib');
     const korScr = $('maestro-mrid-korvai');
-    if (!root || !host || !home || !pads || !grid || !talaScr || !patScr || !liveScr || !seqScr || !phraseScr || !korScr) return;
+    if (!root || !host || !home || !pads || !grid || !talaScr || !patScr || !liveScr || !seqScr || !phraseScr || !patLibScr || !korScr) return;
     const MRID_BASE_PITCH = 'C#';
     const MRID_PITCHES = ['A', 'A#', 'B', 'C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#'];
     const MRID_LS = 'maestro.mrid';
@@ -29025,12 +29026,14 @@
     const setupNEl = $('maestro-mrid-pat-setup-n');
     const patLevelEl = $('maestro-mrid-pat-level');
     const phraseListEl = $('maestro-mrid-phrase-list');
+    const patLibListEl = $('maestro-mrid-patlib-list');
     const phraseStrokeEl = $('maestro-mrid-phrase-strokes');
     const combineEl = $('maestro-mrid-combine');
     const patPlayEl = $('maestro-mrid-pat-play');
     const patStopEl = $('maestro-mrid-pat-stop');
     const patLoopEl = $('maestro-mrid-pat-loop');
     const MRID_PAT_LS = 'maestro.mrid.patterns';
+    const MRID_PHRASE_LS = 'maestro.mrid.phrases';
     const MRID_HAND = {
       thom: 'L', thom2: 'L', gumki: 'L', gumki2: 'L', gi: 'L', gi2: 'L', ka: 'L', ka2: 'L',
       ki: 'E', ki2: 'E',
@@ -29058,6 +29061,7 @@
     let patMarkB = null;
     let patClip = [];
     let patId = '';
+    let patPatternId = '';
     let patCells = [];
     let patOn = false;
     let patLoop = false;
@@ -29069,6 +29073,9 @@
     let phraseTab = 'P';
     let phraseStrokeN = '';
     let phraseDelArm = '';
+    let patLibDelArm = '';
+    let patLibCat = '';
+    let patLibEditId = '';
     let phrasePlayId = '';
     let phraseOn = false;
     let phraseTimer = 0;
@@ -29785,6 +29792,7 @@
       seqScr.hidden = true;
       closeSeqTalaSetup();
       phraseScr.hidden = true;
+      patLibScr.hidden = true;
       korScr.hidden = true;
       renderPatLib();
       renderSeqLib();
@@ -29806,6 +29814,7 @@
       seqScr.hidden = true;
       closeSeqTalaSetup();
       phraseScr.hidden = true;
+      patLibScr.hidden = true;
       korScr.hidden = true;
     }
     function showTala() {
@@ -29824,6 +29833,7 @@
       seqScr.hidden = true;
       closeSeqTalaSetup();
       phraseScr.hidden = true;
+      patLibScr.hidden = true;
       korScr.hidden = true;
       rebuildTalaUi();
       setBeatUi(taalOn ? (nextBeatIdx + 1) : 1);
@@ -29844,6 +29854,7 @@
       seqScr.hidden = true;
       closeSeqTalaSetup();
       phraseScr.hidden = true;
+      patLibScr.hidden = true;
       korScr.hidden = true;
       if (!patCells.length) fillPatCells(32);
       paintPat();
@@ -29857,6 +29868,15 @@
     }
     function savePatStore(list) {
       try { localStorage.setItem(MRID_PAT_LS, JSON.stringify(list)); } catch (_) {}
+    }
+    function loadPhraseStore() {
+      try {
+        const raw = JSON.parse(localStorage.getItem(MRID_PHRASE_LS) || '[]');
+        return Array.isArray(raw) ? raw : [];
+      } catch (_) { return []; }
+    }
+    function savePhraseStore(list) {
+      try { localStorage.setItem(MRID_PHRASE_LS, JSON.stringify(list)); } catch (_) {}
     }
     function patLabel(id) {
       if (id === '-') return '-';
@@ -30108,9 +30128,15 @@
     function togglePatPlay() {
       if (!patOn) startPatPlay();
     }
+    function closePatSave() {
+      const dlg = $('maestro-mrid-patsave');
+      if (dlg) dlg.hidden = true;
+    }
     function newPat() {
       stopPatPlay();
+      closePatSave();
       patId = '';
+      patPatternId = '';
       patSel = 0;
       patMarkA = null;
       patMarkB = null;
@@ -30136,9 +30162,15 @@
         cells: patCells.map(function (c) { return { hits: cloneHits(c.hits) }; })
       };
     }
-    function applyPat(rec) {
+    function applyPat(rec, isPhrase) {
       if (!rec) return;
-      patId = rec.id || '';
+      if (isPhrase) {
+        patId = rec.id || '';
+        patPatternId = '';
+      } else {
+        patPatternId = rec.id || '';
+        patId = '';
+      }
       patCols = Math.max(3, Math.min(16, parseInt(rec.cols, 10) || 8));
       const nn = parseInt(rec.nadai, 10);
       patNadai = (nn >= 3 && nn <= 9) ? nn : 4;
@@ -30151,25 +30183,90 @@
       patSel = 0;
       patMarkA = null;
       patMarkB = null;
-      if (patNameEl) patNameEl.value = rec.name || '';
-      if (patCatEl) patCatEl.value = rec.category || '';
+      if (isPhrase) {
+        if (patNameEl) patNameEl.value = rec.name || '';
+        if (patCatEl) patCatEl.value = rec.category || '';
+      } else {
+        if (patNameEl) patNameEl.value = '';
+        if (patCatEl) patCatEl.value = '';
+      }
       setPatPartUi(rec.part);
       if (konEl) konEl.value = rec.konnakol || '';
       paintPat();
     }
     function savePat() {
-      const rec = snapshotPat();
+      const rec = {
+        id: patId || ('h' + Date.now()),
+        strokes: ((patNameEl && patNameEl.value) || '').trim(),
+        phrase: ((patCatEl && patCatEl.value) || '').trim(),
+        part: patPartValue(),
+        konnakol: (konEl && konEl.value) || '',
+        cols: patCols,
+        nadai: patNadai,
+        cells: patCells.map(function (c) { return { hits: cloneHits(c.hits) }; })
+      };
       patId = rec.id;
-      const list = loadPatStore();
+      const list = loadPhraseStore();
       let found = false;
       for (let i = 0; i < list.length; i++) {
         if (list[i].id === rec.id) { list[i] = rec; found = true; break; }
       }
       if (!found) list.push(rec);
-      savePatStore(list);
-      renderPatLib();
+      savePhraseStore(list);
       paintPhraseLib();
-      paintSeqTimeline();
+    }
+    function loadPhraseById(id) {
+      const list = loadPhraseStore();
+      for (let i = 0; i < list.length; i++) {
+        if (list[i].id === id) {
+          const rec = list[i];
+          applyPat({
+            id: rec.id,
+            name: rec.strokes || '',
+            category: rec.phrase || '',
+            part: rec.part,
+            konnakol: rec.konnakol,
+            cols: rec.cols,
+            nadai: rec.nadai,
+            cells: rec.cells
+          }, true);
+          return;
+        }
+      }
+    }
+    function insertPhraseById(id) {
+      const list = loadPhraseStore();
+      let rec = null;
+      for (let i = 0; i < list.length; i++) {
+        if (list[i].id === id) { rec = list[i]; break; }
+      }
+      if (!rec) return;
+      const src = Array.isArray(rec.cells) ? rec.cells : [];
+      if (patCells.length + src.length > 256) {
+        if (konEl) konEl.placeholder = 'Grid is full (256 cells max).';
+        return;
+      }
+      if (konEl) konEl.placeholder = '';
+      for (let i = 0; i < src.length; i++) {
+        patCells.splice(patSel + i, 0, { hits: cloneHits(src[i] && src[i].hits) });
+      }
+      patSel = patSel + src.length;
+      if (patSel >= patCells.length) patSel = patCells.length - 1;
+      if (patSel < 0) patSel = 0;
+      patMarkA = null;
+      patMarkB = null;
+      const k = rec.konnakol ? String(rec.konnakol) : '';
+      if (k && konEl) {
+        const cur = konEl.value || '';
+        konEl.value = cur ? (cur + ' ' + k) : k;
+      }
+    }
+    function deletePhrase(id) {
+      savePhraseStore(loadPhraseStore().filter(function (p) { return p.id !== id; }));
+      if (patId === id) patId = '';
+      if (phrasePlayId === id) stopPhrasePlay();
+      phraseDelArm = '';
+      paintPhraseLib();
     }
     function loadPatById(id) {
       const list = loadPatStore();
@@ -30179,13 +30276,109 @@
     }
     function deletePat(id) {
       savePatStore(loadPatStore().filter(function (p) { return p.id !== id; }));
-      if (patId === id) patId = '';
+      if (patPatternId === id) patPatternId = '';
       if (phrasePlayId === id) stopPhrasePlay();
       phraseDelArm = '';
       renderPatLib();
       paintPhraseLib();
       paintSeqTimeline();
       paintSeqLen();
+    }
+    function syncPatSaveCustom() {
+      const sel = $('maestro-mrid-patsave-cat');
+      const wrap = $('maestro-mrid-patsave-custom-wrap');
+      if (wrap) wrap.hidden = !(sel && sel.value === 'Custom');
+    }
+    function fillPatSaveCats(selected) {
+      const sel = $('maestro-mrid-patsave-cat');
+      const customEl = $('maestro-mrid-patsave-custom');
+      if (!sel) return;
+      const fixed = ['Demo', 'End Beats', 'Fillers', 'Generated Korvai Blocks', 'Loopers', 'Mini Tani Blocks'];
+      const extras = [];
+      const list = loadPatStore();
+      for (let i = 0; i < list.length; i++) {
+        const c = String(list[i].category || '').trim();
+        if (!c || c === 'Custom' || fixed.indexOf(c) >= 0) continue;
+        if (extras.indexOf(c) < 0) extras.push(c);
+      }
+      extras.sort();
+      sel.textContent = '';
+      for (let i = 0; i < fixed.length; i++) {
+        const o = document.createElement('option');
+        o.value = fixed[i];
+        o.textContent = fixed[i];
+        sel.appendChild(o);
+      }
+      for (let i = 0; i < extras.length; i++) {
+        const o = document.createElement('option');
+        o.value = extras[i];
+        o.textContent = extras[i];
+        sel.appendChild(o);
+      }
+      const oc = document.createElement('option');
+      oc.value = 'Custom';
+      oc.textContent = 'Custom';
+      sel.appendChild(oc);
+      const cat = String(selected || '').trim();
+      let pick = 'Custom';
+      let customText = '';
+      if (cat) {
+        let found = false;
+        for (let i = 0; i < sel.options.length; i++) {
+          if (sel.options[i].value === cat) { found = true; break; }
+        }
+        if (found && cat !== 'Custom') pick = cat;
+        else { pick = 'Custom'; customText = cat; }
+      }
+      sel.value = pick;
+      if (customEl) customEl.value = customText;
+      syncPatSaveCustom();
+    }
+    function patSaveCatValue() {
+      const sel = $('maestro-mrid-patsave-cat');
+      if (sel && sel.value === 'Custom') {
+        const t = (($('maestro-mrid-patsave-custom') && $('maestro-mrid-patsave-custom').value) || '').trim();
+        return t || 'Custom';
+      }
+      return (sel && sel.value) || 'Custom';
+    }
+    function openPatSave() {
+      const rec = patPatternId ? findPatRec(patPatternId) : null;
+      fillPatSaveCats(rec ? rec.category : '');
+      const nameEl = $('maestro-mrid-patsave-name');
+      if (nameEl) nameEl.value = rec ? (rec.name || '') : '';
+      const saveBtn = $('maestro-mrid-patsave-save');
+      if (saveBtn) saveBtn.hidden = !patPatternId;
+      const dlg = $('maestro-mrid-patsave');
+      if (dlg) dlg.hidden = false;
+    }
+    function commitPatSave(asNew) {
+      const nameEl = $('maestro-mrid-patsave-name');
+      const name = ((nameEl && nameEl.value) || '').trim();
+      if (!name) return;
+      const rec = {
+        id: asNew ? ('p' + Date.now()) : patPatternId,
+        name: name,
+        category: patSaveCatValue(),
+        part: '',
+        konnakol: (konEl && konEl.value) || '',
+        cols: patCols,
+        nadai: patNadai,
+        cells: patCells.map(function (c) { return { hits: cloneHits(c.hits) }; })
+      };
+      if (!rec.id) return;
+      const list = loadPatStore();
+      let found = false;
+      for (let i = 0; i < list.length; i++) {
+        if (list[i].id === rec.id) { list[i] = rec; found = true; break; }
+      }
+      if (!found) list.push(rec);
+      savePatStore(list);
+      patPatternId = rec.id;
+      closePatSave();
+      renderPatLib();
+      paintPhraseLib();
+      paintSeqTimeline();
     }
     function renderPatLib() {
       if (!libPats) return;
@@ -30241,6 +30434,7 @@
           btns[i].classList.remove('is-on');
         }
       }
+      syncPatLibPlayBtns();
     }
     function schedulePhraseCell(ctx, when, idx) {
       const hits = (phraseCells[idx] && phraseCells[idx].hits) || [];
@@ -30301,6 +30495,7 @@
           btns[i].classList.toggle('is-on', on);
         }
       }
+      syncPatLibPlayBtns();
       phraseTick();
     }
     function showPhraseLib() {
@@ -30318,9 +30513,266 @@
       seqScr.hidden = true;
       closeSeqTalaSetup();
       phraseScr.hidden = false;
+      patLibScr.hidden = true;
       korScr.hidden = true;
       if (!seqPickReturn && phraseTab !== 'P' && phraseTab !== 'U') phraseTab = 'P';
       paintPhraseLib();
+    }
+    function syncPatLibPlayBtns() {
+      if (!patLibListEl) return;
+      const btns = patLibListEl.querySelectorAll('[data-mrid-patlib-play]');
+      for (let i = 0; i < btns.length; i++) {
+        const on = phraseOn && btns[i].getAttribute('data-mrid-patlib-play') === phrasePlayId;
+        btns[i].textContent = on ? 'Stop' : 'Play';
+        btns[i].classList.toggle('is-on', on);
+      }
+    }
+    function showPatLibScreen() {
+      stopPatPlay();
+      stopLivePad();
+      setLiveEdit(false);
+      stopSeqPlay();
+      stopKorvaiPlay();
+      closePatEdit();
+      setMridTopBack(true);
+      home.hidden = true;
+      pads.hidden = true;
+      talaScr.hidden = true;
+      patScr.hidden = true;
+      liveScr.hidden = true;
+      seqScr.hidden = true;
+      closeSeqTalaSetup();
+      phraseScr.hidden = true;
+      patLibScr.hidden = false;
+      korScr.hidden = true;
+      fillPatLibCats();
+      paintPatLib();
+    }
+    function fillPatLibCats() {
+      const sel = $('maestro-mrid-patlib-cat');
+      if (!sel) return;
+      const cats = [];
+      const seen = {};
+      const list = loadPatStore();
+      for (let i = 0; i < list.length; i++) {
+        const c = String(list[i].category || '').trim();
+        if (!c || seen[c]) continue;
+        seen[c] = 1;
+        cats.push(c);
+      }
+      cats.sort(function (a, b) {
+        const al = String(a).toLowerCase();
+        const bl = String(b).toLowerCase();
+        if (al < bl) return -1;
+        if (al > bl) return 1;
+        return 0;
+      });
+      sel.textContent = '';
+      const allOp = document.createElement('option');
+      allOp.value = '';
+      allOp.textContent = 'All';
+      sel.appendChild(allOp);
+      for (let i = 0; i < cats.length; i++) {
+        const op = document.createElement('option');
+        op.value = cats[i];
+        op.textContent = cats[i];
+        sel.appendChild(op);
+      }
+      const keep = (patLibCat !== '' && seen[patLibCat]);
+      sel.value = keep ? patLibCat : '';
+      if (!keep) patLibCat = '';
+    }
+    function patLibSvg(paths) {
+      const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      svg.setAttribute('viewBox', '0 0 24 24');
+      svg.setAttribute('fill', 'none');
+      svg.setAttribute('stroke', 'currentColor');
+      svg.setAttribute('stroke-width', '2');
+      svg.setAttribute('stroke-linecap', 'round');
+      svg.setAttribute('stroke-linejoin', 'round');
+      svg.setAttribute('aria-hidden', 'true');
+      for (let i = 0; i < paths.length; i++) {
+        const p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+        p.setAttribute('d', paths[i]);
+        svg.appendChild(p);
+      }
+      return svg;
+    }
+    function paintPatLib() {
+      if (!patLibListEl) return;
+      const store = loadPatStore();
+      const list = store.filter(function (p) {
+        if (patLibCat === '') return true;
+        return String(p.category || '').trim() === patLibCat;
+      });
+      patLibListEl.textContent = '';
+      if (!store.length || !list.length) {
+        const empty = document.createElement('div');
+        empty.className = 'maestro-mrid-lib-empty';
+        empty.textContent = 'No patterns saved yet.';
+        patLibListEl.appendChild(empty);
+        return;
+      }
+      const tbl = document.createElement('table');
+      tbl.className = 'maestro-mrid-phrase-tbl';
+      const thead = document.createElement('thead');
+      const hr = document.createElement('tr');
+      const heads = ['Name', 'Strokes', 'Category', ''];
+      for (let i = 0; i < heads.length; i++) {
+        const th = document.createElement('th');
+        th.textContent = heads[i];
+        hr.appendChild(th);
+      }
+      thead.appendChild(hr);
+      tbl.appendChild(thead);
+      const tbody = document.createElement('tbody');
+      for (let i = 0; i < list.length; i++) {
+        const rec = list[i];
+        const n = Array.isArray(rec.cells) ? rec.cells.length : 0;
+        const tr = document.createElement('tr');
+        const nameTd = document.createElement('td');
+        nameTd.textContent = rec.name || 'Untitled';
+        const nTd = document.createElement('td');
+        nTd.textContent = n + ' Strokes';
+        const catTd = document.createElement('td');
+        catTd.textContent = rec.category || '';
+        const actTd = document.createElement('td');
+        const acts = document.createElement('div');
+        acts.className = 'maestro-mrid-phrase-acts';
+        const playBtn = document.createElement('button');
+        playBtn.type = 'button';
+        playBtn.className = 'is-play' + (phraseOn && phrasePlayId === rec.id ? ' is-on' : '');
+        playBtn.dataset.mridPatlibPlay = rec.id;
+        playBtn.textContent = (phraseOn && phrasePlayId === rec.id) ? 'Stop' : 'Play';
+        const addBtn = document.createElement('button');
+        addBtn.type = 'button';
+        addBtn.dataset.mridPatlibAdd = rec.id;
+        addBtn.title = 'Add';
+        addBtn.setAttribute('aria-label', 'Add');
+        addBtn.textContent = '+';
+        const editBtn = document.createElement('button');
+        editBtn.type = 'button';
+        editBtn.dataset.mridPatlibEdit = rec.id;
+        editBtn.title = 'Edit';
+        editBtn.setAttribute('aria-label', 'Edit');
+        editBtn.appendChild(patLibSvg(['M12 20h9', 'M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4 12.5-12.5z']));
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.dataset.mridPatlibDel = rec.id;
+        delBtn.title = 'Delete';
+        delBtn.setAttribute('aria-label', 'Delete');
+        if (patLibDelArm === rec.id) delBtn.classList.add('is-warn');
+        delBtn.appendChild(patLibSvg(['M4 7h16', 'M9 7V5h6v2', 'M6 7l1 12h10l1-12', 'M10 11v5', 'M14 11v5']));
+        acts.appendChild(playBtn);
+        acts.appendChild(addBtn);
+        acts.appendChild(editBtn);
+        acts.appendChild(delBtn);
+        actTd.appendChild(acts);
+        tr.appendChild(nameTd);
+        tr.appendChild(nTd);
+        tr.appendChild(catTd);
+        tr.appendChild(actTd);
+        tbody.appendChild(tr);
+      }
+      tbl.appendChild(tbody);
+      patLibListEl.appendChild(tbl);
+    }
+    function syncPatEditCustom() {
+      const sel = $('maestro-mrid-patedit-cat');
+      const wrap = $('maestro-mrid-patedit-custom-wrap');
+      if (wrap) wrap.hidden = !(sel && sel.value === 'Custom');
+    }
+    function fillPatEditCats(selected) {
+      const sel = $('maestro-mrid-patedit-cat');
+      const customEl = $('maestro-mrid-patedit-custom');
+      if (!sel) return;
+      const fixed = ['Demo', 'End Beats', 'Fillers', 'Generated Korvai Blocks', 'Loopers', 'Mini Tani Blocks'];
+      const extras = [];
+      const list = loadPatStore();
+      for (let i = 0; i < list.length; i++) {
+        const c = String(list[i].category || '').trim();
+        if (!c || c === 'Custom' || fixed.indexOf(c) >= 0) continue;
+        if (extras.indexOf(c) < 0) extras.push(c);
+      }
+      extras.sort();
+      sel.textContent = '';
+      for (let i = 0; i < fixed.length; i++) {
+        const o = document.createElement('option');
+        o.value = fixed[i];
+        o.textContent = fixed[i];
+        sel.appendChild(o);
+      }
+      for (let i = 0; i < extras.length; i++) {
+        const o = document.createElement('option');
+        o.value = extras[i];
+        o.textContent = extras[i];
+        sel.appendChild(o);
+      }
+      const oc = document.createElement('option');
+      oc.value = 'Custom';
+      oc.textContent = 'Custom';
+      sel.appendChild(oc);
+      const cat = String(selected || '').trim();
+      let pick = 'Custom';
+      let customText = '';
+      if (cat) {
+        let found = false;
+        for (let i = 0; i < sel.options.length; i++) {
+          if (sel.options[i].value === cat) { found = true; break; }
+        }
+        if (found && cat !== 'Custom') pick = cat;
+        else { pick = 'Custom'; customText = cat; }
+      }
+      sel.value = pick;
+      if (customEl) customEl.value = customText;
+      syncPatEditCustom();
+    }
+    function patEditCatValue() {
+      const sel = $('maestro-mrid-patedit-cat');
+      if (sel && sel.value === 'Custom') {
+        const t = (($('maestro-mrid-patedit-custom') && $('maestro-mrid-patedit-custom').value) || '').trim();
+        return t || 'Custom';
+      }
+      return (sel && sel.value) || 'Custom';
+    }
+    function closePatEdit() {
+      const dlg = $('maestro-mrid-patedit');
+      if (dlg) dlg.hidden = true;
+      patLibEditId = '';
+    }
+    function openPatEdit(id) {
+      const rec = findPatRec(id);
+      if (!rec) return;
+      patLibEditId = id;
+      fillPatEditCats(rec.category);
+      const nameEl = $('maestro-mrid-patedit-name');
+      if (nameEl) nameEl.value = rec.name || '';
+      const dlg = $('maestro-mrid-patedit');
+      if (dlg) dlg.hidden = false;
+    }
+    function commitPatEdit() {
+      const nameEl = $('maestro-mrid-patedit-name');
+      const name = ((nameEl && nameEl.value) || '').trim();
+      if (!name) return;
+      const id = patLibEditId;
+      if (!id) return;
+      const list = loadPatStore();
+      let found = false;
+      for (let i = 0; i < list.length; i++) {
+        if (list[i].id === id) {
+          list[i].name = name;
+          list[i].category = patEditCatValue();
+          found = true;
+          break;
+        }
+      }
+      if (!found) return;
+      savePatStore(list);
+      closePatEdit();
+      fillPatLibCats();
+      paintPatLib();
+      renderPatLib();
+      paintSeqTimeline();
     }
     function phrasePartLabel(part) {
       if (part === 'P') return 'Purvangam';
@@ -30340,15 +30792,31 @@
       for (let i = 0; i < tabBtns.length; i++) {
         tabBtns[i].classList.toggle('is-on', tabBtns[i].getAttribute('data-mrid-phrase-tab') === phraseTab);
       }
-      const store = loadPatStore();
+      const store = seqPickReturn ? loadPatStore() : loadPhraseStore();
       const counts = [];
       const seen = {};
-      for (let i = 0; i < store.length; i++) {
-        if (!seqPickReturn && store[i].part !== phraseTab) continue;
-        const n = Array.isArray(store[i].cells) ? store[i].cells.length : 0;
-        if (!seen[n]) { seen[n] = 1; counts.push(n); }
+      if (seqPickReturn) {
+        for (let i = 0; i < store.length; i++) {
+          const n = Array.isArray(store[i].cells) ? store[i].cells.length : 0;
+          if (!seen[n]) { seen[n] = 1; counts.push(n); }
+        }
+        counts.sort(function (a, b) { return a - b; });
+      } else {
+        for (let i = 0; i < store.length; i++) {
+          if (store[i].part !== phraseTab) continue;
+          const s = store[i].strokes || '';
+          if (!s || seen[s]) continue;
+          seen[s] = 1;
+          counts.push(s);
+        }
+        counts.sort(function (a, b) {
+          const al = String(a).toLowerCase();
+          const bl = String(b).toLowerCase();
+          if (al < bl) return -1;
+          if (al > bl) return 1;
+          return 0;
+        });
       }
-      counts.sort(function (a, b) { return a - b; });
       if (phraseStrokeEl) {
         phraseStrokeEl.textContent = '';
         const allOp = document.createElement('option');
@@ -30370,21 +30838,39 @@
           if (p.part !== phraseTab) return false;
         }
         if (phraseStrokeN !== '') {
-          const n = Array.isArray(p.cells) ? p.cells.length : 0;
-          if (n !== phraseStrokeN) return false;
+          if (seqPickReturn) {
+            const n = Array.isArray(p.cells) ? p.cells.length : 0;
+            if (n !== phraseStrokeN) return false;
+          } else if ((p.strokes || '') !== phraseStrokeN) {
+            return false;
+          }
         }
         return true;
       });
-      list.sort(function (a, b) {
-        const na = Array.isArray(a.cells) ? a.cells.length : 0;
-        const nb = Array.isArray(b.cells) ? b.cells.length : 0;
-        if (na !== nb) return na - nb;
-        const an = (a.name || '').toLowerCase();
-        const bn = (b.name || '').toLowerCase();
-        if (an < bn) return -1;
-        if (an > bn) return 1;
-        return 0;
-      });
+      if (seqPickReturn) {
+        list.sort(function (a, b) {
+          const na = Array.isArray(a.cells) ? a.cells.length : 0;
+          const nb = Array.isArray(b.cells) ? b.cells.length : 0;
+          if (na !== nb) return na - nb;
+          const an = (a.name || '').toLowerCase();
+          const bn = (b.name || '').toLowerCase();
+          if (an < bn) return -1;
+          if (an > bn) return 1;
+          return 0;
+        });
+      } else {
+        list.sort(function (a, b) {
+          const as = (a.strokes || '').toLowerCase();
+          const bs = (b.strokes || '').toLowerCase();
+          if (as < bs) return -1;
+          if (as > bs) return 1;
+          const ap = (a.phrase || '').toLowerCase();
+          const bp = (b.phrase || '').toLowerCase();
+          if (ap < bp) return -1;
+          if (ap > bp) return 1;
+          return 0;
+        });
+      }
       phraseListEl.textContent = '';
       if (!list.length) {
         const empty = document.createElement('div');
@@ -30410,11 +30896,19 @@
         const rec = list[i];
         const tr = document.createElement('tr');
         const nameTd = document.createElement('td');
-        nameTd.textContent = (rec.name || 'Untitled') + (rec.category ? ' \u00b7 ' + rec.category : '');
+        if (seqPickReturn) {
+          nameTd.textContent = (rec.name || 'Untitled') + (rec.category ? ' \u00b7 ' + rec.category : '');
+        } else {
+          nameTd.textContent = rec.phrase || '';
+        }
         const typeTd = document.createElement('td');
         typeTd.textContent = phrasePartLabel(rec.part);
         const nTd = document.createElement('td');
-        nTd.textContent = String(Array.isArray(rec.cells) ? rec.cells.length : 0);
+        if (seqPickReturn) {
+          nTd.textContent = String(Array.isArray(rec.cells) ? rec.cells.length : 0);
+        } else {
+          nTd.textContent = rec.strokes || '';
+        }
         const konTd = document.createElement('td');
         konTd.textContent = rec.konnakol ? rec.konnakol : '-';
         const stkTd = document.createElement('td');
@@ -30449,6 +30943,13 @@
           }
           acts.appendChild(addBtn);
         } else {
+          const insBtn = document.createElement('button');
+          insBtn.type = 'button';
+          insBtn.dataset.mridPhraseIns = rec.id;
+          insBtn.title = 'Add';
+          insBtn.textContent = '+';
+          loadBtn.textContent = 'Edit';
+          acts.appendChild(insBtn);
           acts.appendChild(loadBtn);
           acts.appendChild(delBtn);
         }
@@ -31845,6 +32346,7 @@
       seqScr.hidden = true;
       closeSeqTalaSetup();
       phraseScr.hidden = true;
+      patLibScr.hidden = true;
       korScr.hidden = true;
       setLivePadTab('pads');
       syncLiveChrome();
@@ -32913,6 +33415,7 @@
       liveScr.hidden = true;
       seqScr.hidden = false;
       phraseScr.hidden = true;
+      patLibScr.hidden = true;
       korScr.hidden = true;
       hideSeqPick();
       rebuildSeqTala();
@@ -34351,6 +34854,7 @@
       seqScr.hidden = true;
       closeSeqTalaSetup();
       phraseScr.hidden = true;
+      patLibScr.hidden = true;
       korScr.hidden = false;
       rebuildKorTala();
       syncKorChrome();
@@ -34718,7 +35222,12 @@
       if (tool && tool.getAttribute('data-mrid-tool') === 'seq') { showSeq(); return; }
       if (tool && tool.getAttribute('data-mrid-tool') === 'korvai') { seqReplaceTarget = false; setKorInsertReturn(false); showKorvai(); return; }
       if (e.target.closest('#maestro-mrid-topback')) {
-        if (!phraseScr.hidden) {
+        if (!patLibScr.hidden) {
+          stopPhrasePlay();
+          closePatEdit();
+          showPat();
+        }
+        else if (!phraseScr.hidden) {
           stopPhrasePlay();
           if (seqPickReturn) { seqReplaceTarget = false; seqPickReturn = false; showSeq(); }
           else showPat();
@@ -34739,6 +35248,33 @@
         return;
       }
       if (e.target.closest('#maestro-mrid-phrase-lib')) { seqPickReturn = false; showPhraseLib(); return; }
+      const plPlay = e.target.closest('[data-mrid-patlib-play]');
+      if (plPlay) {
+        const id = plPlay.getAttribute('data-mrid-patlib-play');
+        const list = loadPatStore();
+        for (let i = 0; i < list.length; i++) {
+          if (list[i].id === id) { startPhrasePlay(list[i]); break; }
+        }
+        return;
+      }
+      const plAdd = e.target.closest('[data-mrid-patlib-add]');
+      if (plAdd) {
+        loadPatById(plAdd.getAttribute('data-mrid-patlib-add'));
+        showPat();
+        return;
+      }
+      const plEdit = e.target.closest('[data-mrid-patlib-edit]');
+      if (plEdit) {
+        openPatEdit(plEdit.getAttribute('data-mrid-patlib-edit'));
+        return;
+      }
+      const plDel = e.target.closest('[data-mrid-patlib-del]');
+      if (plDel) {
+        const id = plDel.getAttribute('data-mrid-patlib-del');
+        if (patLibDelArm === id) { deletePat(id); patLibDelArm = ''; fillPatLibCats(); paintPatLib(); }
+        else { patLibDelArm = id; paintPatLib(); }
+        return;
+      }
       const ptab = e.target.closest('[data-mrid-phrase-tab]');
       if (ptab) {
         const tab = ptab.getAttribute('data-mrid-phrase-tab');
@@ -34753,18 +35289,25 @@
       const pplay = e.target.closest('[data-mrid-phrase-play]');
       if (pplay) {
         const id = pplay.getAttribute('data-mrid-phrase-play');
-        const list = loadPatStore();
+        const list = seqPickReturn ? loadPatStore() : loadPhraseStore();
         for (let i = 0; i < list.length; i++) {
           if (list[i].id === id) { startPhrasePlay(list[i]); break; }
         }
         return;
       }
+      const pins = e.target.closest('[data-mrid-phrase-ins]');
+      if (pins) {
+        stopPhrasePlay();
+        insertPhraseById(pins.getAttribute('data-mrid-phrase-ins'));
+        showPat();
+        return;
+      }
       const pedit = e.target.closest('[data-mrid-phrase-edit]');
-      if (pedit) { patEditReturn = false; loadPatById(pedit.getAttribute('data-mrid-phrase-edit')); showPat(); return; }
+      if (pedit) { patEditReturn = false; loadPhraseById(pedit.getAttribute('data-mrid-phrase-edit')); showPat(); return; }
       const pdel = e.target.closest('[data-mrid-phrase-del]');
       if (pdel) {
         const id = pdel.getAttribute('data-mrid-phrase-del');
-        if (phraseDelArm === id) deletePat(id);
+        if (phraseDelArm === id) deletePhrase(id);
         else { phraseDelArm = id; paintPhraseLib(); }
         return;
       }
@@ -34937,9 +35480,33 @@
     if (patLoopEl) patLoopEl.addEventListener('click', function () { patLoop = !patLoop; syncPatChrome(); });
     if ($('maestro-mrid-pat-save')) $('maestro-mrid-pat-save').addEventListener('click', function () { savePat(); });
     if ($('maestro-mrid-pat-new')) $('maestro-mrid-pat-new').addEventListener('click', function () { newPat(); });
+    if ($('maestro-mrid-pat-top-new')) $('maestro-mrid-pat-top-new').addEventListener('click', function () { newPat(); });
+    if ($('maestro-mrid-pat-top-save')) $('maestro-mrid-pat-top-save').addEventListener('click', function () { openPatSave(); });
+    if ($('maestro-mrid-pat-top-lib')) $('maestro-mrid-pat-top-lib').addEventListener('click', function () { showPatLibScreen(); });
+    if ($('maestro-mrid-patlib-x')) $('maestro-mrid-patlib-x').addEventListener('click', function () {
+      stopPhrasePlay();
+      closePatEdit();
+      showPat();
+    });
+    if ($('maestro-mrid-patlib-cat')) $('maestro-mrid-patlib-cat').addEventListener('change', function () {
+      patLibCat = this.value || '';
+      patLibDelArm = '';
+      paintPatLib();
+    });
+    if ($('maestro-mrid-patedit-cat')) $('maestro-mrid-patedit-cat').addEventListener('change', function () { syncPatEditCustom(); });
+    if ($('maestro-mrid-patedit-cancel')) $('maestro-mrid-patedit-cancel').addEventListener('click', function () { closePatEdit(); });
+    if ($('maestro-mrid-patedit-save')) $('maestro-mrid-patedit-save').addEventListener('click', function () { commitPatEdit(); });
+    if ($('maestro-mrid-patsave-cat')) $('maestro-mrid-patsave-cat').addEventListener('change', function () { syncPatSaveCustom(); });
+    if ($('maestro-mrid-patsave-new')) $('maestro-mrid-patsave-new').addEventListener('click', function () { commitPatSave(true); });
+    if ($('maestro-mrid-patsave-save')) $('maestro-mrid-patsave-save').addEventListener('click', function () { commitPatSave(false); });
+    if ($('maestro-mrid-patsave-cancel')) $('maestro-mrid-patsave-cancel').addEventListener('click', function () { closePatSave(); });
     if (phraseStrokeEl) phraseStrokeEl.addEventListener('change', function () {
-      const v = parseInt(phraseStrokeEl.value, 10);
-      phraseStrokeN = Number.isFinite(v) ? v : '';
+      if (seqPickReturn) {
+        const v = parseInt(phraseStrokeEl.value, 10);
+        phraseStrokeN = Number.isFinite(v) ? v : '';
+      } else {
+        phraseStrokeN = phraseStrokeEl.value || '';
+      }
       phraseDelArm = '';
       paintPhraseLib();
     });

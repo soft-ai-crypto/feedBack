@@ -2329,13 +2329,13 @@
     cursor: pointer;
   }
   #maestro-mrid-bpm-btn, #maestro-mrid-bpm-val { cursor: pointer; }
-  .maestro-mrid-home, .maestro-mrid-pads, .maestro-mrid-tala, .maestro-mrid-pat, .maestro-mrid-live, .maestro-mrid-seq, .maestro-mrid-phrase, .maestro-mrid-korvai {
+  .maestro-mrid-home, .maestro-mrid-pads, .maestro-mrid-tala, .maestro-mrid-pat, .maestro-mrid-live, .maestro-mrid-seq, .maestro-mrid-phrase, .maestro-mrid-patlib, .maestro-mrid-korvai {
     flex: 1;
     min-height: 0;
     display: flex;
     flex-direction: column;
   }
-  .maestro-mrid-home[hidden], .maestro-mrid-pads[hidden], .maestro-mrid-tala[hidden], .maestro-mrid-pat[hidden], .maestro-mrid-live[hidden], .maestro-mrid-seq[hidden], .maestro-mrid-phrase[hidden], .maestro-mrid-korvai[hidden] { display: none; }
+  .maestro-mrid-home[hidden], .maestro-mrid-pads[hidden], .maestro-mrid-tala[hidden], .maestro-mrid-pat[hidden], .maestro-mrid-live[hidden], .maestro-mrid-seq[hidden], .maestro-mrid-phrase[hidden], .maestro-mrid-patlib[hidden], .maestro-mrid-korvai[hidden] { display: none; }
   .maestro-mrid-title {
     margin: 0 0 6px;
     font-size: 20px;
@@ -2618,7 +2618,7 @@
   .maestro-mrid-tala-dots { display: flex; flex-wrap: wrap; gap: 6px 8px; justify-content: center; max-width: 100%; }
   .maestro-mrid-tala-dots .maestro-mrid-dot { width: 10px; height: 10px; }
   .maestro-mrid-tala-dots .maestro-mrid-dot-group { gap: 4px; padding-right: 8px; }
-  .maestro-mrid-pat { overflow: hidden; min-height: 0; }
+  .maestro-mrid-pat { position: relative; overflow: hidden; min-height: 0; }
   .maestro-mrid-pat .maestro-mrid-title { margin: 0; font-size: 16px; }
   .maestro-mrid-pat .maestro-mrid-padbar { margin-bottom: 4px; gap: 10px; flex: 0 0 auto; }
   .maestro-mrid-pat-ctrl {
@@ -2958,6 +2958,23 @@
   .maestro-mrid-phrase-acts button.is-play { background: #059669; }
   .maestro-mrid-phrase-acts button.is-play.is-on { background: #e11d48; }
   .maestro-mrid-phrase-acts button.is-warn { background: #e11d48; }
+  .maestro-mrid-patlib { position: relative; overflow: hidden; min-height: 0; }
+  .maestro-mrid-patlib .maestro-mrid-title { margin: 0; font-size: 16px; }
+  .maestro-mrid-patlib .maestro-mrid-padbar { margin-bottom: 4px; gap: 10px; flex-wrap: wrap; }
+  .maestro-mrid-patlib #maestro-mrid-patlib-x { margin-left: auto; flex: 0 0 auto; }
+  .maestro-mrid-patlib[hidden], #maestro-mrid-patedit[hidden], #maestro-mrid-patedit-custom-wrap[hidden] { display: none; }
+  .maestro-mrid-patlib .maestro-mrid-phrase-tbl th:nth-child(1), .maestro-mrid-patlib .maestro-mrid-phrase-tbl td:nth-child(1) { width: 28%; }
+  .maestro-mrid-patlib .maestro-mrid-phrase-tbl th:nth-child(2), .maestro-mrid-patlib .maestro-mrid-phrase-tbl td:nth-child(2) { width: 18%; }
+  .maestro-mrid-patlib .maestro-mrid-phrase-tbl th:nth-child(3), .maestro-mrid-patlib .maestro-mrid-phrase-tbl td:nth-child(3) { width: 22%; color: #a5b4fc; }
+  .maestro-mrid-patlib .maestro-mrid-phrase-tbl th:nth-child(4), .maestro-mrid-patlib .maestro-mrid-phrase-tbl td:nth-child(4) { width: 32%; }
+  .maestro-mrid-patlib .maestro-mrid-phrase-acts button {
+    min-width: 28px;
+    min-height: 28px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .maestro-mrid-patlib .maestro-mrid-phrase-acts button svg { width: 14px; height: 14px; }
   .maestro-mrid-pat-ktabs {
     display: flex;
     flex-wrap: wrap;
@@ -3258,6 +3275,8 @@
     padding: 10px;
   }
   .maestro-mrid-live-cfg[hidden] { display: none; }
+  .maestro-mrid-live-cfg-lab[hidden] { display: none; }
+  #maestro-mrid-patsave .maestro-mrid-live-cfg-bot button[hidden] { display: none; }
   .maestro-mrid-live-cfg-card {
     width: min(440px, 100%);
     max-height: 100%;
@@ -6021,6 +6040,9 @@
                 </select>
               </div>
               <div class="maestro-mrid-pat-tools-r">
+                <button type="button" id="maestro-mrid-pat-top-new" title="New Pattern" aria-label="New Pattern"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M12 8v8M8 12h8"/></svg></button>
+                <button type="button" id="maestro-mrid-pat-top-save" title="Save Pattern" aria-label="Save Pattern"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 4h12l4 4v12H4V4z"/><path d="M8 4v6h8V4"/><path d="M8 20v-6h8v6"/></svg></button>
+                <button type="button" id="maestro-mrid-pat-top-lib" title="Pattern Library" aria-label="Pattern Library"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 7h6l2 2h10v10H3V7z"/></svg></button>
                 <button type="button" data-mrid-pat-tool="ins">+INS</button>
                 <button type="button" data-mrid-pat-tool="del">-DEL</button>
                 <button type="button" data-mrid-pat-tool="clear">Clear</button>
@@ -6036,8 +6058,8 @@
               <input type="text" id="maestro-mrid-konnakol" aria-label="Konnakol">
             </label>
             <div class="maestro-mrid-pat-save">
-              <input type="text" id="maestro-mrid-pat-name" placeholder="Name" aria-label="Pattern name">
-              <input type="text" id="maestro-mrid-pat-cat" placeholder="Category" aria-label="Category">
+              <input type="text" id="maestro-mrid-pat-name" placeholder="Strokes" aria-label="Pattern name">
+              <input type="text" id="maestro-mrid-pat-cat" placeholder="Phrases" aria-label="Category">
               <label>Phrase
                 <select id="maestro-mrid-pat-part" aria-label="Phrase">
                   <option value="P" selected>Purvangam</option>
@@ -6046,6 +6068,27 @@
               </label>
               <button type="button" id="maestro-mrid-pat-save">Save</button>
               <button type="button" id="maestro-mrid-pat-new">New</button>
+            </div>
+          </div>
+        </div>
+        <div class="maestro-mrid-live-cfg" id="maestro-mrid-patsave" hidden>
+          <div class="maestro-mrid-live-cfg-card">
+            <div class="maestro-mrid-live-cfg-top">
+              <div class="maestro-mrid-live-cfg-h">Save Pattern</div>
+            </div>
+            <label class="maestro-mrid-live-cfg-lab">Pattern Name
+              <input type="text" id="maestro-mrid-patsave-name" aria-label="Pattern Name">
+            </label>
+            <label class="maestro-mrid-live-cfg-lab">Category
+              <select id="maestro-mrid-patsave-cat" aria-label="Category"></select>
+            </label>
+            <label class="maestro-mrid-live-cfg-lab" id="maestro-mrid-patsave-custom-wrap" hidden>Custom Category
+              <input type="text" id="maestro-mrid-patsave-custom" aria-label="Custom category">
+            </label>
+            <div class="maestro-mrid-live-cfg-bot">
+              <button type="button" id="maestro-mrid-patsave-new">Save as New</button>
+              <button type="button" id="maestro-mrid-patsave-save" hidden>Save</button>
+              <button type="button" id="maestro-mrid-patsave-cancel">Cancel</button>
             </div>
           </div>
         </div>
@@ -6067,6 +6110,38 @@
         </div>
         <div id="maestro-mrid-phrase-hint" hidden>Adding to the sequence. Tap Add, then Back.</div>
         <div class="maestro-mrid-phrase-list" id="maestro-mrid-phrase-list"></div>
+      </div>
+      <div class="maestro-mrid-patlib" id="maestro-mrid-patlib" hidden>
+        <div class="maestro-mrid-padbar">
+          <div class="maestro-mrid-title">Pattern Library</div>
+          <label class="maestro-mrid-phrase-strokes">Category
+            <select id="maestro-mrid-patlib-cat" aria-label="Category">
+              <option value="" selected>All</option>
+            </select>
+          </label>
+          <button type="button" class="maestro-mrid-live-cfg-x" id="maestro-mrid-patlib-x" aria-label="Close">X</button>
+        </div>
+        <div class="maestro-mrid-phrase-list" id="maestro-mrid-patlib-list"></div>
+        <div class="maestro-mrid-live-cfg" id="maestro-mrid-patedit" hidden>
+          <div class="maestro-mrid-live-cfg-card">
+            <div class="maestro-mrid-live-cfg-top">
+              <div class="maestro-mrid-live-cfg-h">Edit Details</div>
+            </div>
+            <label class="maestro-mrid-live-cfg-lab">Pattern Name
+              <input type="text" id="maestro-mrid-patedit-name" aria-label="Pattern Name">
+            </label>
+            <label class="maestro-mrid-live-cfg-lab">Folder / Category
+              <select id="maestro-mrid-patedit-cat" aria-label="Folder / Category"></select>
+            </label>
+            <label class="maestro-mrid-live-cfg-lab" id="maestro-mrid-patedit-custom-wrap" hidden>Custom Category
+              <input type="text" id="maestro-mrid-patedit-custom" aria-label="Custom category">
+            </label>
+            <div class="maestro-mrid-live-cfg-bot">
+              <button type="button" id="maestro-mrid-patedit-cancel">Cancel</button>
+              <button type="button" id="maestro-mrid-patedit-save">Save</button>
+            </div>
+          </div>
+        </div>
       </div>
       <div class="maestro-mrid-seq" id="maestro-mrid-seq" hidden>
         <div class="maestro-mrid-padbar">
