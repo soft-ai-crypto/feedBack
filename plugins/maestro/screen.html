@@ -2873,6 +2873,7 @@
     gap: 6px;
     flex: 0 0 auto;
   }
+  .maestro-mrid-phrase-tabs[hidden] { display: none; }
   .maestro-mrid-phrase-tabs button {
     border: 0;
     border-radius: 10px;
@@ -6039,8 +6040,7 @@
               <input type="text" id="maestro-mrid-pat-cat" placeholder="Category" aria-label="Category">
               <label>Phrase
                 <select id="maestro-mrid-pat-part" aria-label="Phrase">
-                  <option value="" selected>None</option>
-                  <option value="P">Purvangam</option>
+                  <option value="P" selected>Purvangam</option>
                   <option value="U">Uttarangam</option>
                 </select>
               </label>
@@ -6055,10 +6055,8 @@
           <div class="maestro-mrid-title">Phrase Library</div>
           <div class="maestro-mrid-phrase-filters">
             <div class="maestro-mrid-phrase-tabs" role="group" aria-label="Phrase type">
-              <button type="button" class="is-on" data-mrid-phrase-tab="all">All</button>
-              <button type="button" data-mrid-phrase-tab="P">Purvangam</button>
+              <button type="button" class="is-on" data-mrid-phrase-tab="P">Purvangam</button>
               <button type="button" data-mrid-phrase-tab="U">Uttarangam</button>
-              <button type="button" data-mrid-phrase-tab="N">None</button>
             </div>
             <label class="maestro-mrid-phrase-strokes">Strokes
               <select id="maestro-mrid-phrase-strokes" aria-label="Strokes">

@@ -29066,7 +29066,7 @@
     let nextPatIdx = 0;
     let patUiTimers = [];
     let patPlayIdx = -1;
-    let phraseTab = 'all';
+    let phraseTab = 'P';
     let phraseStrokeN = '';
     let phraseDelArm = '';
     let phrasePlayId = '';
@@ -29881,10 +29881,10 @@
     }
     function patPartValue() {
       const v = patPartEl ? patPartEl.value : '';
-      return (v === 'P' || v === 'U') ? v : '';
+      return v === 'U' ? 'U' : 'P';
     }
     function setPatPartUi(v) {
-      if (patPartEl) patPartEl.value = (v === 'P' || v === 'U') ? v : '';
+      if (patPartEl) patPartEl.value = (v === 'U') ? 'U' : 'P';
     }
     function patRows() {
       return Math.max(1, Math.ceil((patCells.length || 1) / (patCols || 1)));
@@ -30319,6 +30319,7 @@
       closeSeqTalaSetup();
       phraseScr.hidden = false;
       korScr.hidden = true;
+      if (!seqPickReturn && phraseTab !== 'P' && phraseTab !== 'U') phraseTab = 'P';
       paintPhraseLib();
     }
     function phrasePartLabel(part) {
@@ -30333,6 +30334,8 @@
         phraseHintEl.hidden = !seqPickReturn;
         if (seqPickReturn) phraseHintEl.textContent = seqReplaceTarget ? 'Replacing the selected block. Tap Use.' : 'Adding to the sequence. Tap Add, then Back.';
       }
+      const tabGroup = phraseScr.querySelector('.maestro-mrid-phrase-tabs');
+      if (tabGroup) tabGroup.hidden = !!seqPickReturn;
       const tabBtns = phraseScr.querySelectorAll('[data-mrid-phrase-tab]');
       for (let i = 0; i < tabBtns.length; i++) {
         tabBtns[i].classList.toggle('is-on', tabBtns[i].getAttribute('data-mrid-phrase-tab') === phraseTab);
@@ -30341,6 +30344,7 @@
       const counts = [];
       const seen = {};
       for (let i = 0; i < store.length; i++) {
+        if (!seqPickReturn && store[i].part !== phraseTab) continue;
         const n = Array.isArray(store[i].cells) ? store[i].cells.length : 0;
         if (!seen[n]) { seen[n] = 1; counts.push(n); }
       }
@@ -30362,10 +30366,8 @@
         if (!keep) phraseStrokeN = '';
       }
       const list = store.filter(function (p) {
-        if (phraseTab === 'P' || phraseTab === 'U') {
+        if (!seqPickReturn && (phraseTab === 'P' || phraseTab === 'U')) {
           if (p.part !== phraseTab) return false;
-        } else if (phraseTab === 'N') {
-          if (p.part === 'P' || p.part === 'U') return false;
         }
         if (phraseStrokeN !== '') {
           const n = Array.isArray(p.cells) ? p.cells.length : 0;
@@ -34740,7 +34742,7 @@
       const ptab = e.target.closest('[data-mrid-phrase-tab]');
       if (ptab) {
         const tab = ptab.getAttribute('data-mrid-phrase-tab');
-        if (tab === 'all' || tab === 'P' || tab === 'U' || tab === 'N') {
+        if (tab === 'P' || tab === 'U') {
           stopPhrasePlay();
           phraseTab = tab;
           phraseDelArm = '';
